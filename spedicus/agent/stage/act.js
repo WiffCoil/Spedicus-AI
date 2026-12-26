@@ -155,6 +155,7 @@ function actBuild(s) {
   if (a.p && s.does == 'digs') w.add(a.spade = group(can(.015, .015, .95, '#b07a45', {at: [0, -.4, 0]}), can(.014, .014, .13, '#2b2d33', {at: [0, .07, 0], turn: [0, 0, 1.57]}), box(.17, .24, .014, '#b9c4cf', {at: [0, -.97, 0], r: .006})));
   if (a.p && s.does == 'sits down' && !r.sits) w.add(at(group(can(.2, .2, .05, '#b07a45', {at: [0, .385, 0]}), [0, 1, 2, 3].map(i => can(.017, .022, .37, '#b07a45', {at: [Math.cos(i * 1.57 + .78) * .14, .185, Math.sin(i * 1.57 + .78) * .14]}))), a.stand[0], 0, a.stand[2], 0, a.p.tall));
   if (s.also && s.also != name && (a.also = actThing(s.also))) { const h = a.home || r.thing; a.also.position.set(h[0] - (real ? alone ? .7 : .42 : alone ? .75 : -.1), h[1], h[2] + (real ? .85 : .35)); let k = real ? .55 : .7; const spot = a.room && actSpot(a.also, a.also.position.toArray(), 0, k, {size: 1}, a.room, a.taken); if (spot) { a.also.position.set(...spot.at); k = spot.big; } a.also.scale.setScalar(k); w.add(a.also); }
+  for (const m of [a.p, a.g, a.also, ...(a.more || [])]) if (m) m.userData.hero = 1;  // An art style shows them stronger than the room.
   return a;
 }
 
@@ -172,14 +173,15 @@ function actCamera(a, t, T, E) {
   let c, l; if (kind == 'close on face') { p.updateMatrixWorld(true); const f = p.head.localToWorld(new THREE.Vector3(0, .27, 0)); [c, l] = near(f, mix(2.5, 2.15, half), turn * .8, .05); } else if (kind == 'close on thing') [c, l] = near(focus, Math.max(inside ? 1.2 : 1.5, size * (inside ? 2.65 : 2.5)) * mix(1.06, .92, half), inside ? side * mix(.12, -.06, half) : turn * 1.7, size * .22);
   else { const k = kind == 'zoom in' ? mix(1, .62, late ? 1 : later(t, E - .1, .3)) : kind == 'zoom out' ? mix(.6, 1.06, late ? 1 : later(t, E - .1, .55)) : mix(1.04, .88, half); [c, l] = near(look.clone().lerp(focus, clamp(1.05 - k) * (a.below ? .5 : .9)), wide * k, turn, 0); }
   if (kind == 'shake' || ['explodes', 'falls', 'breaks'].includes(s.thing_does) && !late) { const k = t > E ? Math.exp(-(t - E) * 5) * .07 : 0; c.x += k * wob(T, 11); c.y += k * wob(T, 13, 1); }
+  if (LOOK.now && LOOK.now.tiny && !a.below) { const v = c.clone().sub(l), d = v.length(); v.y = 0; v.normalize().multiplyScalar(d * 1.12); c = l.clone().add(v); c.y = l.y + d * .62; }  // Looked down at, like into a doll's house.
   c.y = Math.max(a.below ? -9 : .25, c.y); TOON.cam.position.copy(c); TOON.cam.lookAt(l); TOON.focus = c.distanceTo(l); TOON.cam.updateMatrixWorld();
 }
 
-function actText(text, x, y, size, fill, line = '#111', width = 940) { pen.save(); pen.font = `900 ${size}px "Arial Black", "Archivo Black", Arial, sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle'; const w = pen.measureText(text).width, k = Math.min(1, width / w); pen.translate(x, y); pen.scale(k, k); pen.lineJoin = 'round'; pen.lineWidth = size * .2; pen.strokeStyle = line; pen.strokeText(text, 0, 0); pen.fillStyle = fill; pen.fillText(text, 0, 0); pen.restore(); }
+function actText(text, x, y, size, fill, line = '#111', width = 940) { const look = LOOK.now; if (look && line == '#111') [fill, line] = look.text; pen.save(); pen.font = look && look.family ? `${size}px "${look.family}", "Arial Black", sans-serif` : `900 ${size}px "Arial Black", "Archivo Black", Arial, sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle'; const w = pen.measureText(text).width, k = Math.min(1, width / w); pen.translate(x, y); pen.scale(k, k); pen.lineJoin = 'round'; pen.lineWidth = size * .2; pen.strokeStyle = line; pen.strokeText(text, 0, 0); pen.fillStyle = fill; pen.fillText(text, 0, 0); pen.restore(); }
 
 let actNow = null;
 function actFrame(n) {
-  const T = n / actJob.rate, i = Math.max(0, actJob.timeline.findIndex(q => T < q.end - 1e-6)), at_ = actJob.timeline[i], s = actShots[i], t = T - at_.start, long = at_.end - at_.start;
+  const i = Math.max(0, actJob.timeline.findIndex(q => n / actJob.rate < q.end - 1e-6)), at_ = actJob.timeline[i], hold = LOOK.now && LOOK.now.hold || 1, T = Math.max(at_.start, (n - n % hold) / actJob.rate), s = actShots[i], t = T - at_.start, long = at_.end - at_.start;
   if (!actNow || actNow.n != i) { actNow = actBuild(s); actNow.n = i; actNow.long = long; }
   const a = actNow, word = (s.when && at_.words.find(([w]) => w.toLowerCase().replace(/[^\w ']/g, '').startsWith(s.when)) || [0, at_.start + long * .35])[1] - at_.start, E = i ? Math.max(.12, Math.min(word, long * .75)) : .12, {p, g} = a;
   if (a.r.tick) a.r.tick(T);
@@ -202,7 +204,7 @@ function actFrame(n) {
     for (const m of [a.burst, a.fire, a.rays]) m.position.copy(g.position); a.rays.position.z -= .3; (DEEDS[deed] || DEEDS.sits)(g, t, T, E, o); g.live(T, ['runs', 'flies in', 'jumps'].includes(deed)); (a.more || []).forEach(m => m.live(T, false));
   }
   if (a.also) a.also.live(T, false);
-  actCamera(a, t, T, E); TOON.draw(); pen.imageSmoothingQuality = 'high'; pen.drawImage(actGL, 0, 0, 1080, 1920);
+  actCamera(a, t, T, E); TOON.time = T; TOON.draw(); pen.imageSmoothingQuality = 'high'; pen.drawImage(actGL, 0, 0, 1080, 1920); LOOKS.over(pen);
   if (s.end) { const k = later(t, .1, .3), y = 470; if (s.im) { pen.save(); pen.beginPath(); pen.arc(540, y - 90, 170 * k, 0, TAU_); pen.lineWidth = 22; pen.strokeStyle = '#111'; pen.stroke(); pen.clip(); pen.drawImage(s.im, 540 - 170 * k, y - 90 - 170 * k, 340 * k, 340 * k); pen.restore(); } actText(s.end.toUpperCase(), 540, y + 160, 92 * k + 1, '#ffffff'); pen.save(); pen.translate(540, y + 310); pen.scale(k, k); const q = 1 - .08 * hop((t - .9) / .3); pen.scale(q, q); pen.fillStyle = '#e02f2f'; pen.strokeStyle = '#111'; pen.lineWidth = 12; pen.beginPath(); pen.roundRect(-260, -62, 520, 124, 62); pen.stroke(); pen.fill(); pen.restore(); actText('SUBSCRIBE', 540, y + 314, 58 * k + 1, '#ffffff', '#e02f2f'); return; }
   if (s.cover && t < 1.7) { const k = Math.min(later(t, -.3, .3), 1 - later(t, 1.45, .25)); if (k > .02) { actText(s.cover[0], 540, 430, 118 * k, '#ffffff'); if (s.cover[1]) actText(s.cover[1], 540, 570, 118 * k, '#ffc62e'); } }
   else { const text = s.shout || s.label; if (text && t > E - .05 && t < long - .08) { const k = later(t, E - .05, .16); let x = 540, y = 400; if (!s.shout && g) { const v = g.position.clone().add(new THREE.Vector3(0, g.high * g.big, 0)).project(TOON.cam); x = clamp((v.x + 1) * 540, 260, 820); y = clamp((1 - v.y) * 960 - 80, 240, 1150); }  // A name stands above its thing.
@@ -210,7 +212,7 @@ function actFrame(n) {
 }
 let actJob = null;
 async function actOpen(job) {
-  actJob = job; TOON.start(actGL); actShots.length = 0; actShots.push(...job.shots);
+  actJob = job; await LOOKS.choose(job); TOON.start(actGL); actShots.length = 0; actShots.push(...job.shots);
   for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || !(typeof solidThing == 'function' && solidThing(name)))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
   for (const s of job.shots) if (s.picture) { const im = new Image(); await new Promise(k => { im.onload = im.onerror = k; im.src = s.picture; }); if (im.width) s.im = im; }
 }

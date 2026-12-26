@@ -11,7 +11,7 @@ import threading
 from collections import Counter
 from pathlib import Path
 
-from . import guard, personality, progress, web
+from . import guard, personality, progress, styles, web
 from .llm import ModelError
 from .tools import NOTHING, SHELL, WINDOWS
 
@@ -66,6 +66,7 @@ leave part of it for the user. Move and rename files only with move_files: a sli
 shell command can destroy them. Before you finish, look at the result and compare it with what was \
 asked. If anything is wrong, missing or lost, fix it or say so first. If something failed and the error does not say why, say that you do not know why. \
 Never make up a reason. Then say in a sentence or two what you did. Never claim something you have not done or seen. \
+For videos: {style_rule} Each art style has a title; show_styles shows them all.
 After changing a program, run it and report the output it really gave; never work out or guess \
 the output yourself.
 
@@ -325,7 +326,7 @@ class Agent:
     def _system(self):
         text = PROMPT.format(
             system=platform.platform(), shell=Path(SHELL).name,
-            joiner=" separated by ;" if WINDOWS else " joined with &&",
+            style_rule=styles.RULE, joiner=" separated by ;" if WINDOWS else " joined with &&",
             folder=self.toolbox.folder, home=Path.home(),
             knowledge=KNOWLEDGE + (ONLINE if self.toolbox.online else OFFLINE),
             today=datetime.date.today().strftime("%A %d %B %Y")) + "\n\n" + personality.MANNERS[self.manner]

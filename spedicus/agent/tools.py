@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, stories, town, web, youtube, wordbook
+from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, stories, styles, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -80,6 +80,7 @@ SPECS = [
           script=("string", "Only if the user gave the exact words to say: those words, unchanged."),
           pictures=("string", "Only if the user has their own: a folder, or one picture or video clip."),
           look=("string", "animated (default): people act it out in a 3D cartoon that also shows things cut open. icons: simple moving pictures. photos: real photos."),
+          style=("string", "Only if the user wants another art style for the animated look: its title, such as Neon sign or Clay. show_styles lists them. The whole video is in this one style."),
           voice=("string", "Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default), calm, curious, upbeat, tense, or the user's own music file. effects: sound "
                  "effects without music. none: only the voice."),
@@ -91,7 +92,8 @@ SPECS = [
           voice=("string", "Who tells it. Default puck. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default), calm, curious, upbeat, tense, or effects for sound effects without music."),
           channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you."),
-          people=("string", "people (default): they look as in a modern animated film. super toon: drawn, with thick lines and huge eyes.")),
+          people=("string", "super toon (default): drawn, with thick lines and huge eyes. painted film: painted faces, almost real. Only if the user asks for them.")),
+    _spec("show_styles", "Show the user a picture of all your art styles with their titles. Use it when they ask which art styles you have or know, or want to choose one.", []),
     _spec("change_look", "Change how a thing, an animal or a person looks in all your cartoons from now on, or make up a new person for them, such as a dentist or "
           "the user's aunt, also after a photo. Use it when the user does not like a look or wants somebody new. Shows the new look.", ["what", "wish"], what=("string", "One or two plain words, such as otter, phone or mom."),
           wish=("string", "What should be different, in the user's words."),
@@ -387,30 +389,39 @@ class Toolbox:
         return text, (f"\n[Pages {first} to {last} of {book['total']}. Continue with first_page={last + 1}]"
                       if last < book["total"] else "")
 
-    def make_short(self, topic, seconds=45, script="", pictures="", voice="heart", look="animated", music="auto", only_script=False):
+    def make_short(self, topic, seconds=45, script="", pictures="", voice="heart", look="animated", music="auto", only_script=False, style=""):
         if not script.strip() and not pictures.strip() and (explain.UP_TO_YOU.fullmatch(topic.strip()) or explain.left_to_him(self.asked)):
             topic = explain.own_idea(self.home, keep=not self.private)
             self.tell(f"My idea: {topic}")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             maker = explain.Film if look == "animated" and not pictures.strip() else shorts.Line
             line = maker(self, self.asker, self.judge, temp)
+            chosen = styles.find(style) if style.strip() else styles.wanted(self.asked)
+            if style.strip() and not chosen:
+                raise ValueError(f"There is no art style called {style}. These are the titles: {', '.join(s['title'] for s in styles.ALL)}.")
+            if chosen and chosen["tool"] != "make_short":
+                raise ValueError(f"{chosen['title']} is a style of make_cartoon, for made-up stories.")
+            if maker is explain.Film:
+                line.style = chosen
             if only_script is True or str(only_script).lower() == "true":
                 return self._only_script(line, topic, min(shorts.MOST, max(15, int(seconds))))
             folder, made, length = line.make(topic, min(shorts.MOST, max(15, int(seconds))), script.strip(),
                                             pictures.strip(), voice, look, music.strip() or "auto")
         self.made.append(folder / "video.mp4")
-        return (f"Made a {length:.0f} second video: {folder / 'video.mp4'}\nThe text to post with it is in post.txt, "
+        look = f"Art style: {(getattr(line, 'style', None) or styles.ALL[0])['title']}\n" if maker is explain.Film else ""
+        return (f"Made a {length:.0f} second video: {folder / 'video.mp4'}\n{look}The text to post with it is in post.txt, "
                 "and what each line rests on in facts.txt.\n"
                 f"Title: {made['title']}\nScript: {' '.join(l['say'] for l in made['lines'])}\n"
                 + "\n".join(f"Tell the user: {note}" for note in line.notes))
 
-    def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people="people"):
+    def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people=""):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = (town.Town if town.is_town(idea) else cartoon.Cartoon)(self, self.asker, self.judge, temp)
-            film.toon = "toon" in people.lower()
+            chosen = styles.find(people) or styles.wanted(self.asked)
+            film.toon = not chosen or chosen["id"] != "film"
             folder, made, length = film.make(idea.strip(), min(80, max(20, int(seconds))), voice, music.strip() or "auto", channel.strip())
         self.made.append(folder / "video.mp4")
-        return (f"Made a {length:.0f} second cartoon: {folder / 'video.mp4'}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
+        return (f"Made a {length:.0f} second cartoon: {folder / 'video.mp4'}\nArt style: {'Super toon' if film.toon else 'Painted film'}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
                 f"Story: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
 
     def change_look(self, what, wish="", picture=""):
@@ -464,6 +475,8 @@ class Toolbox:
         shape, like, source, wanted = shape.strip().lower() or "square", None, "", prompt
         first, self.refused["no look up"] = self.refused.get("no look up") != self.turn, self.turn  # Ask for it once, not again and again.
         asked_for, missed = bool(look_up.strip()), ""
+        if style := styles.wanted(prompt):  # The picture model does not know the titles.
+            prompt = f"{prompt.rstrip('. ')}. The style: {style['note']}."
         if not asked_for and self.online and self.asker:
             try:
                 look_up, look_up_from = likeness.named(self, prompt)
@@ -493,6 +506,15 @@ class Toolbox:
         self.made.append(target)
         return (f"Made the picture and showed it to the user: {target}{source}{missed}"
                 + ("" if card else "\nTell the user: no graphics card could be used, so it was slow and the picture is small."))
+
+    def show_styles(self):
+        target = self.folder / "art styles.jpg"
+        if not target.is_file() or target.read_bytes() != styles.SHEET.read_bytes():
+            target = self.free_name(target.name)
+            shutil.copy(styles.SHEET, target)
+        self.made.append(target)
+        return (f"Showed the user a picture of all art styles: {target}\nTheir titles:\n{styles.told()}\nPainted film and Super toon are for make_cartoon, the others for make_short. "
+                "They can say for example: make a video about bees in the Neon sign style.")
 
     def find_picture(self, what, what_from="", file_name=""):
         if what.startswith(("https://", "http://")):

@@ -46,10 +46,36 @@ class RealisticTests(Base):
         self.assertIsNone(realistic.find(""))
         self.assertTrue(realistic.art(realistic.find("otter"))["art"].startswith("data:image/webp;base64,"))
 
-    def test_a_ready_picture_is_used_and_nothing_is_painted(self):
+    def test_the_main_things_are_painted_anew_and_the_others_are_ready(self):
         film = self.film("otter")
-        art, known = film.draw_thing("otter", "brown", True)
-        self.assertEqual((art["real"], known, self.painted), (True, True, []))
+        art, known = film.draw_thing("otter", "with a red hat", True)
+        self.assertEqual((art["real"], known, len(self.painted)), (True, True, 1))
+        self.assertIn("red hat", self.painted[0])
+        self.assertNotEqual(art, realistic.art(realistic.find("otter")))
+        self.assertIsNone(realistic.chosen("otter", self.box.home))  # For this film only: the next one gets another otter.
+        self.assertFalse(realistic.kept("otter", self.box.home).exists())
+        film.fresh = 0
+        self.assertEqual(film.draw_thing("octopus", "", True)[0], realistic.art(realistic.find("octopus")))
+        self.assertEqual(len(self.painted), 1)
+
+    def test_the_look_that_the_user_chose_is_never_painted_over(self):
+        film, mine = self.film("otter"), self.root / "mine.webp"
+        mine.write_bytes(b"my otter")
+        realistic.keep("otter", self.box.home, mine, "one blue otter", wished=True)
+        self.assertEqual(film.draw_thing("otter", "with a red hat", True), (realistic.art(realistic.chosen("otter", self.box.home)), True))
+        self.assertEqual(self.painted, [])
+
+    def test_nothing_is_to_look_like_a_photo(self):
+        self.assertIn("not photorealistic", realistic.PROMPT)
+        self.assertEqual(realistic.REAL.sub("", "one photorealistic loaf of bread"), "one loaf of bread")
+
+    def test_a_teddy_bear_is_a_toy_and_no_animal(self):
+        self.assertEqual({realistic.find(n).stem for n in ("teddy bear", "teddy", "stuffed animal")}, {"teddy_bear"})
+        self.assertEqual(realistic.find("grizzly").stem, "bear")
+
+    def test_things_have_thick_lines_only_beside_people_with_thick_lines(self):
+        file = realistic.find("bread")
+        self.assertEqual((realistic.art(file)["real"], realistic.art(file, lines=True)["real"]), (True, False))
 
     def test_what_is_not_there_is_painted_once(self):
         film = self.film("walrus")

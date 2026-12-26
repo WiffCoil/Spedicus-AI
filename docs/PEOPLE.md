@@ -6,9 +6,23 @@ A step-by-step guide for everybody who works on Spedicus, people and AI helpers.
 
 A cartoon has two styles of people:
 
-- **people** (the default): painted once, like in an animated film, then cut into parts that a small program moves.
-- **super toon**: drawn by the stage itself. They are also the reference for the painting, and what is shown when a
-  computer cannot paint.
+- **super toon** (the default): drawn by the stage itself, with thick lines and huge eyes. They are also the reference for the painting.
+- **painted film**: painted once, then cut into parts that a small program moves. Their faces look almost real, so they are only used when
+  somebody asks for them: *"in the painted film style"*.
+
+## One video, one art style
+
+People, things and places of a video look as if the same hand had drawn them. A bread that looks like a photo, in the hand of a cartoon person,
+looks clipped in.
+
+- Nothing is photorealistic. The words that things are painted from (`PROMPT` in `realistic.py`, `DRAW` in `wordbook.py`, `STYLE` in `puppets.py`) ask for a
+  cartoon prop of an animated film, and take out words such as "realistic".
+- The pictures in `stage/real/` are cartoon props. Most of them are taken from the 3D things of the films.
+- Beside super toon people, things get the same thick lines.
+- The main things of a story (`fresh` in `cartoon.py`, 4 a film) are painted from scratch for that film, the way the story describes them, if the computer has the
+  picture model. A look that the user chose with `change_look` stays.
+- **Every art style has a title of its own**, in `stage/styles.json`. Whoever adds a style adds a title, a few words about it and other names for it there,
+  and a tile in `stage/styles.jpg`. A test makes sure that no two styles share a name.
 
 Everything is painted on the user's own computer with the picture model of `paint.py` (FLUX.2 klein 4B). Its license
 (Apache 2.0) allows using the pictures. Nothing is taken from the internet, and nobody real is copied.
@@ -21,7 +35,7 @@ Everything is painted on the user's own computer with the picture model of `pain
 | Checking, cutting out, finding the joints | the `puppet` job in `spedicus/agent/picture_worker.py` |
 | Moving the painted parts | `spedicus/agent/stage/puppet.js` |
 | Finished people: pictures and `puppet.json` | `spedicus/agent/stage/folk/NAME/` |
-| Realistic things | `spedicus/agent/realistic.py`, `spedicus/agent/stage/real/` |
+| Things | `spedicus/agent/realistic.py`, `spedicus/agent/stage/real/` |
 
 ## A person, step by step
 
