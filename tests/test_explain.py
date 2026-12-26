@@ -374,6 +374,13 @@ class ExplainTests(Base):
             before = film.shot({**SHOT, "d_who": "nobody", "g_thing": "house", "h_thing_does": "floats away", "m_shout": ""}, {"say": say, "who": "narrator", "props": ["house"]}, cast, before)
             self.assertEqual((before["who"], before["thing_does"]), (who, does), say)
 
+    def test_a_house_does_not_splash_and_you_are_seen(self):
+        film, cast, before, seen = self.film(), {"house": {"alive": False, "looks": "house"}}, None, []
+        for say, show in (("The smell stays in the house.", "smell for weeks"), ("So you think it is gone.", ""), ("You feel nothing.", ""), ("Now the rain hits the house.", "")):
+            before = film.shot({**SHOT, "d_who": "nobody", "g_thing": "house", "h_thing_does": "splashes", "m_shout": ""}, {"say": say, "show": show, "who": "narrator", "props": ["house"]}, cast, before)
+            seen.append((before["who"], before["thing_does"], before["label"]))
+        self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("nobody", "sits", ""), ("nobody", "splashes", "")])
+
     def test_a_film_about_a_fridge_shows_the_fridge(self):
         film = self.film((["\U0001f43b"], [], ["\U0001f388"], ["\U0001f525"], []))
         film.topic, ask = "how a fridge gets cold", film.ask

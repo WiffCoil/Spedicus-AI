@@ -32,7 +32,7 @@ HINTS = {"under the ground": "underground soil root roots burrow burrows tunnel 
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")]
-LOUD = {"burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
+LOUD = {"splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
 
@@ -587,6 +587,8 @@ class Film(cartoon.Cartoon):
             shot["thing_does"] = "sits"  # Warm gas does not set a fridge on fire.
         if not before and shot["who"] == "nobody" and re.match(r"\W*(if|when|every time|whenever)?\s*you\b", line["say"], re.I):
             shot.update(who="you", does="stands")  # What happens to "you" at the start is seen happening to somebody.
+        elif before and before["who"] == shot["who"] == "nobody" and re.search(r"\byou\b", say, re.I) and shot["place"] not in INNER:
+            shot["who"] = "you"  # And later at least in every second picture.
         if shot["thing"] and INSIDE.search(line["say"]):
             shot["thing_does"], shot["size"] = CUT, "giant" if shot["who"] == "nobody" else "big"
         if shot["thing_does"] == CUT and shot["does"] in ("holds", "eats", "throws", "gives"):
@@ -596,7 +598,7 @@ class Film(cartoon.Cartoon):
         # A name stands beside the thing that has it, or beside the thing that it is a part of.
         belongs = shot["thing"] and (built(name) == shot["thing"] or says(name, shot["thing"]) or not HUMAN.search(name)
                                      and (shot["thing_does"] == CUT or shot["thing"] == self.star and stories.telling(name) & stories.telling(self.steps)))
-        named = name and belongs and not shot["shout"] and name not in self.named and len(name) <= 18 and all(
+        named = name and belongs and not shot["shout"] and name not in self.named and len(name) <= 18 and len(name.split()) < 3 and all(
             shorts.stem(w) in {shorts.stem(s) for s in shorts.bare(line["say"]).split()} for w in name.split())
         shot["label"] = name if named else ""
         self.named.add(name)
