@@ -381,6 +381,11 @@ class ExplainTests(Base):
             seen.append((before["who"], before["thing_does"], before["label"]))
         self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("nobody", "sits", ""), ("nobody", "splashes", "")])
 
+    def test_a_line_shows_what_it_is_about(self):
+        film, cast = self.film(), {"socks": {"alive": False, "looks": "socks"}, "washing machine": {"alive": False, "looks": "washing machine"}}
+        line = {"say": "The dryer is the third suspect, and the sock hides in it.", "show": "dryer", "who": "narrator", "props": ["socks", "washing machine"]}
+        self.assertEqual(film.shot({**SHOT, "g_thing": "socks", "m_shout": ""}, line, cast, None)["thing"], "washing machine")
+
     def test_a_place_stays_as_it_was(self):
         """In a bedroom, a dog, a candle and a tower came and went beside a phone, which was small, then big, by day, then by night."""
         film = self.film()

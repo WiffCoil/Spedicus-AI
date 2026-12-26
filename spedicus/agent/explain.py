@@ -601,7 +601,9 @@ class Film(cartoon.Cartoon):
         if made["g_thing"] not in mine and mine:
             made["g_thing"] = mine[0]
         shot = super().shot(made, {**line, "say": say}, cast, before)
-        if mine and shot["thing"] not in mine:
+        if (about := built(line.get("show", ""))) in mine:
+            shot["thing"] = about  # A line about the dryer shows the dryer, not the sock that is in it.
+        elif mine and shot["thing"] not in mine:
             shot["thing"] = mine[0]
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
