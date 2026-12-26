@@ -381,6 +381,21 @@ class ExplainTests(Base):
             seen.append((before["who"], before["thing_does"], before["label"]))
         self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("nobody", "sits", ""), ("nobody", "splashes", "")])
 
+    def test_a_place_stays_as_it_was(self):
+        """In a bedroom, a dog, a candle and a tower came and went beside a phone, which was small, then big, by day, then by night."""
+        film = self.film()
+        film.star = "phone"
+        says = ["You wake up, and your phone is dead.", "So who ruined the battery?", "The screen glowed all night.", "The apps kept running.", "You walk down the street.", "The signal looks for a tower.", "At night it goes on.", "Your phone sleeps."]
+        rows = [("bedroom", True, "phone", "small", ""), ("bedroom", False, "phone", "giant", "battery"), ("bedroom", True, "phone", "big", "candle"), ("bedroom", True, "battery", "big", "phone"), ("street", True, "phone", "giant", ""),
+                ("street", True, "phone", "big", "tower"), ("street", False, "phone", "big", ""), ("bedroom", False, "phone", "big", "dog")]
+        shots = film.steady([dict(place=p, night=n, thing=t, size=s, also=a, who="nobody" if n else "mom", does="holds", thing_does="sits", camera="zoom in") for p, n, t, s, a in rows], [{"say": s} for s in says])
+        self.assertEqual([s["night"] for s in shots], [False] * 6 + [True] * 2)  # Only a line can turn day into night, and then it is night everywhere.
+        self.assertEqual({s["size"] for s in shots if s["thing"] == "phone"}, {"small"})
+        self.assertEqual([s["also"] for s in shots], ["", "battery", "battery", "", "", "tower", "tower", "battery"])  # What has come stays there.
+        self.assertEqual([s["who"] for s in shots], ["nobody", "mom", "nobody", "nobody", "you", "nobody", "mom", "mom"])  # Somebody is seen in every third picture at least.
+        shots[1]["does"] = "points"  # Now the battery would hide the phone in one of the pictures.
+        self.assertEqual([s["also"] for s in film.steady(shots, [{"say": s} for s in says])], ["", "", "", "", "", "tower", "tower", ""])
+
     def test_a_film_about_a_fridge_shows_the_fridge(self):
         film = self.film((["\U0001f43b"], [], ["\U0001f388"], ["\U0001f525"], []))
         film.topic, ask = "how a fridge gets cold", film.ask
@@ -389,7 +404,7 @@ class ExplainTests(Base):
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
             shots = film.direct(lines, film.props(lines))
         self.assertEqual([s["thing"] for s in shots], ["refrigerator"] * 5)
-        self.assertEqual([s["also"] for s in shots], ["bear face", "", "balloon", "fire", "fire"])  # What it is compared with stands beside it.
+        self.assertEqual([s["also"] for s in shots], ["", "", "", "fire", "fire"])  # A bear that it is only compared with does not stand in the kitchen.
         self.assertEqual([s["place"] for s in shots], ["kitchen"] * 3 + ["farm", "kitchen"])  # It stays there until a line goes somewhere else.
         self.assertEqual([s["who"] for s in shots], ["you", "you", "you", "farmer", "you"])  # Somebody else only if the line says so.
         self.assertEqual(explain.plain("It goes up, like a slide, and stops."), ("It goes up, and stops.", ", like a slide"))

@@ -32,7 +32,8 @@ HINTS = {"under the ground": "underground soil root roots burrow burrows tunnel 
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")]
-LOUD = {"splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
+LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
+        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
 
@@ -238,6 +239,10 @@ MADE = re.compile(r"\b(ha(?:ve|s) (?:an?|the|tiny|small|little|two|metal|holes?|
 PAST = re.compile(r"\b(did(?! you)|nobody|was|were|had|ancient|medieval|history|century|war|king|pirates?|1\d{3})\b", re.I)
 HARD = re.compile(r"\b\w+-\w+-\w+-?\w*\b|\b(?!(?:in|de)crease|release|disease|purchase|\w*case\b|database)\w{4,}ase\b|\b\w{15,}\b", re.I)  # Names that nobody can say aloud, such as alliinase.
 TURN = stories.telling("suspect number one two three first second third")  # They say where we are in the story, not what happens.
+
+
+MORNING = re.compile(r"\b(w[ao]ke up|next (day|morning)|sunrise|breakfast|lunch|noon|(this|in the) morning)\b", re.I)
+EVENING = re.compile(r"\b((at|that|by|one|last) night|midnight|bedtime|gets? dark|got dark|go(es)? to (bed|sleep))\b", re.I)  # "All night" does not turn the day into a night.
 
 
 class Film(cartoon.Cartoon):
@@ -548,8 +553,8 @@ class Film(cartoon.Cartoon):
 
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
             wanted = [e for t in (made["lines"][number] if number < len(made["lines"]) else []) for e in art.EMOJI.findall(t) if not PERSON.match(e)][:2]
-            jokes = [e for e in wanted if like and not shorts.new_words(called(e).split()[0], like, like)]
-            wanted = [e for e in wanted if e not in jokes]
+            # "Like a dog that barks" brings no dog. It would lie beside the phone for one picture, and be gone in the next.
+            wanted = [e for e in wanted if not like or shorts.new_words(called(e).split()[0], like, like)]
             show = line.get("show", "") if not like or not shorts.new_words(line.get("show", ""), say, say) else ""
             solid = built(show) or built(say)
             # Only what the film talks about, never what a word of it brings to mind.
@@ -561,10 +566,34 @@ class Film(cartoon.Cartoon):
             named = any(says(say, name) for name in found)
             lead = [self.star] if self.star and (not named or say.endswith("?") or number in (0, len(lines) - 1)) else []
             line["props"] = list(dict.fromkeys([*lead, *found])) or ([self.star] if self.star else [])
-            joke = built(like) or (called(jokes[0]) if jokes else "")
-            joke = joke if joke not in line["props"] and fetched(joke, jokes[0] if jokes else "") else ""
-            line["joke"] = joke or (line["props"][1] if lead and len(line["props"]) > 1 else "")  # It stands beside the thing, never in its place.
         return cast
+
+    def direct(self, lines, cast):
+        return self.steady(super().direct(lines, cast), lines)
+
+    def steady(self, shots, lines):
+        """Every place looks the same whenever it is seen: the same time of day, everything as big as before, and what has come stays there."""
+        nights, sizes, beside, alone = {}, {}, {}, 0
+        for shot, line in zip(shots, lines):
+            place, say = shot["place"], line["say"]
+            alone = alone + 1 if shot["who"] == "nobody" else 0
+            if alone > 2 and place not in INNER and shot["thing_does"] != CUT:  # The one who lives through it is not forgotten.
+                shot.update(who="you", does="points", camera="zoom out" if shot["camera"] in cartoon.CLOSE else shot["camera"])
+                alone = 0
+            dark = False if MORNING.search(say) else True if EVENING.search(say) else None
+            if dark is not None:
+                nights = {place: dark}  # Time went by, everywhere.
+            shot["night"] = nights.setdefault(place, next(iter(nights.values()), shot["night"]))
+            if shot["thing"] and shot["thing_does"] != CUT:
+                shot["size"] = sizes.setdefault(shot["thing"], "small" if shot["size"] == "small" else "giant" if place in INNER else "big")
+            if shot["also"] and shot["also"] != self.star:
+                beside.setdefault(place, shot["also"])
+            shot["also"] = beside.get(place, "") if beside.get(place) != shot["thing"] else ""
+        # With a person there, the stage puts the second thing in front of the first. Rather one thing in that place than one that is hidden or comes and goes.
+        crowded = {s["place"] for s in shots if s["also"] and s["who"] != "nobody" and (s["does"] not in ("holds", "eats", "throws", "gives", "looks closely", "hugs") or s["thing_does"] == CUT)}
+        for shot in shots:
+            shot["also"] = "" if shot["place"] in crowded else shot["also"]
+        return shots
 
     def shot(self, made, line, cast, before):
         """As in a cartoon, but the thing is one that belongs to the line, and the story may go somewhere else at any time."""
@@ -578,7 +607,7 @@ class Film(cartoon.Cartoon):
         shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
-        shot["also"] = line.get("joke") or (next((name for name in mine if name != shot["thing"]), "") if shot["who"] == "nobody" else "")
+        shot["also"] = next((name for name in mine if name != shot["thing"]), "")
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.
         shot["shout"] = number[0].strip() if number and len(number[0]) <= 8 else ""
         if shot["thing_does"] in SILLY or shot["thing_does"] == "floats away" and not re.search(r"\b(float|ris|rose|fl[iy]|flew|drift|lift|carr|blow)", line["say"], re.I):

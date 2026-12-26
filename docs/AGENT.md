@@ -228,7 +228,7 @@ folder.
   in 26 places, from a kitchen to the inside of the body, a machine or the ground. Things are cut open to show what is inside and get
   their name written on them, and the camera moves and changes its view. The first picture shows what the video is about in a few
   large words. What the video is about
-  has the leading part, the film stays in one place unless the story travels, and what something is only compared with stands beside it. It uses your graphics card if there is one, and draws without it if not, only slower.
+  has the leading part, the film stays in one place unless the story travels, and every place looks the same whenever it is seen: the same time of day, the same things in it, and everything as big as before. What something is only compared with is not shown. It uses your graphics card if there is one, and draws without it if not, only slower.
 - **Room for everything:** two things are never in the same place. Before a scene is filmed, each thing gets the nearest free spot that carries it, or becomes
   smaller until it fits. Big things stand on the floor as high as they really are, and only what turns on them turns: the blades, not the windmill.
 - **Things:** 228 are built in 3D. For any other, he uses one of Google's free Noto drawings if the line really names it. Their maker has to be
