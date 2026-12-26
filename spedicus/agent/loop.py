@@ -34,7 +34,7 @@ MADE = re.compile(r"\bI(?:['\u2019]ve| have)?(?: \w+ly| just| now| also| then)* 
 MISSING = ("[Automatic check, not from the user: you said you made {0}, but it is not in the current folder. "
            "If you put it somewhere else, tell the user the full path. If it was never made, make it now with a "
            "tool, or tell the user plainly that it was not done.]")
-LONG = {"study", "find_picture", "learn_thing", "look_at", "make_short", "make_cartoon", "make_picture", "write_story", "mend_story", "practise_writing", "enlarge_picture", "find_things", "make_page", "find_guide", "check_code", "post_video"}  # Tools that say how they are getting on.
+LONG = {"study", "change_look", "find_picture", "learn_thing", "look_at", "make_short", "make_cartoon", "make_picture", "write_story", "mend_story", "practise_writing", "enlarge_picture", "find_things", "make_page", "find_guide", "check_code", "post_video"}  # Tools that say how they are getting on.
 LOOK_ONLINE = ("[Automatic check, not from the user: the user asked you to use the internet, and you have not done that. You are connected. "
                "Use web_search and then read_page now, or make_picture with look_up for a picture. If that is not what they meant, just say your answer again.]")
 UNSURE = re.compile(r"\b(I (do not|don['\u2019]t|didn['\u2019]t) (actually |really )?(know|have (any |specific |enough |reliable |current |up-to-date )*(information|knowledge|details|data))|I['\u2019]?m not (sure|certain|familiar|aware)|"

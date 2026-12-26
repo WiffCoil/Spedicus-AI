@@ -6,7 +6,7 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, shorts, stage_worker
+from spedicus.agent import addons, cartoon, realistic, shorts, stage_worker, town
 from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
@@ -128,7 +128,8 @@ class CartoonTests(Base):
         for more in (1, 1, 2):  # The second spot would hide the first.
             film.draw_thing("goblin", "", True)
             self.assertEqual(len(film.book.recipes["goblin"]), len(WORM) + more)
-        self.assertEqual(film.draw_thing("cat", "", True), (film.book.given["cat"], True))
+        with mock.patch.object(realistic, "find", return_value=None):  # Without a realistic one, a sketch that is known is not drawn again.
+            self.assertEqual(film.draw_thing("cat", "", True), (film.book.given["cat"], True))
 
     def test_a_thing_is_found_by_part_of_its_name(self):
         book = cartoon.Sketchbook(self.box.home)
@@ -177,6 +178,17 @@ class CartoonTests(Base):
         self.assertEqual(cartoon.doing("Fine, here is a hug, you little monster."), "hugs")
         self.assertEqual(cartoon.doing("So you throw a pillow at it to stop the hug."), "throws")
         self.assertEqual(cartoon.doing("The sock grabs your hand."), "")
+        self.assertEqual([cartoon.place_of(say) for say in ("It fills the space where you were.", "It floats into space.", "You land on the moon.")], ["", "space", "space"])
+        film = self.cartoon(lambda request, shape: SHOT)
+        film.trouble, cast = "pirate", {"pirate": {"alive": True, "looks": ""}, "worm": {"alive": True, "looks": ""}}
+        self.assertEqual((film.actors(cast), list(cast), film.players), ({"pirate": "pirate"}, ["worm"], ("pirate",)))  # He is a person, not a picture of one as well.
+        film.people = [*film.people[:-1], "pirate", "nobody"]
+        for say, who, seen in (("The pirate climbs the ladder.", "pirate", "you"), ("So you chase the pirate.", "you", "pirate")):
+            shot = film.shot({**SHOT, "g_thing": "nothing"}, {"say": say, "who": "narrator"}, cast, None)
+            self.assertEqual((shot["who"], shot["with"]), (who, seen))
+        self.assertEqual([cartoon.doing(say) for say in ("You reach out and slap the otter's head.", "So you tie the otter to the TV remote.", "So you turn on the TV.", "So you lock it out.", "Now you sit in the otter's lap.")],
+                         ["pushes", "pulls", "points", "locks the door", "sits down"])
+        self.assertEqual([cartoon.moving(say, "otter") for say in ("The otter wears a bow tie and sings louder.", "The otter steals your phone.", "It rings the doorbell. All night.")], ["talks", "grabs", "knocks at the door"])
         self.assertEqual(cartoon.doing("Now you are the sock in the laundry basket."), "is stuck")
         self.assertEqual(cartoon.moving("The sock swallows the pillow and punches you.", "sock"), "swallows")
         cast = {"sock": {"alive": True}, "washing machine": {"alive": False}, "monster": {"alive": False}, "book": {"alive": False}}
@@ -246,7 +258,7 @@ class CartoonTests(Base):
 
         def answer(request, shape):
             fields = set(shape["properties"])
-            return (PLAN if "a_first" in fields else {"a_because": "", "b_say": says.pop(0) if says else ""} if "b_say" in fields else CAST if "things" in fields else {"parts": WORM} if "parts" in fields else SHOT if "a_picture" in fields
+            return (PLAN if "a_first" in fields else {"a_because": "", "b_say": says.pop(0) if says else ""} if "b_say" in fields else CAST if "things" in fields else {"people": []} if "people" in fields else {"parts": WORM} if "parts" in fields else SHOT if "a_picture" in fields
                     else {"title": "You left the milk out", "caption": "What did you forget?", "hashtags": ["milk", "funny", "cartoon"]})
         film = self.cartoon(answer)
         jobs = []
@@ -268,11 +280,34 @@ class CartoonTests(Base):
         voice, noise, stage = (next(job for name, job in jobs if name == kind) for kind in ("voice", "sound", "stage"))
         self.assertEqual(voice["lines"][-1], cartoon.ENDING)
         self.assertEqual(voice["cast"][cartoon.SPEAKS + 1], list(cartoon.VOICES["thing"]))
-        self.assertEqual(stage["shots"][-1]["end"], "My channel")
+        self.assertEqual((stage["shots"][-1]["end"], stage["people"]), ("My channel", {}))
         self.assertEqual(len(stage["shots"]), len(stage["timeline"]))
         self.assertAlmostEqual(stage["timeline"][-1]["end"], length)
         self.assertEqual(set(stage["book"]), {"milk", "worm", "fridge", "bed", "door", "hat"})
         self.assertIn("pop", [cue[0] for cue in noise["cues"]])
+
+    def test_a_town_with_a_strange_rule(self):
+        self.assertEqual([town.is_town(idea) for idea in ("In this town, everybody walks a fish.", "You forgot the milk.")], [True, False])
+        self.assertEqual(town.as_you("So I'm hiding my hat from me."), "So you are hiding your hat from you.")
+        film = self.cartoon(lambda request, shape: SHOT)
+        film.__class__ = town.Town
+        film.thing, film.fake, film.where, film.leader, film.players = "worm", "sock", "on the head", "king", ("king",)
+        cast = {name: {"alive": False, "looks": ""} for name in ("worm", "sock")}
+        film.crowd = ("mom", "dad", "kid", "boss", "cook", "queen")
+        for part, say, who, way in (("town", "The mom has a worm.", "nobody", "stands"), ("says", "That is no worm!", "king", "points"), ("chase", "They all ran after me.", "you", "runs")):
+            shot = film.shot(SHOT, {"say": say, "who": "king" if part == "says" else "narrator", "part": part}, cast, None)
+            self.assertEqual((shot["who"], shot["crowd"]["way"], shot["crowd"]["thing"], shot["thing"], len(shot["crowd"]["who"])), (who, way, "worm", "", 4))
+        shot = film.shot(SHOT, {"say": "So I put a sock on my head.", "who": "narrator", "part": "trick"}, cast, None)
+        self.assertEqual((shot["who"], shot["crowd"]["lead"], shot["crowd"]["who"]), ("you", "sock", []))
+        self.assertEqual(film.having("sock"), "wears a sock on their head")
+        self.assertEqual([film.scene(say, "town") for say in ("At dinner it sits in the soup.", "At night it gets the bed.", "The mom has one.")], ["restaurant", "bedroom", "street"])
+        film.people = [*film.people[:-1], "queen", "nobody"]
+        shot = film.shot(SHOT, {"say": "The queen and the boss have a worm.", "who": "narrator", "part": "town"}, cast, None)
+        self.assertEqual(set(shot["crowd"]["who"][:2]), {"queen", "boss"})
+        shot = film.shot(SHOT, {"say": "So I threw my sock away.", "who": "narrator", "part": "hold"}, cast, None)
+        self.assertEqual((shot["does"], shot["thing"]), ("throws", "sock"))
+        film.remember()
+        self.assertEqual(film.towns(), [{"thing": "worm", "fake": "sock"}])
 
     def test_a_browser_that_draws_nothing_does_not_hang_forever(self):
         """There is no fixed limit for a long film, so this is what ends one that is stuck."""
