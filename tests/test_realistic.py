@@ -201,21 +201,32 @@ class FolkTests(Base):
         self.assertEqual([p.name for p in own.iterdir()], ["puppet.json"])
 
     def test_he_learns_from_looking_at_his_people(self):
-        film = self.film({"a_good": False, "b_better": "a long red coat with brass buttons", "c_lesson": "Say from which time the clothes are."}, {"a_good": True, "b_better": "", "c_lesson": ""})
+        film = self.film()
         said, asked = {"clothes": "a red jacket", "head": "black hair"}, []
-        film.judge = lambda picture, question, shape: asked.append(question) or {"a_shows": "a man in a modern jacket", "b_wrong": "nothing"}
+        film.judge = lambda picture, question, shape: asked.append(question) or next(looks)
+        looks = iter([{"a_color_of_the_top": "blue"}, {"a_color_of_the_top": "red"}, {}])
         look_at = folk.critic(film, "pirate")
-        self.assertEqual(look_at("body", b"picture", said), {"clothes": "a long red coat with brass buttons"})
+        self.assertEqual(look_at("body", b"picture", said), {"clothes": "color of the top: red. a red jacket"})
         self.assertNotIn("pirate", asked[0])  # Whoever looks is not told what it should be.
         self.assertIsNone(look_at("body", b"picture", said))
-        self.assertEqual(folk.lessons(self.box.home), ["Say from which time the clothes are."])
-        self.assertIn("from which time", folk.advice(film))  # It helps with the next person.
-        folk.learn(self.box.home, "say from which time the clothes are.")
+        self.assertIsNone(look_at("body", b"picture", said))  # A model without eyes.
+        self.assertEqual(folk.lessons(self.box.home), ["Say plainly and early what the color of the top is like. The painter got it wrong on the pirate."])
+        self.assertIn("color of the top", folk.advice(film))  # It helps with the next person.
+        folk.learn(self.box.home, "say plainly and early what the color of the top is like. The painter got it wrong on the pirate.")
         for n in range(20):
             folk.learn(self.box.home, f"Lesson {n}")
         self.assertEqual((len(folk.lessons(self.box.home)), folk.lessons(self.box.home)[-1]), (folk.LEARNED, "Lesson 19"))
         (self.box.home / "folk" / "lessons.json").write_text("broken")
         self.assertEqual(folk.lessons(self.box.home), [])
+
+    def test_he_reads_what_a_head_should_look_like(self):
+        self.assertEqual(folk.noted("A black baseball cap worn backwards, long wet black hair, a short dark beard and no glasses", "head"),
+                         {"hat": True, "kind of hat": "cap", "peak of the hat": "at the back", "hair color": "black", "hair length": "long", "beard": True, "glasses": False})
+        self.assertEqual(folk.noted("bald, with a white mustache", "head"), {"hair color": "bald", "hair length": "bald", "mustache": True})
+        self.assertEqual(folk.noted("a red jacket over blue jeans", "clothes"), {"color of the top": "red", "color of the lower part": "blue", "lower part": "trousers"})
+        self.assertTrue(folk.differs("peak of the hat", "at the back", "in front"))
+        self.assertFalse(folk.differs("hair color", "black", "dark gray"))
+        self.assertFalse(folk.differs("beard", None, True))
 
     def test_a_new_person_can_be_asked_for(self):
         film = self.film({"yes": True}, {k: v for k, v in self.MADE.items() if k != "a_name"})

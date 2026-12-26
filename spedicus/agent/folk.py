@@ -185,28 +185,97 @@ def portray(film, name, picture, wish=""):
     return look
 
 
+COLORS = ["black", "dark gray", "gray", "white", "brown", "blond", "yellow", "orange", "red", "pink", "purple", "blue", "green"]
+KIN = [{"black", "dark gray", "brown"}, {"dark gray", "gray", "white"}, {"blond", "yellow", "brown", "orange"}, {"orange", "red", "brown"},
+       {"red", "pink", "purple"}, {"purple", "blue"}, {"black", "dark gray", "blue"}, {"blue", "green"}]  # In colored light one passes for the other.
+TRAITS = {"head": {"hat": None, "kind of hat": ["cap", "hard hat", "crown", "knitted hat", "helmet", "other hat"], "peak of the hat": ["no peak", "in front", "at the back"],
+                   "hair color": ["bald", *COLORS], "hair length": ["bald", "short", "down to the chin", "long"],
+                   "mustache": None, "beard": None, "glasses": None, "mask": None},
+          "body": {"color of the top": COLORS, "lower part": ["trousers", "shorts", "skirt or dress", "long robe"], "color of the lower part": COLORS,
+                   "shoes": ["barefoot", "shoes or boots"]}}
+
+
+def differs(trait, told, seen):
+    """Whether what a painting shows contradicts what the painter was told."""
+    if told == seen or told is None or seen is None:
+        return False
+    if "color" in trait:
+        return not any({told, seen} <= kin for kin in KIN)
+    if trait == "kind of hat":
+        return "crown" in (told, seen) or not {"other hat", "helmet", "cap"} & {told, seen}
+    if trait == "peak of the hat":
+        return {told, seen} == {"in front", "at the back"}
+    if trait == "hair length":
+        return {told, seen} in ({"short", "long"}, {"bald", "long"}, {"bald", "down to the chin"})
+    return True
+
+
+def noted(words, kind):
+    """What the painter's words say of each trait, by rule. Small models answer "not said" to nearly everything."""
+    words, said = " " + re.sub(r"[-_]", " ", words.lower()) + " ", {}
+    hues = {**{c: c for c in COLORS}, "dark grey": "dark gray", "grey": "gray", "silver": "gray", "blonde": "blond", "ginger": "orange", "auburn": "red", "navy": "blue", "beige": "brown"}
+    any_hue = "|".join(sorted(hues, key=len, reverse=True))
+    hue = lambda text: hues[found[-1]] if (found := re.findall(rf"\b({any_hue})\b", text)) else None  # The one closest to the thing.
+    before = lambda what: (m := re.search(rf"((?:\b[a-z]+\s+){{0,5}})\b(?:{what})\b", words)) and m[1]
+    if kind == "head":
+        if re.search(r"\b(no|without an?y?) (hat|cap)\b", words):
+            said["hat"] = False
+        else:
+            for sign, hat in (("hard hat", "hard hat"), ("crown", "crown"), ("knitted hat|beanie|woolen hat", "knitted hat"), ("helmet", "helmet"), ("cap", "cap"), ("hat", "other hat")):
+                if re.search(rf"\b({sign})\b", words):
+                    said["hat"], said["kind of hat"] = True, hat
+                    break
+        if re.search(r"\bbackwards?\b|\bturned around\b", words) and said.get("kind of hat") == "cap":
+            said["peak of the hat"] = "at the back"
+        hair = before("hair") or ""
+        if re.search(r"\bbald\b", words) and not hair:
+            said["hair color"] = said["hair length"] = "bald"
+        if hue(hair):
+            said["hair color"] = hue(hair)
+        if size := re.search(r"\b(long|short)\b", hair):
+            said["hair length"] = size[1]
+        for trait, sign in (("mustache", "mou?stache|mustache"), ("beard", "beard|goatee"), ("glasses", "glasses|spectacles"), ("mask", "mask")):
+            if re.search(rf"\b({sign})\b", words):
+                said[trait] = not re.search(rf"\b(no|without an?y?|without) ({sign})\b", words)
+        return said
+    for trait, what in (("color of the top", "hoodie|sweater|shirt|jacket|coat|blouse|cardigan|top|uniform"), ("color of the lower part", "trousers|pants|jeans|shorts|skirt|leggings")):
+        if color := hue(before(what) or ""):
+            said[trait] = color
+    for sign, low in (("robe", "long robe"), ("skirt|dress", "skirt or dress"), ("shorts", "shorts"), ("trousers|pants|jeans|leggings", "trousers")):
+        if re.search(rf"\b({sign})\b", words):
+            said["lower part"] = low
+            break
+    return said
+
+
 def critic(film, name):
-    """Looks at each painting of a new person as somebody who was not told who it is, and finds better words when it is not clear."""
+    """Looks at each painting of a new person without being told who it is, and finds better words when something is wrong.
+
+    The model only says what it sees, trait by trait. Comparing that with the words is done here: small models that
+    are asked whether a picture is good find everything fine, or nothing."""
     def look_at(part, picture, said):
-        words = said["clothes" if part == "body" else "head"]
-        wish = (film.folk.own.get(name) or {}).get("wish")
-        seen = film.judge(picture, ("" if part == "body" else "Only the head is shown here, which is right. ") + "Who is this, by the clothes and the looks? It is a figure of an animated film, so a large head and large hands are right. The background is plain on purpose. Say in a few words which person or job it is and what they wear, and what is painted wrongly, such as a third arm or a piece of clothing that ends in the air, or nothing.",
-                          form(a_shows={"type": "string", "maxLength": 160}, b_wrong={"type": "string", "maxLength": 160},
-                               c_hat={"type": "string", "enum": ["no hat", "a hat without a peak", "the peak is in front, over the eyes", "the peak is at the back"]}))
-        if not seen.get("a_shows"):  # A model without eyes.
+        kind, traits = ("clothes", TRAITS["body"]) if part == "body" else ("head", TRAITS["head"])
+        words = said[kind]
+        keys = {f"{chr(97 + n)}_{t.replace(' ', '_')}": t for n, t in enumerate(traits)}
+        shape = form(**{k: {"type": "string", "enum": traits[t]} if traits[t] else {"type": "boolean"} for k, t in keys.items()})
+        seen = film.judge(picture, f"This is {'the figure' if kind == 'clothes' else 'the head'} of a person from an animated film. What do you see? Look at each part closely."
+                          + (" Is there anything worn on top of the head, such as a cap, a helmet or a crown (hat)? A cap worn backwards shows a strap or an opening above the forehead. Is there hair on the upper lip (mustache)? Is there hair on the chin (beard)? "
+                             "Are there glasses with frames? Is there a cloth mask around the eyes?" if kind == "head" else ""), shape)
+        if not any(k in seen for k in keys):  # A model without eyes.
             return None
-        made = film.ask("You help a painter who has to paint a person for an animated film.", f"It was meant to be: {name}\nThe painter was told: {words}\nSomebody who looked at the "
-                        f"picture saw: {seen['a_shows']}\nWrong or strange: {seen.get('b_wrong') or 'nothing'}"
-                        + (f"\nOn the head: {seen.get('c_hat')}" if part != "body" else "") + (f"\nThe user wanted: {wish}" if wish else "") + f"\n\n{advice(film)}\n\nDoes the picture show what the painter was told, and could it be a {name}? It is good unless something important is missing or wrong. That it is a cartoon figure is right. "
-                        f"If not, describe {'the clothes' if part == 'body' else 'the head with hair and hat'} again in at most 40 words, and say in one sentence what to remember for other persons.",
-                        form(a_good=bool, b_better={"type": "string", "maxLength": 300}, c_lesson={"type": "string", "maxLength": 180}))
-        better = " ".join(made["b_better"].split()).strip(' ."')
-        if made["a_good"] or not better:
+        told = noted(words, kind)
+        wrong = [(t, told[t], seen.get(k)) for k, t in keys.items() if differs(t, told.get(t), seen.get(k))]
+        if any(t == "hat" for t, *_ in wrong):  # What kind of hat is no question then.
+            wrong = [w for w in wrong if w[0] not in ("kind of hat", "peak of the hat")]
+        if not wrong:
             return None
+        # The painter follows what comes first and is said plainly. A model that writes this anew also writes about the mistake.
+        plainly = lambda t, a: (f"clearly visible {t}" if a else f"no {t}") if isinstance(a, bool) else f"{t}: {a}"
+        better = f"{', '.join(plainly(t, a) for t, a, _ in wrong)}. {words}"[:420]
         if not film.box.private:
-            learn(film.box.home, made["c_lesson"])
-        film.box.tell(f"That does not look like a {name} yet. Painting it again with better words.")
-        return {"clothes" if part == "body" else "head": better}
+            learn(film.box.home, f"Say plainly and early what the {wrong[0][0]} is like. The painter got it wrong on the {name}.")
+        film.box.tell(f"Not right yet on the {name}: the {' and the '.join(t for t, *_ in wrong)}. Painting it again with better words.")
+        return {kind: better}
     return look_at
 
 
