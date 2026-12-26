@@ -108,6 +108,24 @@ def find(name, home=None, loose=True):
     return None
 
 
+def heard(text, home=None):
+    """The things in a line that there is a picture of: "the giant mushroom" is, "you match" and "it rings" are not."""
+    said, there = re.findall(r"[a-z'-]+", text.lower()), []
+    before = {"a", "an", "the", "your", "its", "his", "her", "my", "some", "this", "that", "another", "two", "three", "nine", "ten", "with", "of"}
+    n = 0
+    while n < len(said):
+        for size in (3, 2, 1):
+            name = " ".join(said[n:n + size])
+            if len(said) < n + size or not find(name, home, loose=False) or said[n + size:n + size + 1] in (["ticket"], ["station"], ["stop"], ["shop"], ["store"], ["song"], ["noise"]):  # A train ticket is no train.
+                continue
+            if n and (said[n - 1] in before or n > 1 and said[n - 2] in before and not find(said[n - 1], home, loose=False)):
+                there.append(plain(name))
+                n += size - 1
+                break
+        n += 1
+    return list(dict.fromkeys(there))
+
+
 def art(file):
     """How the stage wants it."""
     return {"art": f"data:image/webp;base64,{base64.b64encode(Path(file).read_bytes()).decode()}", "real": True}

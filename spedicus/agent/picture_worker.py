@@ -698,6 +698,14 @@ def puppet(job):
         cut.crop(body_crop).resize(made["size"], Image.LANCZOS).save(to / f"{name}.webp", quality=job["quality"], method=6)
     shrink = 384 / (crop[3] - crop[1])
     for name, face in parts.items():
+        if job["warm"]:  # What is left of the background between strands of hair becomes a plain shadow. The eyes keep their color.
+            red, middle, blue, there_ = face.split()
+            most, keep, wide = red.point([min(255, v + 8) for v in range(256)]), Image.new("L", face.size, 0), abs(eyes[1][0] - eyes[0][0]) * 0.36
+            for x, y in eyes:
+                ImageDraw.Draw(keep).ellipse((x - wide, y - wide * 0.7, x + wide, y + wide * 0.7), fill=255)
+            plain = Image.merge("RGB", (red, ImageChops.darker(middle, most), ImageChops.darker(blue, most)))
+            face = Image.composite(face.convert("RGB"), plain, keep.filter(ImageFilter.GaussianBlur(6)))
+            face.putalpha(there_)
         face = face.crop(crop)
         face = face.resize((round(face.width * shrink), 384), Image.LANCZOS)
         face.save(to / f"face-{name}.webp", quality=job["quality"], method=6)

@@ -228,6 +228,7 @@ class FolkTests(Base):
         self.assertEqual(look["hair"], folk.HAIRS["pink"])
         self.assertEqual({k: look.get(k) for k in ("wear", "top", "legs", "shoe", "skin", "age")}, {k: mom.get(k) for k in ("wear", "top", "legs", "shoe", "skin", "age")})
         self.assertNotIn("clothes", look)
+        self.assertEqual([realistic.heard(say) for say in ("A giant mushroom grows out of the smoke.", "So you hand the otter a train ticket.", "You watch it ring.")], [["mushroom"], ["otter"], []])
         film = self.film({k: v for k, v in self.MADE.items() if k != "a_name"})
         film.folk = folk.Folk(self.box.home)
         self.assertEqual(folk.change(film, "dad", "give him a red leather jacket"), {"body"})

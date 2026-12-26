@@ -178,6 +178,13 @@ class CartoonTests(Base):
         self.assertEqual(cartoon.doing("Fine, here is a hug, you little monster."), "hugs")
         self.assertEqual(cartoon.doing("So you throw a pillow at it to stop the hug."), "throws")
         self.assertEqual(cartoon.doing("The sock grabs your hand."), "")
+        film = self.cartoon(lambda request, shape: SHOT)
+        film.trouble, cast = "pirate", {"pirate": {"alive": True, "looks": ""}, "worm": {"alive": True, "looks": ""}}
+        self.assertEqual((film.actors(cast), list(cast), film.players), ({"pirate": "pirate"}, ["worm"], ("pirate",)))  # He is a person, not a picture of one as well.
+        film.people = [*film.people[:-1], "pirate", "nobody"]
+        for say, who, seen in (("The pirate climbs the ladder.", "pirate", "you"), ("So you chase the pirate.", "you", "pirate")):
+            shot = film.shot({**SHOT, "g_thing": "nothing"}, {"say": say, "who": "narrator"}, cast, None)
+            self.assertEqual((shot["who"], shot["with"]), (who, seen))
         self.assertEqual([cartoon.doing(say) for say in ("You reach out and slap the otter's head.", "So you tie the otter to the TV remote.", "So you turn on the TV.", "So you lock it out.", "Now you sit in the otter's lap.")],
                          ["pushes", "pulls", "points", "locks the door", "sits down"])
         self.assertEqual([cartoon.moving(say, "otter") for say in ("The otter wears a bow tie and sings louder.", "The otter steals your phone.", "It rings the doorbell. All night.")], ["talks", "grabs", "knocks at the door"])

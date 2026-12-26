@@ -1,7 +1,6 @@
 # How the people and things of the cartoons are made
 
-A step-by-step guide for everybody who works on Spedicus, people and AI helpers. The code for it follows on the branch
-`claude/realistic-things`; until then, the files named here are not all there yet.
+A step-by-step guide for everybody who works on Spedicus, people and AI helpers.
 
 ## The idea
 
@@ -61,7 +60,11 @@ Everything is painted on the user's own computer with the picture model of `pain
 ## What Spedicus does by himself
 
 - A story needs a person or thing that he does not have: he makes it with the same steps and keeps it.
-- "Make the otter fluffier" or "give mom pink hair": `change_look` makes the new look and keeps it.
+- "Make the otter fluffier" or "give mom pink hair": `change_look` makes the new look and keeps it. For a person only
+  the part that the wish is about is painted again, over the old painting: the head, or the clothes. If that fails, the
+  old look stays. The ready people have their paintings for this in `folk/NAME/paintings`.
+- A person from a photo: he describes what he sees, and makes a cartoon figure from the words. The photo itself is not
+  painted over.
 - "Make up a dentist for the cartoons": `change_look` makes a new person.
 - What he learns while looking at his people is kept in `folk/lessons.json` in his home, and helps with the next one.
 - His own people are in `people.json`, the wording for things in `real/notes.json`. In a private chat nothing is kept.
@@ -74,7 +77,20 @@ Everything is painted on the user's own computer with the picture model of `pain
 - Hats, masks and full beards belong to the head picture, never to the body.
 - "Remove the head" fails most with robes, armor and beards. Say exactly what stays.
 - Animals sometimes get two heads or tails. Look at every picture.
-- Three paintings at once are safe on a card with 24 GB. Five also worked, with 17 GB in use.
+- Two or three paintings at once are the most for a card with 24 GB. With six and the chat model everything crawled.
+- The picture model ignores "backwards" for a cap. Say what one sees from the front: the round back, the strap, no peak.
+- A small model answers simple yes and no questions about a picture well, but compares badly. So it is asked "Is the hair
+  pink?", and the program compares the answers.
+- A small model also changes the user's words: a red jacket became a black one. The user's own words come first.
+
+## What a line says is what one sees
+
+`cartoon.py` checks every scene against its line, because small models choose actions at random:
+
+- `DOING` and `moving` turn the words of a line into the action: "slap" pushes, "steals" grabs, "sings" speaks.
+- `NEEDS` lists actions that bring a bed, a door or a ladder along. Without a word for it in the line, they are replaced.
+- Whoever sings has notes coming out.
+- `realistic.heard` finds the things of a line that there is a finished picture of, so they are shown.
 
 ## Paint the ready people again
 
