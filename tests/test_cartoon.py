@@ -6,7 +6,7 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, shorts, stage_worker
+from spedicus.agent import addons, cartoon, realistic, shorts, stage_worker
 from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
@@ -128,7 +128,8 @@ class CartoonTests(Base):
         for more in (1, 1, 2):  # The second spot would hide the first.
             film.draw_thing("goblin", "", True)
             self.assertEqual(len(film.book.recipes["goblin"]), len(WORM) + more)
-        self.assertEqual(film.draw_thing("cat", "", True), (film.book.given["cat"], True))
+        with mock.patch.object(realistic, "find", return_value=None):  # Without a realistic one, a sketch that is known is not drawn again.
+            self.assertEqual(film.draw_thing("cat", "", True), (film.book.given["cat"], True))
 
     def test_a_thing_is_found_by_part_of_its_name(self):
         book = cartoon.Sketchbook(self.box.home)
@@ -246,7 +247,7 @@ class CartoonTests(Base):
 
         def answer(request, shape):
             fields = set(shape["properties"])
-            return (PLAN if "a_first" in fields else {"a_because": "", "b_say": says.pop(0) if says else ""} if "b_say" in fields else CAST if "things" in fields else {"parts": WORM} if "parts" in fields else SHOT if "a_picture" in fields
+            return (PLAN if "a_first" in fields else {"a_because": "", "b_say": says.pop(0) if says else ""} if "b_say" in fields else CAST if "things" in fields else {"people": []} if "people" in fields else {"parts": WORM} if "parts" in fields else SHOT if "a_picture" in fields
                     else {"title": "You left the milk out", "caption": "What did you forget?", "hashtags": ["milk", "funny", "cartoon"]})
         film = self.cartoon(answer)
         jobs = []
@@ -268,7 +269,7 @@ class CartoonTests(Base):
         voice, noise, stage = (next(job for name, job in jobs if name == kind) for kind in ("voice", "sound", "stage"))
         self.assertEqual(voice["lines"][-1], cartoon.ENDING)
         self.assertEqual(voice["cast"][cartoon.SPEAKS + 1], list(cartoon.VOICES["thing"]))
-        self.assertEqual(stage["shots"][-1]["end"], "My channel")
+        self.assertEqual((stage["shots"][-1]["end"], stage["people"]), ("My channel", {}))
         self.assertEqual(len(stage["shots"]), len(stage["timeline"]))
         self.assertAlmostEqual(stage["timeline"][-1]["end"], length)
         self.assertEqual(set(stage["book"]), {"milk", "worm", "fridge", "bed", "door", "hat"})

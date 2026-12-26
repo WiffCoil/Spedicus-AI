@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 STAGE = Path(__file__).with_name("stage")
-FILES = {"index.html": "text/html", **dict.fromkeys(("stage.js", "rooms.js", "play.js", "three.js", "solid.js", "things.js", "world.js", "act.js"), "text/javascript")}
+FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "play.js", "three.js", "solid.js", "things.js", "world.js", "act.js"), "text/javascript")}
 # How the browser reaches the graphics card for solid films. Where that fails, it draws them without one, which takes longer.
 CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu", "--use-angle=metal"]}.get(sys.platform)
 QUIET = 180  # Seconds without a new picture after which something is wrong. The first one takes longest.
@@ -42,6 +42,8 @@ def main(addon, job, ffmpeg, out):
                  "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", str(out / f"part{n}.mp4")],
                 stdin=subprocess.PIPE)
 
+    once, ended = threading.Lock(), set()
+
     class Answer(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -63,20 +65,28 @@ def main(addon, job, ffmpeg, out):
                 self.reply(code=404)
 
         def do_POST(self):
-            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            size = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(size)
+            if len(body) < size:
+                return  # The connection broke. The page sends it again.
             where = urlsplit(self.path)
             name, asked = where.path.removeprefix(f"/{secret}/"), parse_qs(where.query)
             if name == "frame":
                 part, number = int(asked["part"][0]), int(asked["n"][0])
-                came.append(number)
-                if films:
-                    films[part].stdin.write(body)
-                else:
-                    (out / f"{'sheet' if 'sheets' in job else 'still'}-{number}.jpg").write_bytes(body)
+                with once:
+                    if number not in came:  # Sent twice when the answer got lost.
+                        came.append(number)
+                        if films:
+                            films[part].stdin.write(body)
+                        else:
+                            (out / f"{'sheet' if 'sheets' in job else 'still'}-{number}.jpg").write_bytes(body)
             elif name in ("done", "failed"):
-                if name == "failed":
-                    trouble.append(body.decode("utf-8", "replace"))
-                finished.release()
+                with once:
+                    if name == "failed":
+                        trouble.append(body.decode("utf-8", "replace"))
+                    if name == "failed" or where.query not in ended:
+                        ended.add(where.query)
+                        finished.release()
             else:
                 return self.reply(code=404)
             self.reply()
@@ -87,6 +97,7 @@ def main(addon, job, ffmpeg, out):
     ways = [way for way in (CARD, NO_CARD) if way] if job.get("solid") else [[]]
     for way in ways:
         trouble.clear()
+        ended.clear()
         draw(program, way, parts, f"http://127.0.0.1:{server.server_port}/{secret}/index.html", trouble, finished, came)
         if not trouble:
             break
