@@ -57,7 +57,7 @@ const TOON = (() => {
     scale = T.slow ? .667 : 1; gl.setPixelRatio(1); gl.setSize(Math.round(W * scale), Math.round(H * scale), false);
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = .94;
     const w = Math.round(W * scale), h = Math.round(H * scale), vertexShader = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-    colour = new THREE.WebGLRenderTarget(w, h, {samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(w, h)});
+    colour = new THREE.WebGLRenderTarget(w, h, {samples: 4, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthTexture: new THREE.DepthTexture(w, h)});
     shade = new THREE.WebGLRenderTarget(w >> 1, h >> 1, {type: THREE.HalfFloatType, depthBuffer: false});
     quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quadScene = new THREE.Scene();
     // Corners and places where things touch get less light from the sky.
@@ -74,10 +74,15 @@ const TOON = (() => {
           gl_FragColor = vec4(1. - min(1., o / float(N) * 1.9), -p.z, 0., 1.);
         }`});
     quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dim); quad.frustumCulled = false; quadScene.add(quad);
-    quad.userData.last = new THREE.ShaderMaterial({uniforms: {c: {value: colour.texture}, a: {value: shade.texture}, d: {value: colour.depthTexture}, px: {value: new THREE.Vector2(2 / w, 2 / h)}}, depthTest: false, depthWrite: false, vertexShader,
-      fragmentShader: `varying vec2 u; uniform sampler2D c, a, d; uniform vec2 px;
+    quad.userData.last = new THREE.ShaderMaterial({uniforms: {c: {value: colour.texture}, a: {value: shade.texture}, d: {value: colour.depthTexture}, px: {value: new THREE.Vector2(2 / w, 2 / h)}, far: {value: 6}, r: {value: 5.5 * scale}}, depthTest: false, depthWrite: false, vertexShader,
+      fragmentShader: `varying vec2 u; uniform sampler2D c, a, d; uniform vec2 px; uniform float far, r;
+        float deep(vec2 p){ return ${(NEAR * FAR).toFixed(3)} / (${FAR.toFixed(1)} - ${(FAR - NEAR).toFixed(2)} * texture2D(d, p).r); }
         void main(){
-          vec3 col = texture2D(c, u).rgb; float z = ${(NEAR * FAR).toFixed(3)} / (${FAR.toFixed(1)} - ${(FAR - NEAR).toFixed(2)} * texture2D(d, u).r), s = 0., n = 1e-4;
+          vec3 col = texture2D(c, u).rgb; float z = deep(u), s = 0., n = 1e-4;
+          // What is far behind is out of focus, as in a film, so one looks at what matters. Nothing that stands in front runs into it.
+          float away = smoothstep(far * 1.35, far * 3.2, z);
+          if (away > .02) { vec3 soft = col * .1; float all = .1; for (int i = 0; i < 12; i++) { float t = float(i) * 2.4; vec2 o = u + vec2(cos(t), sin(t)) * px * r * away * sqrt((float(i) + .5) / 12.);
+              float k = deep(o) < z * .72 ? .01 : 1.; soft += min(textureLod(c, o, away * 3.).rgb, vec3(4.)) * k; all += k; } col = soft / all; }
           for (int i = 0; i < 4; i++) { vec2 q = texture2D(a, u + (vec2(i & 1, i >> 1) * 2. - 1.) * px).rg; float w = 1. / (.02 + abs(q.y - z) / z); s += q.x * w; n += w; }
           if (z < 59.) col *= mix(vec3(1.), vec3(s / n) + (1. - s / n) * vec3(.1, .05, .06), .85);
           col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .92); vec2 m = u - .5; col *= 1.03 - dot(m, m) * .22;
@@ -103,7 +108,7 @@ const TOON = (() => {
     if (T.slow) T.world.traverse(({material: m}) => { if (m && m.isMeshStandardMaterial && (m.metalness > .5 || m.transparent) && m.envMap != T.sky) { m.needsUpdate = !m.envMap; m.envMap = T.sky; m.envMapIntensity = T.world.environmentIntensity * (m.metalness > .5 ? .55 : 1); } });
     gl.setRenderTarget(colour); gl.render(T.world, T.cam);
     quad.material = dim; gl.setRenderTarget(shade); gl.render(quadScene, quadCam);
-    quad.material = quad.userData.last; gl.setRenderTarget(null); gl.render(quadScene, quadCam);
+    quad.userData.last.uniforms.far.value = T.focus || 6; quad.material = quad.userData.last; gl.setRenderTarget(null); gl.render(quadScene, quadCam);
   };
   T.id = () => (count = count % 250 + 1);
   T.mesh = (geo, color, o = {}) => { const q = {both: o.both, see: o.see, glow: o.glow}; for (const k of ['rough', 'metal', 'bumpy', 'fade']) if (o[k] != null) q[k] = o[k]; if (o.see && o.light) q.air = 1; if (WOOD.includes(color)) { geo.computeBoundingBox(); const s = geo.boundingBox.getSize(new THREE.Vector3()); q.grain = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z'; } const m = new THREE.Mesh(geo, color.isMaterial ? color : T.mat(color, q)); m.castShadow = !o.see && !o.light; m.receiveShadow = !o.light; m.userData = {id: o.id || T.id(), noline: o.noline};
@@ -440,14 +445,39 @@ function fish(kind) { const c = FISH[kind], p = group(), body = group(), tail = 
   if (!long) for (const s of [-1, 1]) body.add(tube([[s * .052, .09, .19], [s * .068, .01, .165], [s * .05, -.075, .19]], .003, dk));
   p.act = (T, going) => { const v = Math.sin(T * (going ? 13 : 5)); if (sea) tail.rotation.x = v * .4; else tail.rotation.y = v * .5; body.rotation.y = sea ? 0 : Math.sin(T * (going ? 13 : 5) + 1) * .06; body.position.y = .3 + Math.sin(T * 2) * .02; }; return Object.assign(p, {high: .55, size: long ? 1.6 : .9, beast: true, swims: true}); }
 
+// Takes away the plain color around a painted thing, from the edge inward, so a green leaf on a green ground stays if the ink goes around it.
+// l and t: where the picture begins. A picture that is already cut out stays as it is.
+function cutOut(g, N, l, t) {
+  const im = g.getImageData(0, 0, N, N), a = im.data, at = (x, y) => (y * N + x) * 4, R = N - 1 - l, B = N - 1 - t, rim = [];
+  for (let x = l; x <= R; x += 4) rim.push(at(x, t), at(x, B)); for (let y = t; y <= B; y += 4) rim.push(at(l, y), at(R, y));
+  if (rim.filter(i => a[i + 3] > 200).length < rim.length * .9) return;
+  const mid = k => rim.map(i => a[i + k]).sort((p, q) => p - q)[rim.length >> 1], c = [mid(0), mid(1), mid(2)], far = i => Math.hypot(a[i] - c[0], a[i + 1] - c[1], a[i + 2] - c[2]), hue = (r, u, b) => { const s = r + u + b + 1; return [r / s, u / s, b / s]; }, C = hue(...c);
+  const back = i => { const h = hue(a[i], a[i + 1], a[i + 2]); return far(i) < 70 || a[i] + a[i + 1] + a[i + 2] > 150 && Math.hypot(h[0] - C[0], h[1] - C[1], h[2] - C[2]) < .13; };  // The second one is its shadow.
+  const seen = new Uint8Array(N * N), todo = rim.filter(back).map(i => i / 4); for (const i of todo) seen[i] = 1; let gone = 0;
+  while (todo.length) { const i = todo.pop(), x = i % N, y = i / N | 0; gone++; for (const [p, q] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (p >= l && q >= t && p <= R && q <= B && !seen[q * N + p] && back(at(p, q))) { seen[q * N + p] = 1; todo.push(q * N + p); } }
+  // A loud color, as his own drawings have it, is never part of the thing: what shows through a hole or a handle goes too.
+  const loud = Math.max(...c) - Math.min(...c) > 140, high = [0, 1, 2].filter(k => c[k] > (Math.max(...c) + Math.min(...c)) / 2), low = [0, 1, 2].filter(k => !high.includes(k));
+  if (loud) for (let y = t; y <= B; y++) for (let x = l; x <= R; x++) { const n = y * N + x; if (seen[n] || far(n * 4) > 45) continue; const hole = [n]; seen[n] = 1;
+    for (let k = 0; k < hole.length; k++) { const u = hole[k] % N, v = hole[k] / N | 0; for (const [p, q] of [[u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]]) if (p >= l && q >= t && p <= R && q <= B && !seen[q * N + p] && back(at(p, q))) { seen[q * N + p] = 1; hole.push(q * N + p); } }
+    if (hole.length < N * N * .0002) for (const k of hole) seen[k] = 0; }
+  const full = (R - l + 1) * (B - t + 1); if (gone < full * .1 || gone > full * .97) throw new Error('the thing could not be cut out');
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (x < l || x > R || y < t || y > B || seen[i]) a[i * 4 + 3] = 0; }
+  for (let y = t + 1; y < B; y++) for (let x = l + 1; x < R; x++) { const i = y * N + x; if (!seen[i] && (seen[i - 1] || seen[i + 1] || seen[i - N] || seen[i + N])) { const j = i * 4; a[j + 3] = 0; } }  // The rim has some of the color in it.
+  if (loud) for (let y = t + 4; y < B - 4; y++) for (let x = l + 4; x < R - 4; x++) { const i = y * N + x, j = i * 4; if (seen[i] || !(seen[i - 4] || seen[i + 4] || seen[i - 4 * N] || seen[i + 4 * N] || seen[i - 2] || seen[i + 2] || seen[i - 2 * N] || seen[i + 2 * N])) continue;
+    const m = Math.min(...high.map(k => a[j + k])) - Math.max(...low.map(k => a[j + k])); if (m > 0) for (const k of high) a[j + k] -= m; }  // And a little further in, only the color is taken out.
+  g.putImageData(im, 0, 0);
+}
 // A picture of anything, blown up like a cushion, so that it can stand among solid things.
 async function cushion(url) {
-  const im = new Image(); await new Promise((k, no) => { im.onload = k; im.onerror = () => no(new Error('a picture could not be opened')); im.src = url; }); const N = 512, M = 96, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', {willReadFrequently: true}), k = N * .94 / Math.max(im.width || N, im.height || N), w = (im.width || N) * k, h = (im.height || N) * k; g.drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
-  const a = g.getImageData(0, 0, N, N).data, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N && a[(y * N + x) * 4 + 3] > 127, d = new Float32Array((M + 1) * (M + 1)), q = N / M; let top = N, bottom = 0, left = N, right = 0;
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const x = Math.round(i * q), y = Math.round(j * q); d[j * (M + 1) + i] = inside(x, y) ? 99 : 0; if (inside(x, y)) { top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); } }
-  const near = (i, j, di, dj, c) => { if (i + di >= 0 && i + di <= M && j + dj >= 0 && j + dj <= M) d[j * (M + 1) + i] = Math.min(d[j * (M + 1) + i], d[(j + dj) * (M + 1) + i + di] + c); else d[j * (M + 1) + i] = Math.min(d[j * (M + 1) + i], c); };
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { near(i, j, -1, 0, 1); near(i, j, 0, -1, 1); near(i, j, -1, -1, 1.41); near(i, j, 1, -1, 1.41); } for (let j = M; j >= 0; j--) for (let i = M; i >= 0; i--) { near(i, j, 1, 0, 1); near(i, j, 0, 1, 1); near(i, j, 1, 1, 1.41); near(i, j, -1, 1, 1.41); }
+  const im = new Image(); await new Promise((k, no) => { im.onload = k; im.onerror = () => no(new Error('a picture could not be opened')); im.src = url; }); const N = 1024, M = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', {willReadFrequently: true}), k = N * .94 / Math.max(im.width || N, im.height || N), w = (im.width || N) * k, h = (im.height || N) * k; g.drawImage(im, (N - w) / 2, (N - h) / 2, w, h); cutOut(g, N, Math.ceil((N - w) / 2) + 2, Math.ceil((N - h) / 2) + 2);
+  // How far every point is from the edge, below zero outside, so that front and back meet exactly there and not in saw teeth.
+  const a = g.getImageData(0, 0, N, N).data, I = new Float32Array(N * N), O = new Float32Array(N * N); let top = N, bottom = 0, left = N, right = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const n = y * N + x, yes = a[n * 4 + 3] > 127; I[n] = yes ? 9999 : 0; O[n] = yes ? 0 : 9999; if (yes) { top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); } }
+  for (const f of [I, O]) { const near = (n, m, c) => { if (f[m] + c < f[n]) f[n] = f[m] + c; };
+    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const n = y * N + x; near(n, n - 1, 1); near(n, n - N, 1); near(n, n - N - 1, 1.41); near(n, n - N + 1, 1.41); }
+    for (let y = N - 2; y > 0; y--) for (let x = N - 2; x > 0; x--) { const n = y * N + x; near(n, n + 1, 1); near(n, n + N, 1); near(n, n + N + 1, 1.41); near(n, n + N - 1, 1.41); } }
+  const thick = N * .13, d = new Float32Array((M + 1) * (M + 1)); for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const n = Math.min(N - 1, Math.round(j * N / M)) * N + Math.min(N - 1, Math.round(i * N / M)), e = (I[n] - O[n]) / thick; d[j * (M + 1) + i] = e >= 1 ? 1 : e > 0 ? 1 - (1 - e) * (1 - e) : Math.max(-.4, 2 * e); }
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const size = Math.max(right - left, bottom - top) / N || 1;
-  return () => { const mat = TOON.mat('#ffffff', {map, cut: 1, both: 1}), p = group(), id = TOON.id(); for (const s of [1, -1]) { const geo = new THREE.PlaneGeometry(1, 1, M, M), v = geo.attributes.position; for (let n = 0; n < v.count; n++) { const e = Math.min(1, d[n] / 13); v.setZ(n, s * .13 * Math.sqrt(1 - (1 - e) * (1 - e))); } geo.computeVertexNormals(); if (s < 0) { const m = geo.attributes.normal; for (let n = 0; n < m.count; n++) m.setXYZ(n, -m.getX(n), -m.getY(n), -m.getZ(n)); } p.add(mesh(geo, mat, {id})); }
+  return () => { const mat = TOON.mat('#ffffff', {map, cut: 1, both: 1}), p = group(), id = TOON.id(); for (const s of [1, -1]) { const geo = new THREE.PlaneGeometry(1, 1, M, M), v = geo.attributes.position; for (let n = 0; n < v.count; n++) { v.setZ(n, s * .13 * d[n]); } geo.computeVertexNormals(); if (s < 0) { const m = geo.attributes.normal; for (let n = 0; n < m.count; n++) m.setXYZ(n, -m.getX(n), -m.getY(n), -m.getZ(n)); } p.add(mesh(geo, mat, {id})); }
     const g = group(p); p.position.set(.5 - (left + right) / 2 / N, bottom / N - .5, 0); g.scale.setScalar(1 / size); return Object.assign(group(g), {high: (bottom - top) / N / size, size: 1, flat: true}); };
 }
