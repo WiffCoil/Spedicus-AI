@@ -603,7 +603,7 @@ class Film(cartoon.Cartoon):
         if made["g_thing"] not in mine and mine:
             made["g_thing"] = mine[0]
         shot = super().shot(made, {**line, "say": say}, cast, before)
-        if (about := built(line.get("show", ""))) in mine and says(line["say"], line["show"]):
+        if (about := built(line.get("show", ""))) in mine and set(shorts.bare(line["show"]).split()) <= set(shorts.bare(line["say"]).split()):
             shot["thing"] = about  # A line about the dryer shows the dryer, not the sock that is in it.
         elif mine and shot["thing"] not in mine:
             shot["thing"] = mine[0]
