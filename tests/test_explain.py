@@ -155,24 +155,25 @@ class ExplainTests(Base):
         _, _, asked = self.story(says, {*says})
         told = [a for a in asked if a.startswith("You explain things so well")]
         self.assertEqual(len(told), explain.DRAFTS)
-        self.assertIn("He bent the pipe.", told[0])
+        self.assertIn("So let's look under his toe.", told[0])
         self.assertNotIn("Suspect number one", told[0])
         film, offered = self.film(), []
         film.ask = lambda role, request, shape: offered.append(shape["properties"]["kind"]["enum"]) or {"kind": "riddle"}
         for topic, question in (("onions", "Why do onions make you cry?"), ("the plague", "Why did doctors in the plague wear a beak?")):
             film.topic, film.question = topic, question
             film.kind(["It is so."])
-        self.assertNotIn("case", offered[0] + offered[1])
+        self.assertEqual((len(offered), offered[0]), (1, ["riddle", "mystery"]))  # An onion is only a riddle: nobody invented it, and it has one culprit.
         film.topic, film.question = "your battery is empty every morning", "Why does a battery run down overnight?"
         film.kind(["It is so."])
         self.assertIn("case", offered.pop())
-        self.assertNotIn("mystery", offered[0])  # Nobody has to say "nobody knows why" about an onion.
-        self.assertIn("mystery", offered[1])
+        film.topic, film.question = "pen caps", "Why do pen caps have a hole in the top?"
+        film.kind(["It is so."])
+        self.assertIn("invention", offered.pop())
         film.question = "Who ruined your phone battery overnight?"
         film.topic = "phone"
-        self.assertEqual((film.kind([]), len(offered)), ("case", 2))
+        self.assertEqual((film.kind([]), len(offered)), ("case", 1))
         film.topic = "Why do jeans have tiny metal rivets?"
-        self.assertEqual((film.kind([]), len(offered)), ("invention", 2))
+        self.assertEqual((film.kind([]), len(offered)), ("invention", 1))
 
     def test_the_telling_that_hangs_together_is_taken(self):
         film = self.film()
@@ -184,6 +185,9 @@ class ExplainTests(Base):
                   "So relax, he won't fall into your soup."]
         self.assertGreater(film.grip(good), max(film.grip(facts), film.grip(copied)) + .3)
         self.assertGreater(film.grip(good), film.grip([*good[:-1], "Now look under his toe. " + good[-1]]) - .01)
+        self.assertGreater(film.grip(good), film.grip([*good[:3], good[3].replace("steam", "poly-vinyl-steam"), *good[4:]]) + .1)
+        self.assertGreater(film.grip(good), film.grip([*good[:3], "The water turns to steam.", *good[4:]]) + .1)  # A step, word for word.
+        self.assertEqual([w for w in "alliinase syn-propanethial-S-oxide release staircase increase inside noise-cancelling machine because".split() if explain.HARD.search(w)], ["alliinase", "syn-propanethial-S-oxide"])
         self.assertGreater(film.grip(good), film.grip([s.rstrip(".") + ", like a dog in a hat." for s in good]))
 
     def test_a_line_that_comes_out_of_nowhere_is_tied_to_the_story(self):
@@ -211,7 +215,7 @@ class ExplainTests(Base):
         says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "The bean is blue.", "Now ships carry the bags across the ocean.", "So a bitter bean becomes your chocolate."]
         film, script, _ = self.story(says, {s for s in says if "blue" not in s}, again="It is green.")
         notes = film.notebook()
-        for part in ("Kind of story: invention", "TAKEN", "Try 3", "- Not right: The bean is blue.\n  Because: it is not so", "Left out. This was no better: It is green."):
+        for part in ("Kind of story: riddle", "TAKEN", "Try 3", "- Not right: The bean is blue.\n  Because: it is not so", "Left out. This was no better: It is green."):
             self.assertIn(part, notes)
         film.sure = True
         with mock.patch.object(explain, "Film", lambda *args: film), mock.patch.object(film, "script", lambda *args: script), \

@@ -78,7 +78,7 @@ CHAIN = """You find out how something really works, before a film is made about 
 {notes}The film is about: {topic}
 - "a_question": the one question about it that everybody has asked themselves. It begins with How or Why, and has at most 12 words.
 - "b_steps": how it really goes, 5 to 8 short sentences in the right order: what is there at the beginning, what that does, what happens because of it, and so on, \
-until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. Only what you know for certain.
+until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. In words that a child knows: say "a gas" or "a helper", never the name of a chemical. Only what you know for certain.
 - "c_surprise": the one thing about it that most people do not know or have wrong.
 - "d_moment": what you do with it at home or outside, and the strange or bad thing that then happens: "You ..., and ...", in the present tense, at most 14 words. \
 It names the thing the film is about."""
@@ -184,7 +184,9 @@ def own_idea(home, keep=True):
 
 # An onion has one culprit, and no use for a detective. What goes wrong for you again and again may have several.
 TROUBLE = re.compile(r"\b(can't|cannot|empty|always|never|again|keeps?|tired|slow|wrong|broken|ruin(?:s|ed)?|los(?:e|t|es|ing)|dies|died|dead|dying|bad|stale|dirty|messy)\b", re.I)
-PAST = re.compile(r"\b(did|was|were|had|ancient|medieval|history|century|war|king|pirates?|1\d{3})\b", re.I)
+MADE = re.compile(r"\b(ha(?:ve|s) (?:an?|the|tiny|small|little|two|metal|holes?|ridges?|lines|bumps)\b|bent|bend|shaped?|invent\w*|design\w*|built|holes?|made of|there for|for\?)", re.I)
+PAST = re.compile(r"\b(did(?! you)|nobody|was|were|had|ancient|medieval|history|century|war|king|pirates?|1\d{3})\b", re.I)
+HARD = re.compile(r"\b\w+-\w+-\w+-?\w*\b|\b(?!(?:in|de)crease|release|disease|purchase|\w*case\b|database)\w{4,}ase\b|\b\w{15,}\b", re.I)  # Names that nobody can say aloud, such as alliinase.
 TURN = stories.telling("suspect number one two three first second third")  # They say where we are in the story, not what happens.
 
 
@@ -313,7 +315,10 @@ class Film(cartoon.Cartoon):
             return known
         if re.match(r"\W*who\b", self.question, re.I) and not PAST.search(asked):
             return "case"
-        left = {name: shape for name, shape in SHAPES.items() if name != "mystery" and name != "case" or (PAST if name == "mystery" else TROUBLE).search(asked)}
+        clues = {"mystery": PAST, "case": TROUBLE, "invention": MADE}
+        left = {name: shape for name, shape in SHAPES.items() if name not in clues or clues[name].search(asked)}
+        if len(left) == 1:
+            return next(iter(left))
         return self.ask(ROLE, f"A short film answers: {self.question}\nHow it really goes: {' '.join(steps)}\n\nWhich kind of story is that?\n"
                         + "\n".join(f'- "{name}": {shape["when"]}, such as: {shape["question"]}' for name, shape in left.items()), cartoon.form(kind=[*left]))["kind"]
 
@@ -325,10 +330,12 @@ class Film(cartoon.Cartoon):
         borrowed = stories.telling(" ".join(self.shape["lines"])) - known  # Another film's things have no business here.
         taken = len(stories.telling(" ".join(says)) & borrowed) / max(1, len(borrowed))
         shown = {shorts.bare(s) for l in self.shape["lines"] for s in shorts.split_script(l) if len(s.split()) > 2 and not s.endswith("?")}
-        copied = sum(shorts.bare(s) in shown for l in says for s in shorts.split_script(l))
+        shown |= {shorts.bare(s) for s in self.steps.splitlines()}  # A step is what the line is about, not how one tells it.
+        copied = sum(shorts.bare(s) in shown for l in says for s in {l, *shorts.split_script(l)})
+        hard = len(HARD.findall(" ".join(says)))
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
         return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .2 * any("?" in s for s in says[1:len(says) // 2 + 1])
-                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) - 1.5 * taken - .1 * copied - .1 * max(0, compared - 3)
+                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
                 - .15 * sum(any(self.same(s, o) for o in says[:n]) for n, s in enumerate(says[:-1])))
 
     def same(self, say, other):
