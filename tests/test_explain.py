@@ -115,6 +115,11 @@ class ExplainTests(Base):
         end = "So your chocolate began as something nobody would eat."
         film, script, asked = self.story(says, {*says, end}, again=end)
         self.assertEqual([l["say"] for l in script["lines"]], [says[0], "So how is chocolate made?", *says[2:], end])
+        copied = "So the lizard is not going to fall into your soup."  # The end of another film is no end.
+        film, script, asked = self.story(says, {*says, copied}, again=copied)
+        self.assertEqual([l["say"] for l in script["lines"]], [says[0], "So how is chocolate made?", *says[2:]])
+        self.assertFalse(film.ends([{"say": s} for s in ("You cut an onion, and your eyes water.", "Now the gas flies up.")]))
+        self.assertTrue(film.ends([{"say": s} for s in ("You cut an onion, and your eyes water.", "Now the onion stops screaming, and your eyes stop crying.")]))
 
     def test_it_is_a_story_without_sources_too(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "Now the beans go into bags.", "So a bitter bean becomes your chocolate."]
@@ -204,9 +209,9 @@ class ExplainTests(Base):
         film = self.film()
         film.topic, film.question, film.steps = "onions", "Why do onions make you cry?", "- The knife cuts the cells open.\n- A gas floats up.\n- It touches the water on your eye."
         film.ask = lambda *args: {"a_how": "The gas does it.", "b_true": "no"}
-        for joke in ("Lucky for you, I'm a detective, and I've got one suspect.", "He says he was in the fridge all night.", "So relax. The onion isn't angry with you."):
+        for joke in ("Lucky for you, I'm a detective, and I've got one suspect.", "He says he was in the fridge all night.", "So relax. The onion isn't angry with you.", "Everyone says the sharp gas makes you cry."):
             self.assertEqual(film.holds(joke)[0]["where"], explain.JOKE, joke)
-        for claim in ("He sprays water right into your eye.", "The gas goes into your nose.", "He is 900 years old.", "Bananas grow on trees."):
+        for claim in ("He sprays water right into your eye.", "The gas goes into your nose.", "He is 900 years old.", "You'd think the gas does it. Nope! The cells on your eye do it.", "Bananas grow on trees."):
             self.assertIsNone(film.holds(claim)[0], claim)
         film.steps = ""  # Before anything is known, everything is checked.
         self.assertIsNone(film.holds("Lucky for you, I'm a detective.")[0])

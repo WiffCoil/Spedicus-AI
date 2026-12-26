@@ -22,6 +22,7 @@ CUT = "is cut open"
 MOVES.append(CUT)
 COMMON = "COMMON KNOWLEDGE"
 JOKE = "Only a joke or a figure of the story talking"
+BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
 SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
 PLACES = [*cartoon.PLACES, "under the ground", "inside a machine"]
@@ -63,6 +64,7 @@ KIND = cartoon.form(kind=[f["kind"] for f in FILMS.values()])
 # Four ways to tell something true as a story, each with the turns it takes and a film that people liked, and questions that would make good films.
 BOOK = json.loads(Path(__file__).with_name("storybook.json").read_text(encoding="utf-8"))
 SHAPES = BOOK["shapes"]
+RIDDLE = SHAPES["riddle"]
 DRAFTS = 3  # How often he tells the story. The one that hangs together best is taken.
 THINGS = """You choose the props for a short film. For each line, give 1 or 2 emoji of the things that it talks about, the most important first: the animal, plant, \
 food, tool, machine or stuff itself, not what it is only compared with. If the line says "it", show what "it" is. Show the same thing with the same emoji in every line. No faces, people, \
@@ -113,7 +115,8 @@ END = """A short film answers: {question}
 {lines}
 
 Only its last line is missing. "say": one spoken sentence of 8 to 18 everyday words that begins with "So". It goes back to the first moment in new words, and now that \
-we know the answer it looks different, a little funny. Like: "So nobody pushes your toilet empty. The water pulls itself out." Nothing new, no lesson and no goodbye."""
+we know the answer it looks different, a little funny. Nothing new, no lesson and no goodbye. The film "{asked}" began with "{first}" and ended with "{last}" \
+Yours is about other things."""
 PACK = """This is what a short film says:
 {lines}
 
@@ -270,8 +273,9 @@ class Film(cartoon.Cartoon):
             lines.insert(1, {"say": whole, "show": lines[0]["show"], "ok": True})
         self.join(lines, checked)
         if len(lines) > 3 and not self.ends(lines):  # Without an end, it just stops.
-            end = " ".join(self.ask(ROLE, END.format(question=self.question, lines="\n".join(l["say"] for l in lines)), shorts.LINE)["say"].split())
-            if not any(shorts.repeats(end, l["say"]) for l in lines) and (proof := self.holds(end, lines[-1]["say"])[0]):
+            end = " ".join(self.ask(ROLE, END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
+            borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
+            if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and (proof := self.holds(end, lines[-1]["say"])[0]):
                 lines.append({"say": end, "show": lines[0]["show"], "ok": True})
                 checked.append((end, proof))
         if len(lines) < max(4, count * 0.6):
@@ -345,7 +349,8 @@ class Film(cartoon.Cartoon):
 
     def ends(self, lines):
         """Whether the last line closes the story. That it names the same thing again says nothing: every line does."""
-        return bool(re.match(r"(so|and that|next time|now you|case closed|there)\b|but\b.*\bstill\b", lines[-1]["say"], re.I))
+        return bool(re.match(r"(so|and that|next time|now you|case closed|there)\b|but\b.*\bstill\b", lines[-1]["say"], re.I)
+                    or re.match(r"now\b", lines[-1]["say"], re.I) and len(stories.telling(lines[-1]["say"]) & stories.telling(lines[0]["say"])) > 1)
 
     def join(self, lines, checked):
         """Lines that have nothing to do with what was said before are tied to it. Checking takes lines out, and then the next one hangs in the air."""
@@ -388,6 +393,8 @@ class Film(cartoon.Cartoon):
     def plays(self, say):
         """Whether a line only plays: "I'm a detective, and I've got three suspects." Checked like a fact, it was replaced by one, and the story was gone.
         A program decides it, because a small model calls anything a joke that is wrong. A line that names a part of how it works is always checked."""
+        if self.steps and BELIEF.match(say) and len(shorts.split_script(say)) == 1:  # The wrong guess at the beginning. It has to be wrong.
+            return True
         parts = stories.telling(self.steps) - stories.telling(f"{self.question} {self.topic}")
         return bool(self.steps and SOMEBODY.search(say) and not COUNTED.search(say) and not stories.telling(say) & parts)
 
