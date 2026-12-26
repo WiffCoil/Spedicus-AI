@@ -162,6 +162,10 @@ class ExplainTests(Base):
         for topic, question in (("onions", "Why do onions make you cry?"), ("the plague", "Why did doctors in the plague wear a beak?")):
             film.topic, film.question = topic, question
             film.kind(["It is so."])
+        self.assertNotIn("case", offered[0] + offered[1])
+        film.topic, film.question = "your battery is empty every morning", "Why does a battery run down overnight?"
+        film.kind(["It is so."])
+        self.assertIn("case", offered.pop())
         self.assertNotIn("mystery", offered[0])  # Nobody has to say "nobody knows why" about an onion.
         self.assertIn("mystery", offered[1])
         film.question = "Who ruined your phone battery overnight?"
@@ -191,6 +195,17 @@ class ExplainTests(Base):
         self.assertIn(tied, film.report())
         film, script, _ = self.story(says, {*says}, again="And then a dragon eats all the beans.")  # Rather loose than wrong.
         self.assertEqual([l["say"] for l in script["lines"]], says)
+
+    def test_a_joke_is_not_checked_like_a_fact(self):
+        film = self.film()
+        film.topic, film.question, film.steps = "onions", "Why do onions make you cry?", "- The knife cuts the cells open.\n- A gas floats up.\n- It touches the water on your eye."
+        film.ask = lambda *args: {"a_how": "The gas does it.", "b_true": "no"}
+        for joke in ("Lucky for you, I'm a detective, and I've got one suspect.", "He says he was in the fridge all night.", "So relax. The onion isn't angry with you."):
+            self.assertEqual(film.holds(joke)[0]["where"], explain.JOKE, joke)
+        for claim in ("He sprays water right into your eye.", "The gas goes into your nose.", "He is 900 years old.", "Bananas grow on trees."):
+            self.assertIsNone(film.holds(claim)[0], claim)
+        film.steps = ""  # Before anything is known, everything is checked.
+        self.assertIsNone(film.holds("Lucky for you, I'm a detective.")[0])
 
     def test_he_shows_how_he_wrote_it(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "The bean is blue.", "Now ships carry the bags across the ocean.", "So a bitter bean becomes your chocolate."]

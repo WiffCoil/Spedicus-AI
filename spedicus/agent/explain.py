@@ -21,6 +21,8 @@ MOVES = [m for m in cartoon.MOVES if m not in SILLY]
 CUT = "is cut open"
 MOVES.append(CUT)
 COMMON = "COMMON KNOWLEDGE"
+JOKE = "Only a joke or a figure of the story talking"
+SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
 PLACES = [*cartoon.PLACES, "under the ground", "inside a machine"]
 HINTS = {"under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
@@ -180,6 +182,8 @@ def own_idea(home, keep=True):
     return idea
 
 
+# An onion has one culprit, and no use for a detective. What goes wrong for you again and again may have several.
+TROUBLE = re.compile(r"\b(can't|cannot|empty|always|never|again|keeps?|tired|slow|wrong|broken|ruin(?:s|ed)?|los(?:e|t|es|ing)|dies|died|dead|dying|bad|stale|dirty|messy)\b", re.I)
 PAST = re.compile(r"\b(did|was|were|had|ancient|medieval|history|century|war|king|pirates?|1\d{3})\b", re.I)
 TURN = stories.telling("suspect number one two three first second third")  # They say where we are in the story, not what happens.
 
@@ -309,7 +313,7 @@ class Film(cartoon.Cartoon):
             return known
         if re.match(r"\W*who\b", self.question, re.I) and not PAST.search(asked):
             return "case"
-        left = {name: shape for name, shape in SHAPES.items() if name != "mystery" or PAST.search(asked)}
+        left = {name: shape for name, shape in SHAPES.items() if name != "mystery" and name != "case" or (PAST if name == "mystery" else TROUBLE).search(asked)}
         return self.ask(ROLE, f"A short film answers: {self.question}\nHow it really goes: {' '.join(steps)}\n\nWhich kind of story is that?\n"
                         + "\n".join(f'- "{name}": {shape["when"]}, such as: {shape["question"]}' for name, shape in left.items()), cartoon.form(kind=[*left]))["kind"]
 
@@ -374,8 +378,16 @@ class Film(cartoon.Cartoon):
         best = sorted(some, key=lambda n: -sum(v for w, v in rare.items() if w in stems[n]))[:most]
         return "\n".join(known[n][1] for n in sorted(best))
 
+    def plays(self, say):
+        """Whether a line only plays: "I'm a detective, and I've got three suspects." Checked like a fact, it was replaced by one, and the story was gone.
+        A program decides it, because a small model calls anything a joke that is wrong. A line that names a part of how it works is always checked."""
+        parts = stories.telling(self.steps) - stories.telling(f"{self.question} {self.topic}")
+        return bool(self.steps and SOMEBODY.search(say) and not COUNTED.search(say) and not stories.telling(say) & parts)
+
     def holds(self, say, before=""):
         """(what the line rests on, "") or (None, how it really is)."""
+        if self.plays(say):
+            return {"ok": True, "copied": "It claims nothing.", "where": JOKE}, ""
         notes = self.near(say)
         found = self.ask("You check the sentences of a science show for children.", (FITS if self.steps else TRUTH).format(
             say=say, steps=self.steps, before=f'They just said: "{before}"\n' if before else "", notes=f"What sources say:\n{notes}\n\n" if notes else ""),
