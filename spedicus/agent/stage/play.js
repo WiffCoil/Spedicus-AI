@@ -350,8 +350,9 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
       f.look=C.way=='stares'||C.way=='points'?[cl((540-X)/260,-1,1),.1]:f.look||[cl((540-X)/500+.3*wob(T,.4,i),-1,1),0];
       const s_=sc*z,lean=C.way=='runs'?.13:(b.lean||0)+(C.way=='dances'?.07*wob(T,.85):0);if(!floats)ground(X,FLOOR-up+8,140*sc*Math.min(1,z)*(1-hop/500));
       people(C.who[i],X,Y,sc,{t:t_,walk,lean,...(A&&!(walk==1&&!hands)?{arms:A}:{}),sink:b.sink,hx:b.hx,hy:b.hy,shrug:b.shrug,chest:b.chest,twist:b.twist,breathe:b.breathe,face:{...f,look_:f.look,tilt:b.tilt,t:t_}});
-      if(d&&C.where=='on the head'){const top=topOf(q);thing(d,X-Math.sin(lean)*top*s_,Y+(top+34)*s_,Math.min(250/w,260/h)*s_,{T:t_,feels:'calm',r:lean+.05*wob(T,1.1,i)})}
-      if(d&&hands)thing(d,X,Y-352*s_,Math.min(230/w,250/h)*s_,{T:t_,feels:'calm',r:.04*wob(T,1.1,i)})})}
+      const shine=(x_,y_)=>{if(C.glows){c.save();c.globalCompositeOperation='screen';glow(x_,y_,250*s_*(1+.08*wob(T,.7,i)),'rgba(150,235,255,.85)');c.restore()}};
+      if(d&&C.where=='on the head'){const top=topOf(q);shine(X,Y+(top-90)*s_);thing(d,X-Math.sin(lean)*top*s_,Y+(top+34)*s_,Math.min(250/w,260/h)*s_,{T:t_,feels:'calm',r:lean+.05*wob(T,1.1,i)})}
+      if(d&&hands)shine(X,Y-450*s_),thing(d,X,Y-352*s_,Math.min(230/w,250/h)*s_,{T:t_,feels:'calm',r:.04*wob(T,1.1,i)})})}
   // The second person looks at what happens, and feels something about it a moment later.
   function second(){const q=look_(s.with),z=TALL(q),m=mood('calm',s.with_feels||'calm',T,u-.14,q.skin),own=s.speaker==s.with,v=own?loud(s,T,t,long):0;let b=turned(m.body),f=m.face;if(f.look)f.look=[-f.look[0],f.look[1]];const l=dart(T,.9,.2),r_=d&&!held&&!floats&&u>0;f.look=f.look||[cl((r_||duo.left?.7:-.8)+l[0],-1,1),l[1]+(H<z*.85&&!r_?.5:0)];
     if(duo.hug){b.A=[[-150,-410,.3,'flat'],[-70,-340,-.6,'flat']].map((a,i)=>arm_(b.A[i],a,g));b.tilt=-.12;b.lean=-.05;if(on)f.eyes='joy'}

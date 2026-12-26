@@ -300,6 +300,14 @@ class CartoonTests(Base):
         shot = film.shot(SHOT, {"say": "So I put a sock on my head.", "who": "narrator", "part": "trick"}, cast, None)
         self.assertEqual((shot["who"], shot["crowd"]["lead"], shot["crowd"]["who"]), ("you", "sock", []))
         self.assertEqual(film.having("sock"), "wears a sock on their head")
+        self.assertEqual([film.scene(say, "town") for say in ("At dinner it sits in the soup.", "At night it gets the bed.", "The mom has one.")], ["restaurant", "bedroom", "street"])
+        film.people = [*film.people[:-1], "queen", "nobody"]
+        shot = film.shot(SHOT, {"say": "The queen and the boss have a worm.", "who": "narrator", "part": "town"}, cast, None)
+        self.assertEqual(set(shot["crowd"]["who"][:2]), {"queen", "boss"})
+        shot = film.shot(SHOT, {"say": "So I threw my sock away.", "who": "narrator", "part": "hold"}, cast, None)
+        self.assertEqual((shot["does"], shot["thing"]), ("throws", "sock"))
+        film.remember()
+        self.assertEqual(film.towns(), [{"thing": "worm", "fake": "sock"}])
 
     def test_a_browser_that_draws_nothing_does_not_hang_forever(self):
         """There is no fixed limit for a long film, so this is what ends one that is stuck."""

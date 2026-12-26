@@ -4,6 +4,7 @@ The rule comes first and gets sillier with every line. The one who tells it is t
 and at the end the rule turns around. It is written and checked line by line, like every cartoon in cartoon.py. The town
 itself is a crowd on the stage that does the same thing all at once.
 """
+import json
 import random
 import re
 
@@ -38,8 +39,16 @@ TOLD = ("wears a pigeon on their head", "pigeon", "potato", [
     "Now everybody wears a potato on their head. Except me."])
 EXAMPLE = r"\b(pigeon|potato)"
 EXCEPT = "Everybody does it. Except me."
+# Where a line happens, if it says so, and otherwise by what it is for. A town that never leaves one street is no town.
+SCENES = [("restaurant", r"dinner|lunch|breakfast|soup|restaurant|waiter|\beats?\b|meal|table"), ("bedroom", r"\bnight|\bbeds?\b|asleep|sleep|pillow"),
+          ("park", r"wedding|bride|groom|picnic|party"), ("school", r"school|teacher|class"), ("hospital", r"doctor|hospital|patient|nurse"), ("farm", r"farmer|barn"),
+          ("kitchen", r"\bcooks?\b|kitchen|oven|bak(es?|ing)\b"), ("office", r"\bboss\b|office|meeting"), ("beach", r"ocean|beach|\bsea\b"), ("shop", r"shop|store|cashier"), ("roof", r"\broof")]
+USUAL = {"town": "street", "me": "hallway", "trick": "kitchen", "found": "street", "says": "street", "chase": "park", "hold": "roof", "last": "street"}
+LOOSE = r"^(live|living|real|big|huge|giant|small|tiny|little|glowing|shiny|wet|fresh|raw|whole|pet|baby) (?=\w)"  # A live jellyfish is a jellyfish, and there is a picture of that.
+GLOWS = r"\b(glow\w*|shin(es?|ing|y)|sparkl\w+|lights? up)\b"
+KEEPS = 40  # So many towns are remembered.
 # What each line after the first is for: (who is seen, the task, how it has to begin). The second and ninth are left out of a short one.
-BEATS = [("town", "Two people of the town with their {thing} at work, as if it were normal. Name their jobs.", r"(the|even)\b"),
+BEATS = [("town", "Two people of the town with their {thing} at work, as if it were normal. Take two of these: {people}.", r"(the|even)\b"),
          ("town", "How far they take it: at night, at a wedding or at dinner. Sillier than the line before. Begin with \"At\".", r"(at|on|in|when|every|even|the)\b"),
          ("town", "What the town does to somebody without a {thing}. Strict and silly. Begin with \"If you\".", r"(if|without|whoever|no)\b"),
          ("me", EXCEPT, ""),
@@ -67,26 +76,53 @@ class Town(cartoon.Cartoon):
     """One cartoon about a town with a strange rule."""
 
     rules = cartoon.DIRECT + '\n"I" and "me" in the lines is "you" in the form.'
-    thing, fake, where, way, leader, crowd = "", "", "none", "stands", "boss", ()
+    thing, fake, where, way, leader, crowd, glows = "", "", "none", "stands", "boss", (), False
+
+    def towns(self):
+        """The towns that were made already, so that the next one is new."""
+        try:
+            made = json.loads((self.box.home / "towns.json").read_text(encoding="utf-8"))
+            return [t for t in made if isinstance(t, dict) and isinstance(t.get("thing"), str) and isinstance(t.get("fake"), str)]
+        except (OSError, ValueError, TypeError):
+            return []
+
+    def remember(self):
+        if self.box.private:
+            return
+        try:
+            (self.box.home / "towns.json").write_text(json.dumps([*self.towns(), {"thing": self.thing, "fake": self.fake}][-KEEPS:], indent=1), encoding="utf-8")
+        except OSError:
+            pass  # The film matters more.
+
+    def scene(self, line, part):
+        """Where a line happens."""
+        return next((place for place, sign in SCENES if re.search(sign, line, re.I)), USUAL.get(part, "street"))
+
+    def named(self, say):
+        """The people that a line talks about."""
+        return [n for n in dict.fromkeys([*self.crowd, *self.people]) if n not in ("you", "nobody") and re.search(rf"\b{re.escape(n)}s?\b", say, re.I)]
 
     def rule(self, idea, role, fakes, leaders):
         """What everybody does. The user's own words count; otherwise the town wears or carries something, so that one sees it at once."""
         own = re.search(r"\b(?:everybody|everyone) (?!has a strange)(\w+s\b.{3,60})", idea, re.I)
-        own, fault = own[1].strip(" .!") if own else "", ""
+        own, fault, before = own[1].strip(" .!") if own else "", "", [t["thing"] for t in self.towns()][-12:]
         for go in range(cartoon.TRIES):
             self._go_on()
             plan = self.ask(role, f"Idea: {idea}\nFill in:\n- \"a_thing\": the one thing or animal that everybody in this town has. One or two plain words"
-                                  + (f" from this rule: everybody {own}." if own else ", as the idea wants it. It is silly to have it with you all day.")
+                                  + (f" from this rule: everybody {own}." if own else ", as the idea wants it. It is silly to have it with you all day." + (f" Not again: {', '.join(before)}." if before else ""))
                                   + "\n- \"b_where\": where they have it: on the head is funniest, or in the hands.\n- \"c_way\": how the town moves.\n- \"d_fake\": what I take instead, because it looks a little "
                                   f"like it.\n- \"e_leader\": who is the strictest about the rule.{fault}",
                             cartoon.form(a_thing=str, b_where=WHERE if own else WHERE[:2], c_way=WAYS, d_fake=fakes, e_leader=leaders), steady=False)
             thing = re.sub(r"^(the|a|an|their|your|my) ", "", " ".join(plan["a_thing"].split()).strip(" .").lower())
+            thing = re.sub(LOOSE, "", thing)
             if not 1 <= len(thing.split()) <= 3:
                 fault = "\nYour last a_thing was no single thing. One or two words."
             elif own and not {cartoon.one(w) for w in thing.split()} & {cartoon.one(w) for w in shorts.bare(own).split()}:
                 fault = f"\nThere is no {thing} in the rule. Take a thing that the rule names."
             elif re.search(EXAMPLE, thing) and not re.search(EXAMPLE, idea, re.I):
                 fault = "\nThat is the example. Take something else."
+            elif not own and cartoon.one(thing) in before and not re.search(rf"\b{re.escape(cartoon.one(thing))}", idea, re.I):
+                fault = f"\nThere was a town with a {thing} already. Take something else."
             elif thing == plan["d_fake"]:
                 fault = f"\nThe town has the {thing} already, so I need something else instead."
             else:
@@ -107,9 +143,10 @@ class Town(cartoon.Cartoon):
         numbered = "\n".join(f"{n}. {say}" for n, say in enumerate(shown, 1))
         role = (f"{cartoon.ROLE}\n\n{STORY}{self.kept_wishes}\n\nAn example. In this town, everybody {does}. The thing: {thing}. What I take instead: {fake}.\n{numbered}\n\n"
                 "That example is used up: never take its things, its lines or its jokes. Now a new cartoon.")
-        dice, people = random.Random(idea), [n for n in folk.ready() if n != "you"]
+        old = self.towns()
+        dice, people = random.Random(f"{idea} {len(old)}"), [n for n in folk.ready() if n != "you"]
         leaders = [n for n in ("king", "boss", "teacher", "grandma", "queen", "farmer") if n in people] or people
-        does = self.rule(idea, role, dice.sample([f for f in FAKES if not re.search(rf"\b{f}", idea, re.I)], 7), leaders)
+        does = self.rule(idea, role, dice.sample([f for f in FAKES if not re.search(rf"\b{f}", idea, re.I) and f not in [t["fake"] for t in old[-6:]]], 7), leaders)
         self.trouble, self.wants, self.players = "", "", (self.leader,)
         others = [n for n in people if n != self.leader]
         self.crowd = tuple(dice.sample(others, min(6, len(others))))
@@ -122,11 +159,12 @@ class Town(cartoon.Cartoon):
             elif part == "last":
                 say = f"Now everybody {self.having(self.fake)}. Except me."
             else:
-                say = self.town_line(role, [line["say"] for line in lines], part, task.format(leader=self.leader, thing=self.thing, fake=self.fake), begins)
+                say = self.town_line(role, [line["say"] for line in lines], part, task.format(leader=self.leader, thing=self.thing, fake=self.fake, people=", ".join(self.crowd)), begins)
             if say:
                 lines.append({"say": say, "who": self.leader if part == "says" else "narrator", "part": part})
         if len(lines) < 6:
             raise shorts.ShortError("The story did not work out. Try again, or describe the town in more words.")
+        self.remember()
         return self.proofread(lines)
 
     def town_line(self, role, before, part, task, begins):
@@ -148,6 +186,7 @@ class Town(cartoon.Cartoon):
                      or (begins and not re.match(begins, say, re.I) and "It does not begin as it should.")
                      or (part in ("trick", "hold") and self.fake.split()[-1] not in say.lower() and f"Say what I do with the {self.fake}.")
                      or (part == "town" and len(before) < 4 and mine and 'This line is about the town, not about "I".')
+                     or (len(before) == 1 and not any(n in say.lower() for n in self.crowd) and f"Take two of these people: {', '.join(self.crowd)}.")
                      or (part == "says" and len(say.split()) > 8 and "Say it in at most 6 words."))
             if not wrong:
                 return say
@@ -158,6 +197,7 @@ class Town(cartoon.Cartoon):
     def cast(self, lines):
         """What everybody has and what I take instead are there in any case."""
         found = super().cast(lines)
+        self.glows = any(re.search(GLOWS, line["say"], re.I) and self.thing in line["say"].lower() for line in lines)
         other = {n: v for n, v in found.items() if not any(set(mine.split()) & set(n.split()) for mine in (self.thing, self.fake))}
         return {**{name: {"alive": False, "looks": name} for name in (self.thing, self.fake)}, **dict(list(other.items())[:3])}
 
@@ -171,12 +211,12 @@ class Town(cartoon.Cartoon):
         part, shot = line.get("part", "me"), super().shot(made, {**line, "say": as_you(line["say"])}, cast, before)
         theirs, fake = (name if name in cast else "" for name in (self.thing, self.fake))
         theirs = fake if part == "last" else theirs
-        if shot["place"] in ("car", "bus", "sea", "space", "inside the body", "nowhere"):
-            shot["place"] = "street"  # A whole town needs room.
+        shot["place"], shot["night"] = self.scene(line["say"], part), bool(re.search(cartoon.NIGHT, line["say"], re.I))
         if way := {"town": self.way, "last": self.way, "chase": "runs", "says": "points", "found": "stares"}.get(part):
             turn = len(line["say"]) % 3
             feels = {"chase": "angry", "says": "angry", "found": "surprised"}.get(part, "proud")
-            shot["crowd"] = {"who": [*self.crowd[turn:], *self.crowd[:turn]][:4], "way": way, "where": self.where if theirs else "none", "thing": theirs, "feels": feels,
+            here = [n for n in dict.fromkeys([*self.named(line["say"]), *self.crowd[turn:], *self.crowd[:turn]]) if n != (self.leader if part == "says" else "")]
+            shot["crowd"] = {"who": here[:4], "glows": bool(theirs) and part != "last" and self.glows, "way": way, "where": self.where if theirs else "none", "thing": theirs, "feels": feels,
                              "lead": theirs if part == "says" and self.where == "on the head" else ""}
             shot.update(camera="zoom out" if before and before["camera"] == "push in" else "push in", size="big", near=False)
             if self.where != "none" and theirs or part in ("chase", "says"):  # Everybody has one already, so no other stands about.
@@ -192,7 +232,7 @@ class Town(cartoon.Cartoon):
         elif part == "me":  # He tells it himself.
             shot.update({"who": "you", "with": "", "does": "stands", "feels": "embarrassed", "speaker": "you", "thing": "", "also": ""})
         elif part == "hold" and fake:
-            shot.update({"who": "you", "with": "", "does": "holds", "feels": "scared", "thing": fake, "thing_does": "sits", "size": "big", "also": ""})
+            shot.update({"who": "you", "with": "", "does": "throws" if re.search(r"\b(throw|threw|toss)", line["say"], re.I) else "holds", "feels": "scared", "thing": fake, "thing_does": "sits", "size": "big", "also": ""})
         else:
             shot.update({"who": "you", "with": ""})
         if part in ("trick", "found") and fake:  # He wears what he took instead.

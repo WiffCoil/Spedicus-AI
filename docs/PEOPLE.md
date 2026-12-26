@@ -97,7 +97,8 @@ Everything is painted on the user's own computer with the picture model of `pain
 `town.py` makes these: one strange rule, a whole town that follows it, and one who does not. `make_cartoon` uses it when the
 idea says "in this town". Code settles the frame, because small models lose the thread: what everybody has, what the hero takes
 instead, "Except me", and the rule that turns around at the end. The model writes the jokes in between, one line at a time.
-On the stage, `crowd` in a shot is the town: who, how they move, and what all of them have on the head or in the hands.
+Each line gets its own place (`SCENES`), people whom a line names stand in front, and `towns.json` in his home remembers what
+he had already, so that the next town is new. On the stage, `crowd` in a shot is the town: who, how they move, and what all of them have on the head or in the hands.
 
 ## Paint the ready people again
 
