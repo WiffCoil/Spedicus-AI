@@ -205,6 +205,8 @@ def shot_form(things, done={}, people=PEOPLE, acts=ACTS, moves=MOVES, places=PLA
 def place_of(line, hints=HINTS):
     """The place that a line names, or ""."""
     said = set(shorts.bare(line).split())
+    if "space" in said and not re.search(r"\b(in|into|to|from|through|outer) space\b", line, re.I):
+        said.discard("space")  # "It fills the space where you were" is not on the moon.
     return next((place for place, hints in hints.items() if said & set(hints.split())), "")
 
 

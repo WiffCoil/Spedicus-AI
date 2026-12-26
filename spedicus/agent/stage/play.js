@@ -359,7 +359,7 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(splash>=0&&splash<1.6)drops(x,y-200*S,splash,22,900,{g:1500});if(td=='hits'&&k>.1)for(let i=0;i<6;i++){const v=i/6*TAU;spark_(px+150+Math.cos(v)*220*(1.2-k),900+Math.sin(v)*220*(1.2-k),50*k+8)}
     if(td=='glows'&&on){c.save();c.globalCompositeOperation='screen';glow(x,y-190*S,520*S*g,'rgba(255,240,150,.85)');c.restore()}if(td=='falls')puff(x,by,u)}
   c.setTransform(1,0,0,1,0,0);if(boom>=0&&boom<.12)flash(.7*(1-boom/.12));
-  if(s.shout){const n=s.shout.length;c.save();big(s.shout,540,270,Math.min(210,1500/Math.max(4,n))*back(at(t,e,.25))*(1+.02*wob(T,3)),'#ffe100',-.05+.015*wob(T,2),30);c.restore()}
+  if(s.shout){const n=s.shout.length;c.save();big(s.shout,540,270,Math.min(210,1260/Math.max(4,n))*back(at(t,e,.25))*(1+.02*wob(T,3)),'#ffe100',-.05+.015*wob(T,2),30);c.restore()}
   flat();vig(s.night?.4:.22)}}
 
 const PICTURES={};

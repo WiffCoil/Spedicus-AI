@@ -178,6 +178,7 @@ class CartoonTests(Base):
         self.assertEqual(cartoon.doing("Fine, here is a hug, you little monster."), "hugs")
         self.assertEqual(cartoon.doing("So you throw a pillow at it to stop the hug."), "throws")
         self.assertEqual(cartoon.doing("The sock grabs your hand."), "")
+        self.assertEqual([cartoon.place_of(say) for say in ("It fills the space where you were.", "It floats into space.", "You land on the moon.")], ["", "space", "space"])
         film = self.cartoon(lambda request, shape: SHOT)
         film.trouble, cast = "pirate", {"pirate": {"alive": True, "looks": ""}, "worm": {"alive": True, "looks": ""}}
         self.assertEqual((film.actors(cast), list(cast), film.players), ({"pirate": "pirate"}, ["worm"], ("pirate",)))  # He is a person, not a picture of one as well.
