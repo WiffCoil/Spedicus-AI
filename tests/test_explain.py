@@ -466,7 +466,7 @@ class ExplainTests(Base):
         def ask(role, request, shape, **more):
             if id(shape) in answers:
                 return json.loads(json.dumps(answers[id(shape)]))
-            return dict(SHOT) if "a_picture" in shape["required"] else {**dict.fromkeys(shape["required"], "tea"), "fits": True, "yes": False}
+            return dict(SHOT) if "a_picture" in shape["required"] else {**dict.fromkeys(shape["required"], "tea"), "fits": True, "yes": False, "people": []}
         self.box.asker, self.box.judge = ask, None
         with mock.patch.object(web, "search", side_effect=web.WebError("no")), mock.patch.object(web, "read", side_effect=web.WebError("no")):
             text = self.ok("make_short", topic="tea", script="Tea is old. People drink it hot, or cold.")

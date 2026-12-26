@@ -11,9 +11,10 @@ import json
 import os
 import random
 import re
+import shutil
 from pathlib import Path
 
-from . import addons, shorts, sound
+from . import addons, paint, realistic, shorts, sound
 from .library import words
 
 ENDING = "Subscribe for more."
@@ -40,7 +41,7 @@ KINDS = ["oval", "box", "triangle", "dome", "bowl", "drop", "star", "heart"]
 # Words in a line that say where it happens, or when. Without one the story stays where it is.
 HINTS = {"bedroom": "bed blanket bedroom mattress", "kitchen": "kitchen fridge freezer stove oven cereal counter", "bathroom": "bathroom shower toilet bathtub tub",
          "laundry room": "washing washer dryer laundry", "living room": "sofa couch tv television carpet hallway living", "car": "seatbelt dashboard steering wheel driver driver's backseat windshield drives driving", "street": "street outside road bus sidewalk traffic", "park": "park tree grass bench", "school": "school classroom teacher",
-         "office": "office work desk meeting", "shop": "shop store supermarket mall", "space": "space moon rocket planet", "sea": "sea ocean beach boat island",
+         "office": "office work desk meeting", "shop": "shop store supermarket mall", "space": "space moon rocket planet", "sea": "sea ocean beach boat island swim swims swimming underwater",
          "inside the body": "stomach belly brain lungs",
          "forest": "forest woods jungle", "beach": "beach sand sandcastle shore", "farm": "farm barn farmer tractor", "restaurant": "restaurant waiter cafe",
          "hospital": "hospital doctor nurse ambulance", "garden": "garden backyard yard flowerbed", "bus": "passenger passengers", "roof": "roof rooftop chimney",
@@ -204,6 +205,8 @@ def shot_form(things, done={}, people=PEOPLE, acts=ACTS, moves=MOVES, places=PLA
 def place_of(line, hints=HINTS):
     """The place that a line names, or ""."""
     said = set(shorts.bare(line).split())
+    if "space" in said and not re.search(r"\b(in|into|to|from|through|outer) space\b", line, re.I):
+        said.discard("space")  # "It fills the space where you were" is not on the moon.
     return next((place for place, hints in hints.items() if said & set(hints.split())), "")
 
 
@@ -224,14 +227,28 @@ def worn_out(lines, allowed=""):
 # When a line says how something moves, that is what must be seen.
 MOVING = {"swallows": r"\b(swallow|gobble|devour|eat)s?\b|drinks", "grows": r"grow|swell|gets? (big|huge|giant)", "shrinks": r"shrink", "falls": r"\bfalls?\b|drops? ", "flies in": r"\bfl(y|ies)\b", "melts": r"melt",
           "explodes": r"explod|bursts?\b", "breaks": r"\bbreaks?\b|shatter|cracks?\b", "jumps": r"\b(jump|hop|leap|climb)s?\b", "chases": r"chas|follows?\b",
-          "runs": r"\b(run|drive|roll|race)s?\b|escap", "spins": r"\b(spin|dance)", "shakes": r"shiver|trembl|shak", "hides": r"\bhid(es?|ing)\b|sneak"}
+          "runs": r"\b(run|drive|roll|race)s?\b|escap", "spins": r"\b(spin|dance)", "shakes": r"shiver|trembl|shak", "hides": r"\bhid(es?|ing)\b|sneak",
+          "knocks at the door": r"\b(knock|bang)s? (at|on) (the|your)\b|rings? (the|your) (door)?bell", "opens the door": r"\bopens? (the|your) (front )?door\b",
+          "sits in your chair": r"\bsits?\b.*\b(chair|sofa|couch|seat|armchair)\b", "waves": r"\bwaves?\b", "talks": r"\b(sing|shout|scream|say|speak|talk|yell|whisper|hum|howl)s?\b",
+          "grabs": r"\b(steal|snatch|grab|take|knock|pull)s?\b"}
 CLOSE = ("close on face", "close on thing")
 
 
 # The same for "you", when a line says what you do.
 DOING = {"is stuck": r"^\W*now you\b.*\b(in|inside|into) (the|a|an|its|your|my)\b.*\b(basket|box|jar|bag|drawer|machine|carton|fridge|cage|bowl|closet|bin|can)\b",
          "hugs": r"\bhug (it|the|your|him|her)\b|(give|here is|gets?).{0,20}\bhug\b", "throws": r"^\W*\w* ?\w* ?(throw|toss)", "eats": r"\b(eat|drink|swallow)\b",
-         "holds": r"\b(grab|hold|pick up|carry)\b", "runs": r"\brun\b", "hides": r"\bhide\b", "sleeps": r"\b(sleep|fall asleep)\b"}
+         "holds": r"\b(grab|hold|pick up|carry)\b", "runs": r"\brun\b", "hides": r"\bhide\b", "sleeps": r"\b(sleep|fall asleep)\b",
+         "locks the door": r"\b(lock|bolt)\b|\b(shut|close|slam)\b.*\bdoor\b", "knocks": r"\bknock (at|on)\b", "calls": r"\b(call|phone|dial) (the|your|a|an|for|mom|dad|911)\b|\banswer the (phone|call)\b",
+         "digs": r"\bdig\b", "climbs": r"\bclimb\b", "pushes": r"\b(push|shove|slap|hit|kick|swat|punch|smack)\b", "pulls": r"\b(pull|drag|tug|tie|yank)\b", "gives": r"\b(give|offer|feed)\b",
+         "sits down": r"\bsit\b", "falls": r"\b(fall|trip|slip) ?(down|over|on|off|into)?\b", "jumps": r"\bjump\b", "cheers": r"\b(cheer|dance|clap)\b", "laughs": r"\blaugh\b", "cries": r"\bcry\b",
+         "points": r"\b(turn|switch) (it |the \w+ )?(on|off|up|down)\b|\b(press|point)\b", "looks closely": r"\b(look|search|check|stare|watch|read|find)\b", "walks": r"\b(walk|go|leave|follow)\b"}
+# These bring a bed, a door or a ladder along. A small model picks them at random, so the line has to say something of the kind.
+NEEDS = {"sleeps": r"sle(e|p)|\bbeds?\b|\bnap|dream|snor|blanket|pillow|\bwakes?\b|tired|at night|in the morning", "is stuck": r"stuck|trap|\b(in|inside|into)\b", "locks the door": r"lock|door|shut|out of", "knocks": r"knock|door|bell",
+         "calls": r"\bcall|phone|\brings?\b|dial|hello|\btell", "climbs": r"climb|ladder|roof|tree|\bup\b|\btop\b|high", "digs": r"\bdig|hole|bur(y|ied)|garden|sand|dirt|shovel", "gives": r"giv|offer|hand|here|feed|share|\bget",
+         "eats": r"\beat|food|dinner|lunch|breakfast|bite|taste|drink|swallow|hungry|snack", "hides": r"hid|sneak|under|behind|duck",
+         "knocks at the door": r"knock|door|bell|enter|come|arriv|visit|outside", "opens the door": r"door|enter|come|arriv|visit|outside|\bin(side)?\b", "sits in your chair": r"chair|sofa|couch|seat|\bsit|table"}
+INSTEAD = {"scared": "panics", "surprised": "panics", "angry": "points", "happy": "cheers", "sad": "cries", "embarrassed": "shakes", "disgusted": "shakes"}
+SINGS = r"\b(sing|hum)(s|ing)?\b|\bsong\b|\bopera\b"
 
 
 def doing(line):
@@ -438,6 +455,9 @@ class Cartoon(shorts.Line):
     """Makes one cartoon. The voice, the music, the captions and the checks come from the assembly line."""
 
     book, drawn, ending, kept_wishes, trouble, wants = None, None, ENDING, "", "", ""
+    can_paint, folk = None, None  # Not known yet; and who can be in it, see folk.py.
+    players = ()  # Who of the story is a person and no thing: a pirate, a chef.
+    toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
 
     # 1. The story
 
@@ -535,6 +555,11 @@ class Cartoon(shorts.Line):
         for name in (*self.book.given, *self.book.own):  # What can be drawn already costs nothing.
             if re.search(rf"\b{re.escape(name)}s?\b", heard) and name not in cast and len(cast) < 6 and not any(name in n for n in cast):
                 cast[name] = {"alive": False, "looks": ""}
+        for line in lines:  # So does what there is a picture of. Small models forget half of what the lines name.
+            for name in realistic.heard(line["say"], self.box.home):
+                shown = {w for n in cast for w in (n, one(n), *n.split())} | {one(w) for w in " ".join(HINTS.values()).split()} | set(WEARS)
+                if len(cast) < 8 and not {name, one(name), name.split()[-1]} & shown and name not in (*self.people, *PLACES):
+                    cast[one(name)] = {"alive": False, "looks": name}
         last = None
         for line in lines:  # Whoever speaks and is no person is a thing with a face.
             who = line["who"]
@@ -550,6 +575,8 @@ class Cartoon(shorts.Line):
 
     def draw_thing(self, name, looks, alive):
         """The shapes of a thing, and whether they were recognized."""
+        if real := self.real_thing(name, looks, alive):
+            return real
         looks = ", ".join(look.strip() for look in looks.split(",") if not FACE.search(look.lower())) or name  # The stage adds the face.
         if known := self.book.find(name):
             parts = self.book.recipes.get(name, [])
@@ -589,6 +616,93 @@ class Cartoon(shorts.Line):
             advice = (f"\n\nThis was a try: {told(parts)}\nSomebody looked at it and thought it was: {seen}. "
                       f"Which parts make everybody see that it is a {name}? Draw those bigger and in the right place.")
         return best, False
+
+    def real_thing(self, name, looks, alive):
+        """A realistic picture instead of a drawing: a ready one, or one painted now if this computer can. None if there is neither."""
+        home = self.box.home
+        if file := realistic.find(name, home, loose=False):
+            return realistic.art(file), True
+        near = None if name in self.book.own else realistic.find(name, home)  # What he drew himself fits better than something similar.
+        if self.can_paint is None:
+            self.can_paint = realistic.can_paint(self.box)
+        if not self.can_paint:
+            return (realistic.art(near), True) if near else None
+        file = self.paint_thing(name, realistic.noted(name, home) or realistic.says(name, looks, alive))
+        if file and file.parent != self.temp:
+            return realistic.art(file), True
+        return (realistic.art(near), True) if near else (realistic.art(file), False) if file else None
+
+    def paint_thing(self, name, says, sure=False):
+        """Paint it until somebody can name it, and learn from every try. Returns the picture, in the temporary folder if nobody could name it, or None.
+        With sure, the user asked for exactly this, so it counts even if it is not recognized."""
+        best, look = None, self.temp / "look.jpg"
+        for number in range(1, TRIES + 1):
+            self._go_on()
+            draft = self.temp / f"painted-{abs(hash(name))}-{number}.webp"
+            self.box.tell(f"3. Painting: {name}" + (f", try {number}" if number > 1 else "") + ".")
+            try:
+                fine = realistic.make(self.box, name, says, draft, look=look)
+            except (addons.AddonError, paint.PaintError, OSError, ValueError, LookupError):
+                self._go_on()  # Stopped by the user is not the same as broken.
+                break
+            best = draft if fine else best
+            seen = self.name_it(look.read_bytes()) if fine else "a thing that runs into its background"
+            if fine and (sure or not seen or self.same(seen, name)):
+                try:
+                    return realistic.keep(name, self.temp if self.box.private else self.box.home, draft, says)
+                except OSError:
+                    if sure:
+                        raise
+                    break
+            if number < TRIES:
+                better = self.ask("You describe things so that a painter can paint them without having seen them.", f"The painter was told: {says}\nIt was meant to be: {name}\nSomebody who looked at "
+                                  f"the picture took it for: {seen}\n\nDescribe the {name} again in at most 35 words: its whole shape, its parts, its colors, and what makes everybody see that it is a {name} "
+                                  f"and not {seen}. Only the thing itself, no background.", form(a_says={"type": "string", "maxLength": 300}))["a_says"]
+                says = " ".join(better.split()).strip(' ."') or says
+        return best
+
+    def change_look(self, name, wish, picture=None):
+        """The user wants something or somebody to look different from now on. Returns (what was done, a picture of it)."""
+        from . import folk
+        self.folk, name = folk.Folk(self.box.home), re.sub(r"^(the|a|an|your|my) ", "", realistic.plain(name))
+        if not re.search("[a-z0-9]", name):
+            raise shorts.ShortError("Say in one or two plain English words what should look different.")
+        if picture and not folk.plain(name):
+            raise shorts.ShortError("Give the person a name of one or two words.")
+        if who := folk.plain(name) if picture else next((n for n in (folk.plain(name),) if n in (*self.folk.ready, *self.folk.own)), None):
+            from . import puppets
+            there, was = None if picture else puppets.before(who, self.box.home), self.folk.own.get(who)
+            parts = folk.portray(self, who, picture, wish) if picture else folk.change(self, who, wish)
+            if there and realistic.can_paint(self.box):  # Only what the wish is about is painted again, so it is still the same person.
+                if not self.puppet(who, again=True, change=(there, parts, wish)):
+                    self.folk.keep(who, was) if was else self.folk.drop(who)
+                    raise shorts.ShortError(f"The new look of the {who} did not work out, so the old one stays. Try again with other words.")
+                return self.introduce(who)
+            old = self.box.home / "folk" / who.replace(" ", "_")  # The painting of the old look goes, and self.puppets paints the new one.
+            (old / "puppet.json").unlink(missing_ok=True)
+            shutil.rmtree(old, ignore_errors=True)
+            return self.introduce(who)
+        if self.ask(ROLE, f"Somebody wants this in a cartoon: {name}\nIs that a human being, such as a dentist or a witch, and not an animal, a monster or a thing?", form(yes=bool))["yes"] and (who := folk.plain(name)):
+            folk.change(self, who, wish)  # Somebody new.
+            return self.introduce(who)
+        if not realistic.can_paint(self.box):
+            raise shorts.ShortError("Things are painted with the picture model, which is not installed or has no graphics card to work with. Make any picture first: that installs it.")
+        if ready := realistic.find(name, loose=False):
+            name = ready.stem.replace("_", " ")  # A phone is the mobile phone.
+        old = realistic.noted(name, self.box.home) or name
+        made = self.ask("You describe things so that a painter can paint them without having seen them.", f"The painter was told: {old}\nThe user wants this changed: {wish}\n\nDescribe the whole {name} "
+                        "again in at most 35 words, with that change clearly in it. Only the thing itself, no background.", form(a_says={"type": "string", "maxLength": 300}))["a_says"]
+        if not self.paint_thing(name, " ".join(made.split()).strip(' ."') or f"{old}, {wish}", sure=True):
+            raise shorts.ShortError("The picture did not work out. Try again with other words.")
+        return f"The {name} looks like this in all cartoons from now on.", self.temp / "look.jpg"
+
+    def introduce(self, who):
+        """Paint somebody whose look is new. Returns (what was done, a picture of it)."""
+        shot = {**self.goodbye(""), "who": who, "does": "stands", "camera": "still", "speaker": "narrator", "end": ""}
+        people = self.puppets([shot])
+        self.stage({"book": {}, "shots": [shot], "timeline": [{"start": 0, "end": 2, "words": []}], "rate": shorts.RATE, "stills": [30], "people": self.folk.own, "puppets": people}, self.temp)
+        painted = "" if people else " This one is drawn, because this computer could not paint a new picture."
+        return f"The {who} looks like this in all cartoons from now on.{painted}", self.temp / "still-30.jpg"
 
     def detail(self, name, looks, parts, seen, alive=False):
         """A drawing with more to look at, if it can still be recognized as well as the plain one."""
@@ -634,6 +748,72 @@ class Cartoon(shorts.Line):
 
     # 4. Directing
 
+    def puppet(self, name, again=False, change=None):
+        """The folder of the painted person, who is painted now if there is none yet. None if only the drawn one can be shown."""
+        from . import folk, puppets
+        own = self.box.home / "folk" / name.replace(" ", "_")
+        if not again and (there := own if name in self.folk.own and (own / "puppet.json").is_file() else None if name in self.folk.own else puppets.find(name, self.box.home)):
+            return there
+        look = self.folk.own.get(name)
+        if not look or not realistic.can_paint(self.box):
+            return None
+        self.box.tell(f"Changing the {name}." if change else f"Painting a new person: the {name}.")
+        fresh = self.temp / f"folk-{name.replace(' ', '_')}"
+        try:
+            if not puppets.make(self.box, name, look, fresh, self.box.tell, critic=folk.critic(self, name), **({"change": change} if change else {})):
+                return None
+        except (addons.AddonError, paint.PaintError, OSError, ValueError, LookupError, StopIteration):
+            self._go_on()  # Stopped by the user is not the same as broken.
+            return None
+        if self.box.private:
+            return fresh
+        try:
+            (own / "puppet.json").unlink(missing_ok=True)
+            shutil.rmtree(own, ignore_errors=True)
+            if own.exists():  # Something still holds on to it. Moving would put the new folder inside the old one.
+                return fresh
+            own.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(fresh), own)
+        except OSError:
+            return fresh if (fresh / "puppet.json").is_file() else None
+        return own
+
+    def puppets(self, shots):
+        """The painted people of these shots, for the stage."""
+        if self.toon or self.solid or not self.folk:
+            return {}
+        from . import puppets
+        names = dict.fromkeys(n for shot in shots for n in (shot.get("who"), shot.get("with"), *(shot.get("crowd") or {}).get("who", ())) if n and n != "nobody")
+        return {name: puppets.pack(folder) for name in names if (folder := self.puppet(name))}
+
+    def crew(self):
+        """Everybody who can play along."""
+        from . import folk  # It takes its lists from here.
+        self.folk = self.folk or folk.Folk(self.box.home)
+        if self.box.private:
+            self.folk.file = self.temp / "people.json"
+        return self.folk
+
+    def actors(self, cast):
+        """Takes those out of the things that are people. Otherwise a pirate would be there twice, as an actor and as a picture."""
+        there = {name: who for name in cast if (who := self.crew().find(name)) and not realistic.find(name, loose=False)}
+        for name in there:
+            cast.pop(name)
+        self.players = tuple(dict.fromkeys(there.values()))
+        return there
+
+    def gather(self, lines):
+        """The people of this story, also new ones."""
+        from . import folk
+        self.crew()
+        try:
+            more = folk.cast(self, lines, self.people)
+        except (RuntimeError, LookupError, TypeError, AttributeError, OSError):
+            self._go_on()
+            more = []  # The film works without them.
+        more = [*more, *(name for name in self.players if name not in (*self.people, *more))]
+        self.people = [*self.people[:-1], *more, "nobody"]
+
     def direct(self, lines, cast):
         """What is seen during each line."""
         ways = {"people": self.people, "acts": self.acts, "moves": self.moves, "places": self.places}
@@ -661,12 +841,15 @@ class Cartoon(shorts.Line):
                 seen = {**seen, "night": False}  # What was out all night is found in the morning.
             shot = self.shot(made, line, cast, seen)
             wearing = list(dict.fromkeys([*wearing, *put_on(line["say"])]))
+            if set(shot["also"].split()) & set(wearing):  # It is on its head already.
+                shot["also"] = ""
             shots.append(({**shot, "wears": wearing if shot["thing"] == self.trouble else []}, made))
         return [shot for shot, _ in shots]
 
     def shot(self, made, line, cast, before):
         """A choice that was made, put right where it cannot be drawn or where it repeats the last one."""
-        thing = meant(line["say"], made["g_thing"] if made["g_thing"] in cast else "", cast, before["thing"] if before else "", self.trouble)
+        thing = meant(line["say"], made["g_thing"] if made["g_thing"] in cast else "", cast, before["thing"] if before and before["thing"] in cast else "", self.trouble if self.trouble in cast else "")
+        thing = thing if thing in cast else ""
         spoken = shorts.bare(line["say"]).split()
         when = next((w for w in shorts.bare(made["l_word"]).split() if w in spoken), "")
         shout = re.sub(r"[^\w !?']", "", made["m_shout"]).strip().upper()
@@ -676,10 +859,24 @@ class Cartoon(shorts.Line):
                 "speaker": "thing" if line["who"] in cast else line["who"]}
         shot["also"] = next((name for name in cast if name not in (thing, self.trouble) and not cast[name]["alive"]
                              and re.search(rf"\b{re.escape(name)}\b", re.sub(NICKNAME, "", line["say"], flags=re.I), re.I)), "")  # "The sock uses the book as a ramp" needs both.
+        for name in self.players:  # Who makes the trouble is a person here, so both of you are seen.
+            if line["who"] == name or re.search(rf"\b{re.escape(name)}\b", line["say"], re.I) or name == self.trouble and re.match(r"\W*(he|she|it)\b", line["say"], re.I):
+                mine = line["who"] != name and re.match(r"\W*((so|then|now|and|fine)\W+)*you\b", line["say"], re.I)
+                shot.update({"who": "you", "with": name, "with_feels": "angry"} if mine else {"who": name, "with": "you", "with_feels": "surprised"})
+                if mine and (act := doing(line["say"])) and not thing:
+                    shot["does"] = "points" if act in ("hugs", "holds", "eats", "throws", "is stuck", "pushes", "pulls") else act
+                break
         if before:  # The story stays where it is until a line says something else. Otherwise nobody understands where we are.
             shot["place"] = before["place"]
             shot["night"] = True if re.search(NIGHT, line["say"], re.I) else False if re.search(DAY, line["say"], re.I) else before["night"]
         shot["place"] = place_of(line["say"]) or shot["place"]
+        if shot["place"] == "nowhere" and "living room" in self.places:
+            shot["place"] = "living room"  # Every story happens somewhere.
+        if shot["does"] in NEEDS and (shot["thing"] or shot["does"] != "eats") and not re.search(NEEDS[shot["does"]], line["say"], re.I):
+            act = INSTEAD.get(shot["feels"], "stands")
+            shot["does"] = act if act in self.acts and not (before and before["does"] == act) else "points"
+        if shot["thing_does"] in NEEDS and not re.search(NEEDS[shot["thing_does"]], line["say"], re.I):
+            shot["thing_does"] = "jumps" if not before or before["thing_does"] != "jumps" else "shakes"
         if shot["who"] != "nobody" and shot["thing"] and (act := doing(line["say"])):
             shot["does"] = act
             if act in ("hugs", "holds", "eats", "throws"):  # It has to fit into two arms, and both have to be seen.
@@ -693,17 +890,21 @@ class Cartoon(shorts.Line):
                 shot["thing_feels"] = feels
         if line["who"] in cast:
             shot.update(thing=line["who"], alive=True)
-        elif line["who"] in PEOPLE[:-1]:
+        elif line["who"] in self.people[:-1]:
             shot["who"] = line["who"]
             if shot["does"] == "sleeps":
                 shot["does"] = "points"
         if not shot["thing"] and shot["who"] == "nobody":
             shot["who"] = "you"
+        if shot.get("with") == shot["who"]:
+            shot["with"] = ""
         if not shot["thing"] and (shot["does"] in ("holds", "eats", "throws") or shot["camera"] == "close on thing"):
             shot["does"], shot["camera"] = "looks closely" if shot["does"] in ("holds", "eats", "throws") else shot["does"], "zoom in"
         if shot["who"] == "nobody" and shot["camera"] == "close on face":
             shot["camera"] = "close on thing"
         shot["thing_does"] = moving(line["say"], shot["thing"]) or shot["thing_does"]
+        if re.search(SINGS, line["say"], re.I):  # Notes come out of whoever sings.
+            shot["sings"] = "who" if re.match(r"\W*(so |then |now |and )*you\b[^,.]*\b(sing|hum)\b", line["say"], re.I) or not shot["thing"] else "thing"
         if shot["thing_does"] == "swallows" and not re.search(MOVING["swallows"], line["say"], re.I):
             shot["thing_does"] = "jumps"  # Nothing is eaten that the line does not mention.
         if shot["camera"] == "close on face" and shot["thing"] and moving(line["say"], shot["thing"]):
@@ -746,7 +947,8 @@ class Cartoon(shorts.Line):
 
     def speak(self, lines, voice):
         self.box.tell("5. Recording the voices.")
-        cast = [VOICES[l["who"] if l["who"] in VOICES else "thing"] if l["who"] != "narrator" else (voice, 1) for l in lines]
+        mine = self.folk.voices() if self.folk else {}
+        cast = [(voice, 1) if l["who"] == "narrator" else VOICES.get(l["who"]) or mine.get(l["who"]) or VOICES["thing"] for l in lines]
         job = self.temp / "voice.json"
         job.write_text(json.dumps({"voice": voice, "speed": shorts.SPEED, "cast": cast, "lines": [l["say"] for l in lines]}), encoding="utf-8")
         spoken = json.loads(addons.work(self._addon("voice"), "voice", job, self.temp, stopping=self.box.stopping))
@@ -795,7 +997,8 @@ class Cartoon(shorts.Line):
         self.box.tell(f"8. Filming {round(length * shorts.RATE)} pictures.")
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
-        self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid}, self.temp)
+        self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": self.folk.own if self.folk else {},
+                    "puppets": self.puppets(shots)}, self.temp)
         (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together),
                                              encoding="utf-8")
         (self.temp / "parts.txt").write_text("".join(f"file part{n}.mp4\n" for n in range(parts)), encoding="utf-8")
@@ -820,6 +1023,8 @@ class Cartoon(shorts.Line):
             self._addon(part)
         lines = self.story(idea, seconds)
         cast = self.cast(lines)
+        there = self.actors(cast)
+        lines = [{**line, "who": there.get(line["who"], line["who"])} for line in lines]
         shown = list(cast)
         for number, name in enumerate(shown, 1):
             self.box.tell(f"3. Drawing {number} of {len(shown)}: the {name}.")
@@ -830,6 +1035,7 @@ class Cartoon(shorts.Line):
                 cast.pop(name)
             if shapes and not known and name in cast:
                 self.notes.append(f"I am not sure that my drawing of the {name} can be recognized.")
+        self.gather(lines)
         shots = self.direct(lines, cast)
         lines = [*lines, {"say": self.ending, "who": "narrator"}]
         shots.append(self.goodbye(channel))

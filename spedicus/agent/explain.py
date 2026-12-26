@@ -10,7 +10,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import addons, art, cartoon, likeness, paint, shorts, sound, stories, web, wordbook
+from . import addons, art, cartoon, likeness, paint, realistic, shorts, sound, stories, web, wordbook
 
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
@@ -513,6 +513,8 @@ class Film(cartoon.Cartoon):
             self._go_on()
             if name in BUILT:
                 cast[name] = {"alive": False, "looks": name}
+            elif name and name not in cast and (file := realistic.find(name, self.box.home, loose=False)):
+                cast[name], self.drawn[name] = {"alive": False, "looks": name}, realistic.art(file)
             elif name and name not in cast and (file := art.still(self.box.home / "art", emoji, self.box.online)):
                 cast[name] = {"alive": False, "looks": name}
                 kind = "svg+xml" if file.suffix == ".svg" else file.suffix[1:]
@@ -645,6 +647,7 @@ class Film(cartoon.Cartoon):
         cast = self.props(lines)
         if not cast:
             self.notes.append("The artwork could not be reached, so there are only people in it.")
+        self.gather(lines)
         shots = self.direct(lines, cast)
         if self.cover:
             shots[0]["cover"] = self.cover
