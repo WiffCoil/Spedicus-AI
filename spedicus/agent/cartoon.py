@@ -14,7 +14,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import addons, paint, realistic, shorts, sound
+from . import addons, paint, realistic, shorts, sound, styles
 from .library import words
 
 ENDING = "Subscribe for more."
@@ -112,6 +112,7 @@ rooms, furniture and weather are there already, so leave those out.
 At most four, the most important first."""
 
 DIRECT = """You are the director of a cartoon. For one line at a time you choose what is seen.
+Everything in the film is drawn in one art style: people, things and places belong together. No photos.
 - "a_picture": in one short sentence, what we see happen. Show the line itself, as big and silly as you can.
 - "b_place": bedroom, kitchen, bathroom, living room, street, car (sitting in it), laundry room, park, school, office, shop, space, sea (under water), forest, beach, farm, restaurant, hospital, garden, bus (sitting in it), roof, hallway (at the front door), inside the body or nowhere. Stay where the story is, until it goes somewhere else. "nowhere" is a bright background for a thought or a joke.
 - "c_night": true if it is dark.
@@ -455,8 +456,10 @@ class Cartoon(shorts.Line):
     """Makes one cartoon. The voice, the music, the captions and the checks come from the assembly line."""
 
     book, drawn, ending, kept_wishes, trouble, wants = None, None, ENDING, "", "", ""
+    fresh = 4  # So many things are painted from scratch for one film. A graphics card needs a while for each.
     can_paint, folk = None, None  # Not known yet; and who can be in it, see folk.py.
     players = ()  # Who of the story is a person and no thing: a pirate, a chef.
+    style = None  # An art style from styles.py. None is the usual look.
     toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
 
     # 1. The story
@@ -618,23 +621,38 @@ class Cartoon(shorts.Line):
         return best, False
 
     def real_thing(self, name, looks, alive):
-        """A realistic picture instead of a drawing: a ready one, or one painted now if this computer can. None if there is neither."""
-        home = self.box.home
-        if file := realistic.find(name, home, loose=False):
-            return realistic.art(file), True
+        """A picture as from an animated film instead of a drawing: one painted from scratch for this film if this computer can, or a ready one. None if there is neither."""
+        home, art = self.box.home, lambda file: realistic.art(file, self.toon)  # Beside people with thick lines, things have thick lines.
+        if file := self.fresh_thing(name, looks, alive) or realistic.find(name, home, loose=False):
+            return art(file), True
         near = None if name in self.book.own else realistic.find(name, home)  # What he drew himself fits better than something similar.
-        if self.can_paint is None:
-            self.can_paint = realistic.can_paint(self.box)
-        if not self.can_paint:
-            return (realistic.art(near), True) if near else None
+        if not self.paints():
+            return (art(near), True) if near else None
         file = self.paint_thing(name, realistic.noted(name, home) or realistic.says(name, looks, alive))
         if file and file.parent != self.temp:
-            return realistic.art(file), True
-        return (realistic.art(near), True) if near else (realistic.art(file), False) if file else None
+            return art(file), True
+        return (art(near), True) if near else (art(file), False) if file else None
 
-    def paint_thing(self, name, says, sure=False):
+    def paints(self):
+        if self.can_paint is None:
+            self.can_paint = realistic.can_paint(self.box)
+        return self.can_paint
+
+    def fresh_thing(self, name, looks, alive=False):
+        """The same ready bread in every film gets boring. So the first things of a film, which matter most, are painted from scratch the way this story
+        describes them, for this film only. None if that is not possible or did not work out; then there is still the ready one."""
+        if wished := realistic.chosen(name, self.box.home):
+            return wished
+        if self.fresh < 1 or not realistic.find(name, loose=False) or not self.paints():
+            return None
+        self.fresh -= 1
+        told = {w for w in realistic.plain(looks).split()} - {w for w in realistic.plain(name).split()}
+        file = self.paint_thing(name, realistic.says(name, looks, alive) if told else realistic.noted(name, self.box.home), once=True)
+        return file if file and file.parent != self.temp else None  # In the temporary folder itself is what nobody could name.
+
+    def paint_thing(self, name, says, sure=False, once=False):
         """Paint it until somebody can name it, and learn from every try. Returns the picture, in the temporary folder if nobody could name it, or None.
-        With sure, the user asked for exactly this, so it counts even if it is not recognized."""
+        With sure, the user asked for exactly this, so it counts even if it is not recognized. With once, it is for this film only."""
         best, look = None, self.temp / "look.jpg"
         for number in range(1, TRIES + 1):
             self._go_on()
@@ -649,7 +667,7 @@ class Cartoon(shorts.Line):
             seen = self.name_it(look.read_bytes()) if fine else "a thing that runs into its background"
             if fine and (sure or not seen or self.same(seen, name)):
                 try:
-                    return realistic.keep(name, self.temp if self.box.private else self.box.home, draft, says)
+                    return realistic.keep(name, self.temp if self.box.private or once else self.box.home, draft, says, sure)
                 except OSError:
                     if sure:
                         raise
@@ -998,11 +1016,13 @@ class Cartoon(shorts.Line):
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
         self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": self.folk.own if self.folk else {},
-                    "puppets": self.puppets(shots)}, self.temp)
-        (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together),
+                    "puppets": self.puppets(shots), "style": styles.job(self.style)}, self.temp)
+        if lettering := styles.job(self.style):
+            shutil.copy(styles.FONTS / lettering["font"], self.temp)
+        (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together, self.style),
                                              encoding="utf-8")
         (self.temp / "parts.txt").write_text("".join(f"file part{n}.mp4\n" for n in range(parts)), encoding="utf-8")
-        self._ffmpeg("-f", "concat", "-i", "parts.txt", "-i", "mix.wav", "-vf", "ass=words.ass", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,volume=0.42", "-ar", 48000,
+        self._ffmpeg("-f", "concat", "-i", "parts.txt", "-i", "mix.wav", "-vf", "ass=words.ass:fontsdir=.", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,volume=0.42", "-ar", 48000,
                      "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, "-pix_fmt", "yuv420p", "-r", shorts.RATE, "-c:a", "aac", "-b:a", "160k",
                      "-movflags", "+faststart", "-shortest", "video.mp4")
         return self.temp / "video.mp4", length

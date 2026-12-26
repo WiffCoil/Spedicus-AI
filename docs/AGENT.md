@@ -229,12 +229,15 @@ folder.
   their name written on them, and the camera moves and changes its view. The first picture shows what the video is about in a few
   large words. What the video is about
   has the leading part, the film stays in one place unless the story travels, and every place looks the same whenever it is seen: the same time of day, the same things in it, and everything as big as before. What something is only compared with is not shown. It uses your graphics card if there is one, and draws without it if not, only slower.
+- **27 art styles, each with a title:** ask *"Show me your art styles"* and you get a picture of all of them. Then name one: *"Make a 30 second video about bees
+  in the neon sign style"*. The whole video is in that style, the lettering too: people, things and places always look as if the same hand had drawn them.
+  If you name none, it is Studio 3D. Painted film and Super toon are for made-up cartoons; there, Super toon is the usual one.
 - **Room for everything:** two things are never in the same place. Before a scene is filmed, each thing gets the nearest free spot that carries it, or becomes
   smaller until it fits. Big things stand on the floor as high as they really are, and only what turns on them turns: the blades, not the windmill.
-- **Things:** 228 are built in 3D. For any other, he uses one of Google's free Noto drawings if the line really names it. Their maker has to be
+- **Things:** 229 are built in 3D. For any other, he uses one of Google's free Noto drawings if the line really names it. Their maker has to be
   named, which `post.txt` does, so keep that part when you post.
 - **Things he does not know** he looks up: what the word means, and a real picture of it. He keeps both in his book of words, and draws his own version, which he
-  uses again in later videos. That needs the picture model (5 GB, once). A video gets up to 3 new things, or 1 without a graphics card, because one drawing then takes
+  uses again in later videos. That needs the picture model (5 GB, once). A video gets up to 5 new things, or 1 without a graphics card, because one drawing then takes
   about 10 minutes. If no picture shows just that thing, it is left out and looked for again the next time. Nothing else is shown in its place.
 - **More films to learn from:** `spedicus/agent/stage/films.json` has eight, and Spedicus follows the one that is most like yours.
   You can add films of your own there, in the same form.
@@ -661,6 +664,7 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/media.py` | Opens nearly every kind of photo, video and sound |
 | `spedicus/agent/explain.py` | Thinks out and films a short video that explains something, on the 3D stage |
 | `spedicus/agent/stage/` | The stage for films: people, places and things, drawn with [Three.js](https://threejs.org) (MIT) |
+| `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
 | `spedicus/agent/library.py` | Searches your library folder |
 | `spedicus/agent/llm.py` | Talks to Ollama, or to LocalAI |
 | `spedicus/agent/hardware.py` | Finds the graphics cards, how full and how warm they are, on Windows, Linux and Mac |

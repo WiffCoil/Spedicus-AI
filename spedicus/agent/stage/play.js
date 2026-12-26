@@ -45,11 +45,11 @@ function bounds(d){let a=1e9,b=1e9,e=-1e9,f=-1e9;for(const q of d){const r=(q.ti
 const facing=d=>d.find(q=>/^(head|face)$/i.test(q.part||''))||[...d].sort((p,q)=>q.w*q.h-p.w*p.h)[0];
 // (x,y) = the middle of its foot; at s = 1 its longest side is 400
 let NOW={};
-// Artwork from elsewhere, {art: address}, gets the same thick outline as everything here, and is kept ready to be drawn. A realistic picture, {real: true}, has no outline.
+// Artwork from elsewhere, {art: address}, gets the same thick outline as everything here, and is kept ready to be drawn. A thing as from an animated film, {real: true}, has no outline, like the people beside it.
 async function real_art(d){const i=new Image();i.src=d.art;await i.decode();const a=Object.assign(document.createElement('canvas'),{width:i.width,height:i.height}),A=a.getContext('2d');A.drawImage(i,0,0);
   const p=A.getImageData(0,0,a.width,a.height).data,m=[0,0,0];let n=0;for(let k=0;k<p.length;k+=404)if(p[k+3]>200){n++;for(const j of[0,1,2])m[j]+=p[k+j]}d.tone=`rgb(${m.map(v=>Math.round(v/(n||1)))})`;d.pic=a;d.box=[0,0,a.width,a.height]}
 async function outline_art(d){if(d.real)return real_art(d);const i=new Image();i.src=d.art;await i.decode();const z=720,m=24,g=(w=z+2*m)=>Object.assign(document.createElement('canvas'),{width:w,height:w}),a=g(),b=g(),A=a.getContext('2d'),B=b.getContext('2d');
-  A.drawImage(i,m,m,z,z);const p=A.getImageData(0,0,a.width,a.width).data;let x0=1e9,y0=1e9,x1=0,y1=0;for(let y=0;y<a.width;y+=2)for(let x=0;x<a.width;x+=2)if(p[(y*a.width+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const sc=z/Math.max(i.width||z,i.height||z),iw=(i.width||z)*sc,ih=(i.height||z)*sc;A.drawImage(i,m+(z-iw)/2,m+(z-ih)/2,iw,ih);const p=A.getImageData(0,0,a.width,a.width).data;let x0=1e9,y0=1e9,x1=0,y1=0;for(let y=0;y<a.width;y+=2)for(let x=0;x<a.width;x+=2)if(p[(y*a.width+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   let n=0,m3=[0,0,0];for(let i=0;i<p.length;i+=404)if(p[i+3]>200){n++;for(const j of[0,1,2])m3[j]+=p[i+j]}
   const S=g(),Q=S.getContext('2d');Q.drawImage(a,0,0);Q.globalCompositeOperation='source-in';Q.fillStyle=INK;Q.fillRect(0,0,S.width,S.width);for(let k=0;k<20;k++)B.drawImage(S,14*Math.cos(k/20*TAU),14*Math.sin(k/20*TAU));B.drawImage(a,0,0);
   d.tone=`rgb(${m3.map(v=>Math.round(v/(n||1)))})`;d.pic=b;d.box=[Math.max(0,x0-15),Math.max(0,y0-15),x1-x0+30,y1-y0+30]}

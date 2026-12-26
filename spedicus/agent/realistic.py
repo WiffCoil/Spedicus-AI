@@ -1,8 +1,9 @@
-"""Realistic pictures of single things, cut out, for the cartoons and films.
+"""Pictures of single things, cut out, for the cartoons and films: props of an animated film, never photos.
 
-Most are ready in stage/real, painted beforehand with the picture model of paint.py (its license allows that) and
-looked at one by one. What is not there is painted on this computer when the picture model is installed, cut out, and
-kept in the folder "real" of Spedicus's home.
+One film has one art style. A loaf of bread that looks like a photo, in the hand of a cartoon person, looks clipped in. So
+the ready ones in stage/real are his own 3D things and animals, seen from the front (a few are painted). What is not there is
+painted from scratch on this computer when the picture model is installed, in the same style, cut out, and kept in the
+folder "drawn" of Spedicus's home. The main things of a story are painted anew for every film; see Cartoon.real_thing.
 
 To paint ready ones again: python -m spedicus.agent.realistic LIST.json OUT_FOLDER [name ...]
 The list is JSON: {name: {"says": what the picture shows, "back": "blue" or "green"}}.
@@ -22,8 +23,11 @@ from . import addons, paint
 READY = Path(__file__).with_name("stage") / "real"
 STAGE = READY.parent
 BACKS = {"blue": "pure royal blue", "green": "bright green"}  # Blue that shines onto fur or skin only looks gray, so green is for blue things.
-PROMPT = ("Realistic studio photograph of {says}. The complete {name} is centered and fully visible with space around it, sharp focus, natural colors, soft even light, "
+PROMPT = ("A cartoon prop from a cheerful 3D animated family film: {says}. Simple, rounded, slightly exaggerated shapes, large smooth surfaces in clear bright colors, soft even light, "
+          "almost no fine texture. Stylized and hand-made, not a photograph and not photorealistic. The complete {name} is centered and fully visible with space around it, "
           "on a perfectly plain solid {back} background, no shadow, no text, nothing else.")
+REAL = re.compile(r",? ?(?:like |as )?(?:in )?(?:an? )?(?:very |highly )?\b(?:photo-?realistic(?:ally)?|realistic(?:ally)?|lifelike|real-life|photographic|photo of)\b(?: \w+ sculpture)?", re.I)  # Words that would bring a photo back.
+WISHES = "* wishes of the user"  # In notes.json. No name of a thing has a star.
 BLUE = re.compile(r"\b(blue|navy|azure|cyan|teal|turquoise|indigo|violet|purple|sky|water|ocean|sea|jeans|denim)\b")
 
 
@@ -49,12 +53,12 @@ _known = None
 
 def kept(name, home):
     """Where the picture that was painted here for this name is, or will be."""
-    return Path(home) / "real" / f"{plain(name).replace(' ', '_')[:60]}.webp"
+    return Path(home) / "drawn" / f"{plain(name).replace(' ', '_')[:60]}.webp"
 
 
 def _notes(home):
     try:
-        found = json.loads((Path(home) / "real" / "notes.json").read_text(encoding="utf-8"))
+        found = json.loads((Path(home) / "drawn" / "notes.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return found if isinstance(found, dict) else {}
@@ -71,9 +75,17 @@ def noted(name, home):
         return ""
 
 
-def keep(name, home, picture, words):
-    """Remember a picture that turned out well, and the words it was painted from."""
+def chosen(name, home):
+    """The picture of a thing that the user wanted to look like this, or None. It is never painted over."""
+    file = find(name, home, loose=False)
+    return file if file and file.parent != READY and file.stem.replace("_", " ") in _notes(home).get(WISHES, []) else None
+
+
+def keep(name, home, picture, words, wished=False):
+    """Remember a picture that turned out well, and the words it was painted from. wished: the user asked for this look."""
     file, notes = kept(name, home), _notes(home)
+    if wished:
+        notes[WISHES] = sorted({*notes.get(WISHES, []), file.stem.replace("_", " ")})
     file.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(picture), file)
     notes[plain(name)] = words
@@ -126,9 +138,9 @@ def heard(text, home=None):
     return list(dict.fromkeys(there))
 
 
-def art(file):
-    """How the stage wants it."""
-    return {"art": f"data:image/webp;base64,{base64.b64encode(Path(file).read_bytes()).decode()}", "real": True}
+def art(file, lines=False):
+    """How the stage wants it. lines: with the thick outline that drawn people have."""
+    return {"art": f"data:image/webp;base64,{base64.b64encode(Path(file).read_bytes()).decode()}", "real": not lines}
 
 
 def cut(box, picture, to, back, look=None):
@@ -156,7 +168,7 @@ def can_paint(box):
 def make(box, name, says, to, back=None, look=None):
     """Paint one thing and cut it out. Returns whether that worked; look gets a small picture of it on white."""
     back = back or ("green" if BLUE.search(f"{name} {says}".lower()) else "blue")
-    picture, work, _ = paint.paint(box, PROMPT.format(name=name, says=says, back=BACKS[back]), "square")
+    picture, work, _ = paint.paint(box, PROMPT.format(name=name, says=" ".join(REAL.sub("", says).split()), back=BACKS[back]), "square")
     try:
         Path(to).parent.mkdir(parents=True, exist_ok=True)
         left = cut(box, picture, to, back, look)

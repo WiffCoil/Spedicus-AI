@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 STAGE = Path(__file__).with_name("stage")
-FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "play.js", "three.js", "solid.js", "things.js", "world.js", "act.js"), "text/javascript")}
+FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "play.js", "three.js", "looks.js", "solid.js", "things.js", "world.js", "act.js"), "text/javascript")}
 # How the browser reaches the graphics card for solid films. Where that fails, it draws them without one, which takes longer.
 CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu", "--use-angle=metal"]}.get(sys.platform)
 TRIES = 4  # How often the drawing goes on where it stopped, before the film is given up.
@@ -65,6 +65,8 @@ def main(addon, job, ffmpeg, out):
             if name == "job":
                 left = {"frames": [[n for n in part if n not in have] for part, have in zip(wanted, kept)]} if wanted else {}
                 self.reply(json.dumps({**job, **left}).encode(), "application/json")
+            elif name.endswith(".ttf") and (STAGE / "fonts" / Path(name).name).is_file():  # The lettering of an art style.
+                self.reply((STAGE / "fonts" / Path(name).name).read_bytes(), "font/ttf")
             elif name in FILES:
                 self.reply((STAGE / name).read_bytes(), FILES[name])
             else:

@@ -30,8 +30,8 @@ WHICH = """The word "{word}"{about}. Which of these meanings is it?
 {entries}
 "a_number": the number of the meaning, or 0 if it is none of them."""
 # One color all around it, so that the thing can be cut out. See cushion() in stage/solid.js.
-DRAW = ("{like}{word}: {looks} Drawn as a detailed and realistic 3D model with the right form and all its real parts, in clean, bright cel shading with thin "
-        "dark outlines. Only this one thing, whole, in the middle, seen a little from the side. The background is one flat, plain, bright {back} "
+DRAW = ("{like}{word}: {looks} Drawn as a cartoon prop from a 3D animated film: the right form and the parts that everybody knows it by, but simple, rounded and slightly exaggerated, "
+        "in clean, bright cel shading with thin dark outlines and without fine texture. Not a photograph. Only this one thing, whole, in the middle, seen a little from the side. The background is one flat, plain, bright {back} "
         "everywhere, without a floor and without shadows. No text and no people.")
 
 

@@ -39,6 +39,7 @@ LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
 
 ROLE = "You make short films that explain something true, so that a child understands it. You do each task by filling in a form."
 DIRECT = """You are the director. A voice tells the lines, and for one line at a time you choose what is seen.
+Everything in the film is drawn in one art style: people, things and places belong together. No photos.
 - "a_picture": in one short sentence, what we see somebody do or what we see happen. It has to show exactly what the line says, so that someone \
 without sound understands it too.
 - "b_place": where that is: forest, farm, garden, beach, sea (under water), space, street, park, shop, kitchen, restaurant, office, school, hospital, \
@@ -77,7 +78,7 @@ HOME = """Think of {thing}, in a film that answers: {topic}
 - "a_who": who uses it or has it, and what for, in a few words.
 - "b_home": the one place of the list where people normally see it."""  # In one form with the props, he once put a fridge on a farm.
 LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in INNER])
-NEW = 3  # Things to look up and draw for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
+NEW = 5  # Things to look up and draw from scratch for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
 PROPS = cartoon.form(lines={"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}})
 CHAIN = """You find out how something really works, before a film is made about it.
 {notes}The film is about: {topic}
@@ -513,7 +514,7 @@ class Film(cartoon.Cartoon):
             self._go_on()
             if name in BUILT:
                 cast[name] = {"alive": False, "looks": name}
-            elif name and name not in cast and (file := realistic.find(name, self.box.home, loose=False)):
+            elif name and name not in cast and (file := self.fresh_thing(name, name) or realistic.find(name, self.box.home, loose=False)):
                 cast[name], self.drawn[name] = {"alive": False, "looks": name}, realistic.art(file)
             elif name and name not in cast and (file := art.still(self.box.home / "art", emoji, self.box.online)):
                 cast[name] = {"alive": False, "looks": name}

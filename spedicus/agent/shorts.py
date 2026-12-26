@@ -157,8 +157,12 @@ def groups(times, most=3, letters=16):
     return out
 
 
-def captions(lines, spoken, most=3):
-    """Subtitles of `most` words at a time in which the word being said lights up, in the ASS format."""
+def captions(lines, spoken, most=3, look=None):
+    """Subtitles of `most` words at a time in which the word being said lights up, in the ASS format. look: a style from styles.py with its own lettering."""
+    colour = lambda c: "&H00" + "".join(reversed(re.findall("..", c.lstrip("#")))).upper()  # Blue comes first here.
+    font, size, fill, edge = (look["family"], look["size"], look["fill"], look["line"]) if look and "font" in look else ("Arial Black", 104, "#FFFFFF", "#000000")
+    light = sum(int(fill[n:n + 2], 16) for n in (1, 3, 5)) > 480  # Dark letters need another colour to light up in.
+    lit = colour("#FFE100" if light and int(fill[5:7], 16) > 185 else "#FF8A1F" if light else "#E0451F")
     def clock(seconds):
         hundredths = round(seconds * 100)
         return f"{hundredths // 360000}:{hundredths // 6000 % 60:02}:{hundredths // 100 % 60:02}.{hundredths % 100:02}"
@@ -168,7 +172,7 @@ def captions(lines, spoken, most=3):
            "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
            "MarginR, MarginV, Encoding",
            # High enough to stay clear of the buttons and text that the apps put at the bottom.
-           "Style: Words,Arial Black,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,3,2,"
+           f"Style: Words,{font},{size},{colour(fill)},{colour(fill)},{colour(edge)},&H80000000,{0 if look and 'font' in look else -1},0,0,0,100,100,0,0,1,9,3,2,"
            "90,90,620,1", "", "[Events]",
            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     start = 0
@@ -177,7 +181,7 @@ def captions(lines, spoken, most=3):
             for number, (_, begin, _) in enumerate(group):
                 end = group[number + 1][1] if number + 1 < len(group) else group[-1][2]
                 words = [re.sub(r"[{}\\]", "", w).upper() for w, _, _ in group]
-                words[number] = "{\\c&H00E1FF&}" + words[number] + "{\\c&HFFFFFF&}"
+                words[number] = "{\\c&H" + lit[4:] + "&}" + words[number] + "{\\c&H" + colour(fill)[4:] + "&}"
                 out.append(f"Dialogue: 0,{clock(begin)},{clock(end)},Words,,0,0,0,,{' '.join(words)}")
         start += voice["lasts"] + GAP
     return "\n".join(out) + "\n"

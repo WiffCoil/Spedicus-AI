@@ -53,6 +53,7 @@ class ShortTests(Base):
         self.assertAlmostEqual(times[3][1], 11.8)
         self.assertAlmostEqual(times[-1][2], 13.0)
         text = shorts.captions(["Big {\\b1}news today."], [{"lasts": 2.0, "pauses": []}])
+        self.assertIn("Style: Words,Arial Black,104,&H00FFFFFF,", text)
         events = [l for l in text.splitlines() if l.startswith("Dialogue")]
         self.assertEqual(len(events), 3)
         self.assertNotIn("\\b1", text)

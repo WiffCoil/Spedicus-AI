@@ -38,7 +38,7 @@ const TOON = (() => {
           diffuseColor.a *= pow(abs(dot(normal, normalize(vViewPosition))), 1.8);
         #endif
         #include <opaque_fragment>`); };
-    if (key) mats.set(key, m);
+    LOOKS.wear(m, o); if (key) mats.set(key, m);
     return m;
   };
   // What shiny things mirror and what lights the shadows: the sky, a floor, and two lamps with large screens.
@@ -91,6 +91,7 @@ const TOON = (() => {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * gl_FragColor.rgb * (3. - 2. * gl_FragColor.rgb), .12);
           #include <colorspace_fragment>
         }`});
+    LOOKS.start(gl, w, h, colour.depthTexture, NEAR * FAR, FAR, FAR - NEAR);
   };
   T.scene = ({sky = ['#6fb4ff', '#d9eeff'], light = [4, 9, 6], night = false, wide = 7} = {}) => {
     const s = T.world = new THREE.Scene(), cv = document.createElement('canvas'), g = (cv.width = 4, cv.height = 256, cv.getContext('2d')), gr = g.createLinearGradient(0, 0, 0, 256);
@@ -104,11 +105,13 @@ const TOON = (() => {
   };
   T.clear = () => { if (T.world) { T.world.traverse(m => { if (m.isMesh) m.geometry.dispose(); if (m.isDirectionalLight) m.dispose(); }); T.world.background.dispose(); } T.world = null; };
   T.draw = () => {
+    LOOKS.before(T.world);
     const t = Math.tan(T.cam.fov * Math.PI / 360); dim.uniforms.f.value.set(t * T.cam.aspect, t);
     if (T.slow) T.world.traverse(({material: m}) => { if (m && m.isMeshStandardMaterial && (m.metalness > .5 || m.transparent) && m.envMap != T.sky) { m.needsUpdate = !m.envMap; m.envMap = T.sky; m.envMapIntensity = T.world.environmentIntensity * (m.metalness > .5 ? .55 : 1); } });
     gl.setRenderTarget(colour); gl.render(T.world, T.cam);
     quad.material = dim; gl.setRenderTarget(shade); gl.render(quadScene, quadCam);
-    quad.userData.last.uniforms.far.value = T.focus || 6; quad.material = quad.userData.last; gl.setRenderTarget(null); gl.render(quadScene, quadCam);
+    quad.userData.last.uniforms.far.value = T.focus || 6; quad.material = quad.userData.last; gl.setRenderTarget(LOOK.now ? LOOKS.target : null); gl.render(quadScene, quadCam);
+    if (LOOK.now) LOOKS.draw(T.world, T.cam, T.focus || 6, T.time || 0);
   };
   T.id = () => (count = count % 250 + 1);
   T.mesh = (geo, color, o = {}) => { const q = {both: o.both, see: o.see, glow: o.glow}; for (const k of ['rough', 'metal', 'bumpy', 'fade']) if (o[k] != null) q[k] = o[k]; if (o.see && o.light) q.air = 1; if (WOOD.includes(color)) { geo.computeBoundingBox(); const s = geo.boundingBox.getSize(new THREE.Vector3()); q.grain = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z'; } const m = new THREE.Mesh(geo, color.isMaterial ? color : T.mat(color, q)); m.castShadow = !o.see && !o.light; m.receiveShadow = !o.light; m.userData = {id: o.id || T.id(), noline: o.noline};
@@ -340,7 +343,7 @@ function person(who) {
   if (p.apron) hang.push(() => { const l = p.legs.map(g => -g.rotation.x); p.apron.bend((u, v) => { const x = (u - .5) * 1.5, s = v * .36, w = Math.max(0, mix(l[0], l[1], u), Math.max(...l) * .7), [z, bw, d] = body(.06); return [Math.sin(x) * (bw + .018) * (1 + v * .08), .1 - v * .02 - Math.cos(w) * s, z * (1 - v * .4) + Math.cos(x) * (d + .02) + .012 * v + Math.sin(w) * s]; }); });
   if (X.cape) { const m = p_cloth(24, 16, () => [0, 0, 0], q.wear == 'sport' ? '#d5382a' : q.top2, {rough: .7}); chest.add(m, tube([[-.15 * W, .485, .0], [0, .47, .085], [.15 * W, .485, .0]], .009, '#ffc233')); hang.push(T => m.bend((u, v) => { const x = u * 2 - 1, a = Math.min(1, v * 4); return [x * (mix(.15 * W, .2 * W, a) + v * .13), mix(.5, .46, a) - v * .98 - .02 * Math.abs(x), -.03 - a * .11 - v * (.12 + .05 * Math.sin(T * 2.6 - v * 3)) + .02 * v * Math.sin(x * 8 + T * 2)]; })); }
 
-  const h = p_head(q, X), hy = .163 * hs - .012; h.position.set(0, 0, .014); const neckTop = group(h); h.position.y = hy; h.scale.setScalar(hs); head.add(neckTop); p.scale.setScalar(tall);
+  const h = p_head(q, X), hy = .163 * hs - .012; h.userData.face = 1; h.position.set(0, 0, .014); const neckTop = group(h); h.position.y = hy; h.scale.setScalar(hs); head.add(neckTop); p.scale.setScalar(tall);
   const was = new THREE.Vector3(0, .89, 0), now = new THREE.Vector3(0, N + hy, .012), wide = Math.max(0, W - 1) * .1;
   p.reach = (i, x, y, z, grip) => { // Puts a hand where it should be, with the elbow down and outwards: in the space of the chest. Hands at the head follow its true size, hands at the belly keep out of it.
     const g = p.arms[i], a = g.a, b = g.b + .04, to = new THREE.Vector3(x, y, z), near = step_(.62, .38, to.distanceTo(was)); if (near) { const n = to.clone().sub(was).multiplyScalar(.62 * hs); n.setLength(Math.max(.178 * hs, n.length())); to.lerp(n.add(now), near); }
@@ -364,7 +367,7 @@ const BEASTS = {dog: {c: '#b07a42', belly: '#e3c9a2', ear: 'flop', tail: 'thin',
   lion: {c: '#c6934c', belly: '#e6cc9c', ear: 'round', tail: 'tuft', snout: .13, s: 1.4, mane: '#6d3d1c', big: 1, wide: 1.3, fat: 1.08, eye: '#b4842c'}, tiger: {c: '#d47a2c', belly: '#f3e7d6', ear: 'round', tail: 'thin', snout: .12, s: 1.4, stripe: 1, wide: 1.3, fat: 1.08, eye: '#b99a3a'}, leopard: {c: '#cf9f55', belly: '#f1e2c4', ear: 'round', tail: 'thin', snout: .11, s: 1.2, spots: '#3a281c', many: 1, wide: 1.2, eye: '#a9973c'}, bear: {c: '#5b3a26', belly: '#6d4a33', ear: 'round', tail: 'puff', snout: .15, s: 1.5, fat: 1.35, wide: 1.15},
   panda: {c: '#efece6', belly: '#efece6', ear: 'round', tail: 'puff', snout: .1, s: 1.4, fat: 1.35, sock: '#201e20', legc: '#201e20', earc: '#201e20', patch: 1, wide: 1.15}, elephant: {c: '#85868c', belly: '#8d8d90', ear: 'sail', tail: 'tuft', snout: .02, s: 1.9, fat: 1.4, trunk: 1, bare: 1, thick: 1.55, leg: .36, hoof: 1, sock: '#6f7076'}, camel: {c: '#b98c50', belly: '#c79c62', ear: 'round', tail: 'tuft', snout: .2, s: 1.6, neck: .36, leg: .52, hump: 1, hoof: 1, sock: '#7a5a34', wide: 1.15}, monkey: {c: '#6f4a30', belly: '#c9a07a', ear: 'round', tail: 'curl', snout: .045, wide: 1.3, s: .85, earc: '#c9a07a', leg: .3},
   hamster: {c: '#c58f4e', belly: '#f3e9da', ear: 'round', tail: 'puff', snout: .035, wide: 1.4, s: .5, leg: .08, fat: 1.35, eye: '#120d0d', earc: '#b98c78'}, hedgehog: {c: '#8f7358', belly: '#d6bf9e', ear: 'round', tail: 'puff', snout: .14, s: .5, leg: .08, spikes: 1, eye: '#120d0d', fat: 1.05}, badger: {c: '#66636a', belly: '#2b292d', ear: 'round', tail: 'puff', snout: .17, s: .8, leg: .16, head: '#e6e2dc', mask: 1, fat: 1.15}, giraffe: {c: '#e8cd94', belly: '#efdcb2', ear: 'up', tail: 'tuft', snout: .2, s: 1.6, neck: .85, leg: .6, spots: '#96592c', net: 1, hoof: 1, knob: 1}};
-BEASTS.chipmunk = BEASTS.squirrel = {...BEASTS.hamster, c: '#9c5a2e', tail: 'bushy', fat: 1.05, snout: .07, leg: .12}; BEASTS.zebra = {...BEASTS.horse, c: '#efece6', belly: '#efece6', stripe: 1, sock: '#2c2a30', mane: '#2c2a30'}; BEASTS.boar = {...BEASTS.pig, c: '#52403a', belly: '#5e4a42', nose: '#7a5a54', bare: 0, snout: .19}; BEASTS.ram = BEASTS.ewe = BEASTS.sheep; BEASTS.poodle = {...BEASTS.sheep, head: '#e9e2d2', s: .8, hoof: 0}; BEASTS.buffalo = {...BEASTS.ox, c: '#40332f', belly: '#4a3b36'}; BEASTS.raccoon = {...BEASTS.badger, tail: 'bushy', head: '#a7a29e'}; BEASTS.skunk = {...BEASTS.badger, c: '#232125', head: '#232125', mask: 0, tail: 'bushy', belly: '#e9e6e0'};
+BEASTS.chipmunk = BEASTS.squirrel = {...BEASTS.hamster, c: '#9c5a2e', tail: 'bushy', fat: 1.05, snout: .07, leg: .12}; BEASTS.capybara = {...BEASTS.hamster, c: '#9c6b42', belly: '#c59a6e', snout: .13, wide: 1.35, leg: .2, fat: 1.12, tail: 'puff', s: .9}; BEASTS.beaver = {...BEASTS.hamster, c: '#6b4226', belly: '#96683f', snout: .07, leg: .13, s: .7}; BEASTS.otter = {...BEASTS.hamster, c: '#7a5236', belly: '#d8bd98', snout: .06, fat: .9, leg: .15, tail: 'thin', s: .7}; BEASTS.sloth = {...BEASTS.hamster, c: '#a08a6c', belly: '#d9c7a4', snout: .05, leg: .24, s: .7}; BEASTS.zebra = {...BEASTS.horse, c: '#efece6', belly: '#efece6', stripe: 1, sock: '#2c2a30', mane: '#2c2a30'}; BEASTS.boar = {...BEASTS.pig, c: '#52403a', belly: '#5e4a42', nose: '#7a5a54', bare: 0, snout: .19}; BEASTS.ram = BEASTS.ewe = BEASTS.sheep; BEASTS.poodle = {...BEASTS.sheep, head: '#e9e2d2', s: .8, hoof: 0}; BEASTS.buffalo = {...BEASTS.ox, c: '#40332f', belly: '#4a3b36'}; BEASTS.raccoon = {...BEASTS.badger, tail: 'bushy', head: '#a7a29e'}; BEASTS.skunk = {...BEASTS.badger, c: '#232125', head: '#232125', mask: 0, tail: 'bushy', belly: '#e9e6e0'};
 // Eyes of an animal or a small creature: s sets how far they look to the side.
 function face4(head, z, y, r, gap, eye = '#5a3a1e', out = .35, white = '#efe9df') { return [-1, 1].map(s => { const e = group(ball(r, white || '#171110', {id: 240, rough: .1}), mesh(new THREE.SphereGeometry(r * 1.015, 24, 10, 0, TAU_, 0, white ? .72 : 1), eye, {id: 241, rough: .08, turn: [Math.PI / 2, 0, 0]}), mesh(new THREE.SphereGeometry(r * 1.03, 20, 8, 0, TAU_, 0, white ? .4 : .55), '#0c0908', {id: 241, rough: .04, turn: [Math.PI / 2, 0, 0]})); e.position.set(s * gap, y, z); e.rotation.y = s * out; head.add(e); return e; }); }
 // The coat is painted along the body: the left and right border of the picture is the belly.
@@ -415,7 +418,7 @@ function beast(kind) {
 }
 // [back, belly, comb, lean of the body, beak, eye, legs]
 const BIRDS = {chicken: ['#efe8da', '#f6f1e6', 1, .2], rooster: ['#9c4a22', '#5a2e1c', 1, .3], bird: ['#4a7fae', '#d9a27a', 0, .4, '#3a3530', 0, '#4a3a30'], eagle: ['#4a3323', '#5a402c', 0, .75, '#e0a62c'], duck: ['#8a7a62', '#cfc4ae', 0, 0, '#d9a032'], owl: ['#84644a', '#cdb48c', 0, 1.05, '#4a4038', '#e0a020', '#b79a70'], penguin: ['#1f242c', '#f3f1ea', 0, 1.25, '#2a2622', 0, '#2f2a26'], parrot: ['#c8322a', '#d6463a', 0, .85, '#2c2826'], dove: ['#e9e8ea', '#f4f3f2', 0, .3, '#5a4a48', 0, '#b8605a'], swan: ['#f4f2ec', '#f4f2ec', 0, 0, '#e07a2c'], turkey: ['#4e3426', '#5e4030', 1, .35], flamingo: ['#ee8f9c', '#f3a9b0', 0, .15, '#2a2422', 0, '#d9707c'], crow: ['#1b1b22', '#23232b', 0, .35, '#1a1a1e', 0, '#1f1d20'], goose: ['#eceae4', '#f4f2ec', 0, .1], chick: ['#f1cf5a', '#f6dc7c', 0, .25], raven: ['#16161c', '#1f1f27', 0, .35, '#161619', 0, '#1f1d20']};
-BIRDS['baby chick'] = BIRDS['hatching chick'] = BIRDS.chick;
+BIRDS.pigeon = ['#8792a0', '#a9b2bd', 0, .3, '#5a4a48', 0, '#b8605a']; BIRDS.seagull = ['#f4f3f0', '#ffffff', 0, .25, '#e0a62c', 0, '#d98a3a']; BIRDS['baby chick'] = BIRDS['hatching chick'] = BIRDS.chick;
 function bird(kind) { const [c, b, comb, lean, beak = '#dd8f2e', eye, legc = '#d68a2c'] = BIRDS[kind], kid = c == '#f1cf5a', tall = kind == 'flamingo' ? .55 : /penguin|duck/.test(kind) ? .05 : .13, p = group(), body = group(), head = group(), q = {c, belly: b}, coat = coatOf('b' + kind, q, 'body'), plain = coatOf('b' + kind, q, 'leg'), cl = Math.cos(lean), sl = Math.sin(lean); body.position.y = tall + .2; p.add(body);
   const R = (y, z, w, h) => [y * cl + z * sl, z * cl - y * sl, w, h], nl = {flamingo: .42, swan: .4, goose: .3, turkey: .2, chicken: .15, rooster: .18, duck: .13}[kind] || .04, breast = R(.03, .15), top = [breast[0] + .1 + nl, breast[1] + (lean > .7 ? -.01 : .05)], hr = kid ? .085 : kind == 'owl' ? .115 : kind == 'penguin' ? .078 : /flam|swan|goose|turkey|chicken|rooster/.test(kind) ? .055 : .068;
   body.add(spine([R(.03, -.24, .035, .025), R(.02, -.14, .09, .085), R(-.01, .0, .132, .142), R(.01, .12, .11, .13), R(.05, .2, .055, .07)], coat, {id: 251, rad: 36, fine: 9}));
@@ -429,7 +432,7 @@ function bird(kind) { const [c, b, comb, lean, beak = '#dd8f2e', eye, legc = '#d
   for (const s of [-1, 1]) p.add(tube([[s * .055, tall + .1, .0], [s * .055, tall * .55, -.012], [s * .055, .012, .0]], .0095, legc), ...[-.45, 0, .45].map(a => horn([[s * .055, .01, 0], [s * .055 + Math.sin(a) * .06, .009, Math.cos(a) * .06]], .009, .004, legc)), horn([[s * .055, .01, 0], [s * .055, .008, -.035]], .008, .003, legc));
   p.act = (T, going) => { wings.forEach((g, i) => g.rotation.z = (i ? 1 : -1) * (going ? .9 + Math.sin(T * 16) * .8 : .04 + Math.max(0, Math.sin(T * 2)) * .05)); head.position.z = top[1] + .02 + Math.max(0, Math.sin(T * 5)) * .015; body.position.y = tall + .2 + Math.sin(T * 3) * .003; }; return Object.assign(p, {high: tall + .2 + top[0] + hr * 1.4, size: kid ? .5 : .9, beast: true}); }
 const FISH = {fish: '#5d8fae', 'tropical fish': '#ef9a24', shark: '#6d7a86', whale: '#44607c', dolphin: '#7b92a6', blowfish: '#d3a84a'};
-FISH['spouting whale'] = FISH.whale;
+FISH.goldfish = '#f08a2c'; FISH['spouting whale'] = FISH.whale;
 function fish(kind) { const c = FISH[kind], p = group(), body = group(), tail = group(), sea = /whale|dolphin/.test(kind), shark = kind == 'shark', long = sea || shark, z = long ? .5 : kind == 'blowfish' ? .27 : .36, scales = coats.get(kind) || painted(c, (g, w, r) => {
     if (kind == 'tropical fish') { g.fillStyle = '#f6f2ea'; for (const y of [.3, .56, .78]) g.fillRect(0, w * y, w, w * .08); g.fillStyle = '#1f1a1a'; for (const y of [.288, .38, .548, .64, .768, .86]) g.fillRect(0, w * y, w, w * .012); }
     if (!long) { g.lineWidth = 1.6; for (let j = 0; j < 34; j++) for (let i = 0; i < 26; i++) { const x = (i + j % 2 * .5) * w / 26, y = j * w / 34; g.strokeStyle = 'rgba(20,30,40,.16)'; g.beginPath(); g.arc(x, y, w / 46, 0, Math.PI); g.stroke(); g.fillStyle = `rgba(255,255,255,${r() * .13})`; g.fill(); } }

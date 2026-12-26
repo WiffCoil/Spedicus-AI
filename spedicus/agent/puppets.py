@@ -116,7 +116,7 @@ def backs(look):
     bluish = look.get("hat") in ("police", "wizard") or max(tint(look.get(k, "#5a2d1e"), 2) for k in ("skin", "hair")) > 40
     return "green" if max(tint(c, 2) for c in clothes) > 40 and max(tint(c, 1) for c in clothes) < 60 else "blue", "green" if bluish else "blue"
 
-STYLE = ("as a character in a big-budget 3D animated film with photorealistic materials: real skin with pores, real hair strands, real fabric, natural eye size, soft even white light from the front, friendly appealing features, no outlines, not a drawing. "
+STYLE = ("as a character in a big-budget 3D animated family film: smooth clean skin without pores, hair in large soft locks, simple fabric without fine texture, slightly large eyes, not photorealistic, soft even white light from the front, friendly appealing features, no outlines, not a drawing. "
          "The background is one perfectly flat solid pure {back} color like a chroma key screen, without floor, shadow or gradient, and none of its color shines onto the person. No text.")
 BODY = "The same person as in the picture in the same pose, size and place, remade " + STYLE + (" It is {who}. Clothes: {clothes}. The whole body from hair to shoes is visible, standing straight, facing the camera, "
         "both arms stretched out horizontally to the sides with flat hands, legs straight and slightly apart, calm face.")

@@ -1,0 +1,84 @@
+import re
+import unittest
+from unittest import mock
+
+from spedicus.agent import cartoon, explain, loop, shorts, stage_worker, styles
+from tests.test_agent import Base
+
+
+class StyleTests(Base):
+    def test_every_style_has_a_title_of_its_own(self):
+        titles, names = [s["title"] for s in styles.ALL], [n for s in styles.ALL for n in styles.names(s)[1:]]
+        self.assertEqual(len(titles), len({styles.plain(t) for t in titles}))
+        self.assertEqual(sorted(n for n in names if names.count(n) > 1), [])  # No word may mean two styles.
+        for style in styles.ALL:
+            self.assertIs(styles.find(style["title"]), style)
+            self.assertIn(style["title"], styles.told())
+
+    def test_every_style_can_be_drawn_and_has_its_lettering(self):
+        looks = (styles.STAGE / "looks.js").read_text(encoding="utf-8")
+        drawn = set(re.findall(r"^    (\w+): \{(?:hold|text|wear)", looks, re.M))
+        self.assertEqual(drawn, {s["id"] for s in styles.ALL} - {"studio", "film", "super"})
+        for style in styles.ALL:
+            if job := styles.job(style):
+                self.assertIn(job["family"].encode("utf-16-be"), (styles.FONTS / job["font"]).read_bytes())
+        self.assertEqual({f.name for f in styles.FONTS.glob("*.ttf")}, {s["font"] for s in styles.ALL if "font" in s})
+
+    def test_a_style_is_found_by_what_people_call_it(self):
+        for said, title in (("in the neon style", "Neon sign"), ("pixel art", "Old video game"), ("Clay", "Clay"), ("a claymation look", "Clay"), ("origami", "Folded shapes"), ("super toon", "Super toon")):
+            self.assertEqual((styles.find(said) or {}).get("title"), title, said)
+        self.assertIsNone(styles.find("something nice"))
+
+    def test_a_film_about_paper_is_not_made_of_paper(self):
+        for said, title in (("Make a 30 second video about bees in the neon sign style", "Neon sign"), ("make a video in watercolor about rain", "Watercolor"), ("a chalkboard style video on gravity", "Chalkboard"),
+                            ("Make a video about how paper is made", None), ("why do balloons pop?", None), ("a video about stained glass", None), ("a video about people in shadows", None)):
+            self.assertEqual((styles.wanted(said) or {}).get("title"), title, said)
+
+    def test_the_words_on_the_film_match_its_style(self):
+        voice = [{"lasts": 2.0, "pauses": []}]
+        for style in styles.ALL:
+            text = shorts.captions(["Big news today."], voice, look=style)
+            self.assertIn(f"Style: Words,{style.get('family', 'Arial Black')},", text)
+
+    def make(self, asked="", **args):
+        """The film that make_short starts, without making it."""
+        self.box.asked = asked
+        with mock.patch.object(explain.Film, "make", autospec=True, side_effect=lambda film, *a, **k: films.append(film) or (self.root, {"title": "T", "lines": []}, 30)):
+            films = []
+            worked, text = self.box.run("make_short", {"topic": "bees", **args})
+        return films, text
+
+    def test_the_film_is_made_in_the_style_that_was_asked_for(self):
+        for asked, args, title in (("make a video about bees", {}, "Studio 3D"), ("make a video about bees in the neon sign style", {}, "Neon sign"), ("", {"style": "Clay"}, "Clay")):
+            films, text = self.make(asked, **args)
+            self.assertIn(f"Art style: {title}", text)
+            self.assertEqual((films[0].style or {}).get("title", "Studio 3D"), title)
+        films, text = self.make(style="nonsense")
+        self.assertEqual(films, [])
+        self.assertIn("Neon sign", text)
+
+    def test_cartoon_people_are_drawn_unless_the_painted_ones_are_wanted(self):
+        for asked, args, toon in (("a cartoon about toast", {}, True), ("a cartoon about toast", {"people": "painted film"}, False), ("a cartoon about toast in the painted film style", {}, False), ("", {"people": "super toon"}, True)):
+            self.box.asked = asked
+            with mock.patch.object(cartoon.Cartoon, "make", autospec=True, side_effect=lambda film, *a, **k: films.append(film) or (self.root, {"title": "T", "lines": []}, 30)):
+                films = []
+                self.box.run("make_cartoon", {"idea": "burnt toast", **args})
+            self.assertEqual(films[0].toon, toon, (asked, args))
+
+    def test_the_user_can_see_all_styles(self):
+        text = self.ok("show_styles")
+        self.assertTrue(all(s["title"] in text for s in styles.ALL))
+        self.assertEqual(self.box.made[-1].read_bytes(), styles.SHEET.read_bytes())
+        self.ok("show_styles")
+        self.assertEqual(len(list(self.box.folder.glob("art styles*.jpg"))), 1)
+
+    def test_he_knows_that_one_video_has_one_style(self):
+        self.assertIn("{style_rule}", loop.PROMPT)
+        self.assertIn("one art style", styles.RULE)
+        for text in (cartoon.DIRECT, explain.DIRECT):
+            self.assertIn("one art style", text)
+        self.assertIn("looks.js", stage_worker.FILES)
+
+
+if __name__ == "__main__":
+    unittest.main()
