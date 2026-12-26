@@ -67,6 +67,56 @@ class Base(unittest.TestCase):
         return text
 
 
+class AsideTests(Base):
+    """What the user says while he works."""
+    def work(self, wish, said="How long will it take?", last="Finished."):
+        replies = {"aside": [{"content": "A few minutes."}], "wish": [{"content": json.dumps({"wish": wish})}]}
+        model = FakeModel([call("list_files")], [{"content": last}], [{"content": "And the other thing, too."}])
+        plain, sides = model.chat, []
+
+        def chat(messages, tools, think=False, limit=None, shape=None, steady=False):
+            if limit is None:
+                yield from plain(messages, tools, think)
+            else:
+                sides.append(messages)
+                yield from replies["wish" if shape else "aside"]
+        model.chat, model.until = chat, 0
+        agent, seen = Agent(model, self.box), []
+        for event in agent.ask("Look around"):
+            seen.append(event)
+            if event["type"] == "tool":
+                meant = list(agent.aside(said))
+        return agent, seen, meant, model, sides
+
+    def test_he_answers_while_he_works(self):
+        agent, seen, meant, model, sides = self.work("no")
+        self.assertEqual([e.get("text") for e in meant if e["type"] == "text"], ["A few minutes."])
+        self.assertIn("How long will it take?", model.seen[1][-1]["content"])
+        self.assertIn("Go on with the job", model.seen[1][-1]["content"])
+        self.assertEqual(len(model.seen), 2)  # A question alone gives him nothing more to do.
+        self.assertEqual([m["text"] for m in agent.shown if m["role"] == "user"], ["Look around", "How long will it take?"])
+        self.assertEqual(agent.back(), "Look around")  # Not what was said in between.
+        self.assertEqual(agent.messages, [])
+        self.assertEqual([e["type"] for e in agent.aside("Hello?")], ["idle"])  # Nothing is going on now.
+
+    def test_a_wish_is_taken_up_and_stop_stops(self):
+        agent, seen, meant, model, sides = self.work("yes", "Make the next one about dogs")
+        self.assertIn("Now do what they want", model.seen[1][-1]["content"])
+        self.assertIn("about dogs", self.box.asked)
+        agent, seen, meant, model, sides = self.work("yes", "ok stop the video please")
+        self.assertEqual((sides, seen[-1]["type"]), ([], "stopped"))
+
+    def test_a_wish_at_the_last_moment_is_not_lost(self):
+        model = FakeModel([{"content": "Finished."}], [{"content": "Now the dogs, too."}])
+        agent = Agent(model, self.box)
+        events = []
+        for event in agent.ask("Go"):
+            events.append(event["type"])
+            if event["type"] == "text" and len(events) == 1:
+                agent.heard.append(("And the dogs", "Will do.", True))
+        self.assertEqual(events, ["text", "more", "text", "done"])
+
+
 class ToolTests(Base):
     def test_files(self):
         self.ok("write_file", path="a/notes.txt", content="one\ntwo\n")

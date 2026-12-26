@@ -383,7 +383,7 @@ class Toolbox:
                       if last < book["total"] else "")
 
     def make_short(self, topic, seconds=45, script="", pictures="", voice="heart", look="animated", music="auto", only_script=False):
-        if not script.strip() and not pictures.strip() and explain.UP_TO_YOU.fullmatch(topic.strip()):
+        if not script.strip() and not pictures.strip() and (explain.UP_TO_YOU.fullmatch(topic.strip()) or explain.left_to_him(self.asked)):
             topic = explain.own_idea(self.home, keep=not self.private)
             self.tell(f"My idea: {topic}")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:

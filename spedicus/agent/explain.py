@@ -64,6 +64,8 @@ KIND = cartoon.form(kind=[f["kind"] for f in FILMS.values()])
 # Four ways to tell something true as a story, each with the turns it takes and a film that people liked, and questions that would make good films.
 BOOK = json.loads(Path(__file__).with_name("storybook.json").read_text(encoding="utf-8"))
 SHAPES = BOOK["shapes"]
+CARDS = BOOK["cards"]  # How it really goes, for each of those questions, written down and checked before. What a small model makes up about noses is wrong.
+STORYBOOK = "The storybook of Spedicus, where these facts were written down and checked before"
 RIDDLE = SHAPES["riddle"]
 DRAFTS = 3  # How often he tells the story. The one that hangs together best is taken.
 THINGS = """You choose the props for a short film. For each line, give 1 or 2 emoji of the things that it talks about, the most important first: the animal, plant, \
@@ -78,7 +80,8 @@ NEW = 3  # Things to look up and draw for one film, at most. Without a graphics 
 PROPS = cartoon.form(lines={"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}})
 CHAIN = """You find out how something really works, before a film is made about it.
 {notes}The film is about: {topic}
-- "a_question": the one question about it that everybody has asked themselves. It begins with How or Why, and has at most 12 words.
+- "a_question": the one question about it that everybody has asked themselves. It begins with How or Why, and has at most 12 words. It is about a real thing that one can \
+point at. If the film is about something that nobody can see, such as a lesson or an idea, take one real thing in it that does something strange.
 - "b_steps": how it really goes, 5 to 8 short sentences in the right order: what is there at the beginning, what that does, what happens because of it, and so on, \
 until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. In words that a child knows: say "a gas" or "a helper", never the name of a chemical. Only what you know for certain.
 - "c_surprise": the one thing about it that most people do not know or have wrong.
@@ -93,7 +96,7 @@ A turn may take two lines:
 
 How you talk: each line follows from the one before, because of it or against it: But, So, Now, Because. If a line could be left out and nobody would miss it, leave it out. \
 Give the parts a character, as if each were somebody with a job who wants something. When a part comes in, say its name and what it does. \
-Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn.
+Every line names a thing that can be seen, and says what it does there. Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn.
 
 This is how you answered: {asked}
 {example}
@@ -139,30 +142,74 @@ COVER = """These words are written big on the first picture of a short video tha
 It begins: {first}
 Give them in two lines of 1 to 3 short words each, such as "NEVER" and "VACUUM IT", or "WHY RABBITS" and "HIDE BABIES". Use words of the question or the line."""
 AS_SAID = set("and that is s how why what the a an do does did it its you your so of to in on for with can when they their".split())
+HUMAN = re.compile(r"\b(you|people|person|m[ae]n|wom[ae]n|boys?|girls?|kids?|child(ren)?|teachers?|students?|class|friends?|family|mom|dad|doctors?|somebody|everyone)\b", re.I)
 PERSON = re.compile("[\U0001f466-\U0001f487\U0001f600-\U0001f64f\U0001f90c-\U0001f91f\U0001f9d0-\U0001f9df\u261d\u2190-\u21ff\u2700-\u27bf]")
 
 
 # What stands on the stage in 3D, and what else it is called. The names are those in stage/things.js.
 BUILT = json.loads((Path(__file__).with_name("stage") / "things.json").read_text(encoding="utf-8"))
-CALLED = {tuple(shorts.stem(w).rstrip("e") for w in shorts.bare(call).split()): name for name, others in BUILT.items() for call in (*filter(None, others.split("; ")), name)}
+
+
+ODD = {"leaves": "leaf", "knives": "knif", "teeth": "tooth", "axes": "axe", "mice": "mous", "loaves": "loaf", "wolves": "wolf"}
+
+
+def one(word):
+    """A word as it is looked up, the same for one and many. Cut down any further, "see" was a seed and "tired" a tire, and both stood in a film about numbers."""
+    if word in ODD:
+        return ODD[word]
+    if len(word) > 3 and word[-1] == "s" and word[-2] not in "su":
+        word = word[:-2] if re.search(r"(?:[sxz]|[cs]h|to)es$", word) else word[:-1]
+    word = word[:-1] if len(word) > 3 and word[-1] == "e" else word
+    return word[:-1] + "i" if len(word) > 3 and word[-1] == "y" else word
+
+
+# Words that mean something else more often than the thing: "plugs up your nose", "your head", "never mind", "you water your plant".
+LOOSE = {"plug", "mind", "head", "wind", "present", "page", "letter", "bill", "cotton", "balance", "plant", "cell", "trap", "liquid", "sole", "scale", "blade", "hub", "wing", "wave",
+         "stem", "root", "screen", "chemical", "glass", "network", "outlet", "drop", "library", "nerve", "medicine", "mail", "beam"}
+CALLED = {tuple(one(w) for w in shorts.bare(call).split()): name for name, others in BUILT.items() for call in (*(o for o in others.split("; ") if o and o not in LOOSE), name)}
+CALLED |= {("plant",): "potted plant", ("houseplant",): "potted plant"}
+DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house".split()}  # "You watch" is no wristwatch.
+BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
 
 
 def built(text):
     """The thing on the stage that a text names, the longest name first, or ""."""
-    row = [shorts.stem(w).rstrip("e") for w in shorts.bare(text).split()]
-    return next((CALLED[said] for size in (3, 2, 1) for n in range(len(row) - size + 1) if (said := tuple(row[n:n + size])) in CALLED), "")
+    whole = shorts.bare(text).split()
+    row = [one(w) for w in whole]
+    return next((CALLED[said] for size in (3, 2, 1) for n in range(len(row) - size + 1) if (said := tuple(row[n:n + size])) in CALLED
+                 and not (size == 1 and len(row) > 2 and (row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we")))), "")
 
 
 def says(say, name):
     """Whether a line names a thing. The last word of its name counts: "hot gas" is no hot dog."""
     words = [w for w in name.split() if w not in ("face", "sign", "symbol")]
-    return bool(words) and not shorts.new_words(words[-1], say, say)
+    return bool(words) and one(shorts.bare(words[-1])) in {one(w) for w in shorts.bare(say).split()}
 
 
 def plain(say):
     """(a line without its comparisons, the comparisons). "It hums like a bear" is about what hums, not about a bear."""
     left = COMPARED.sub("", say).strip()
     return (left, " ".join(COMPARED.findall(say))) if len(left.split()) > 2 else (say, "")
+
+
+# "Make a video about an education prompt you choose": the model then made one about the words "education prompt".
+CHOICE = re.compile(r"\b(you|u) (get to |can |may |should )?(choose|pick|decide|want|like)\b|\b(your|ur) (own )?(choice|idea|pick|topic)\b|\bsurprise me\b|\b(any|random|whatever) ?(thing|topic|subject|idea|one)?\b", re.I)
+VAGUE = stories.telling("""make create film video short clip cartoon second minute long about topic prompt subject idea theme question fact thing education educational learning lesson teach school
+    explain explainer interesting random fun funny cool good new choose pick decide want like choice surprise whatever something anything please viral tiktok reel youtube instagram story one post upload spedicus thanks hey""")
+
+
+def card_of(topic):
+    """The question of the storybook that a topic is about, or ""."""
+    def meant(text):
+        return {one(w) for w in shorts.bare(text).split()} - cartoon.COMMON - {"why", "how", "who", "did", "doe", "do", "are", "can", "make", "made", "video", "short", "the", "a", "an", "your", "you", "of", "in", "at", "to"}
+    wanted = meant(topic)
+    best = max(CARDS, key=lambda q: len(wanted & meant(q)) / len(wanted | meant(q)))
+    return best if topic.strip() == best or len(wanted & meant(best)) > 1 and len(wanted & meant(best)) >= .6 * len(wanted | meant(best)) else ""
+
+
+def left_to_him(asked):
+    """Whether the user left the topic to him altogether: they say so and name nothing. "Any animal" is a wish, and what the model made of it stays."""
+    return bool(CHOICE.search(asked)) and not {w for w in stories.telling(CHOICE.sub(" ", asked)) if not w.isdigit()} - VAGUE
 
 
 UP_TO_YOU = re.compile(r"\W*(?:(?:your|my|own|an?|any|some|new|good) )*(?:ideas?|choice|anything|whatever|surprise(?: me)?|something|random|topic)?(?: (?:you|of|own|your|like|want|choice|interesting|cool|fun|good))*\W*", re.I)
@@ -200,6 +247,7 @@ class Film(cartoon.Cartoon):
 
     def __init__(self, *args):
         super().__init__(*args)
+        self.card = {}  # What the storybook knows about the question.
         self.diary = []  # How he wrote it, for whoever wants to teach him: what he tried, and what the checks took out.
 
     def notebook(self):
@@ -211,6 +259,15 @@ class Film(cartoon.Cartoon):
         if notes := self.notebook():
             (folder / "how-it-was-written.txt").write_text(notes, encoding="utf-8")
         return folder
+
+    def research(self, topic, seconds=30):
+        """A question of the storybook needs no research: how it goes was checked before, and strangers' pages only bring in other things."""
+        self.card = CARDS.get(card_of(topic), {})
+        if not self.card:
+            return super().research(topic, seconds)
+        self.box.tell("1. Taking the facts from the storybook.")
+        self.sources = self.whole = [(STORYBOOK, " ".join([*self.card["steps"], self.card["surprise"]]))]
+        return self.sources[0][1]
 
     def script(self, topic, seconds, words=""):
         kind = self.ask(ROLE, f"A short film will be about: {topic}\n\nWhat kind of story is that?", KIND)["kind"]
@@ -226,19 +283,19 @@ class Film(cartoon.Cartoon):
         self.box.tell("2. Finding out how it really goes.")
         count = max(6, round(seconds * shorts.PACE / 14))
         text = {"type": "string", "maxLength": 130}  # Without an end, a small model sometimes writes one note forever.
-        chain = self.ask("You explain how things work, only with what is true.", CHAIN.format(topic=topic, notes=f"What sources say:\n{facts[:6000]}\n\n" if facts else ""),
+        chain = {"a_question": card_of(topic), "b_steps": self.card["steps"], "c_surprise": self.card["surprise"], "d_moment": self.card["moment"]} if self.card else self.ask("You explain how things work, only with what is true.", CHAIN.format(topic=topic, notes=f"What sources say:\n{facts[:6000]}\n\n" if facts else ""),
                          cartoon.form(a_question=text, b_steps=cartoon.rows(text, 4, 8), c_surprise=text, d_moment=text))
         self.question, steps = " ".join(chain["a_question"].split())[:160], []
         for step in [*chain["b_steps"], chain["c_surprise"]]:
             self._go_on()
             step = " ".join(step.split())
-            if self.near(step):  # Where no source says anything about it, what he thought out as a whole is better than what he thinks of one sentence.
+            if not self.card and self.near(step):  # Where no source says anything about it, what he thought out as a whole is better than what he thinks of one sentence.
                 proof, how = self.holds(step, " ".join([self.question, *steps[-1:]]))
                 step = step if proof or how == NO_NUMBER else how
             steps.append(step)
         self.steps = "\n".join(f"- {s}" for s in steps)
         self.box.tell("3. Making a story of it.")
-        says = self.told(count, steps, chain["d_moment"])
+        says = self.told(count, steps, moment := " ".join(chain["d_moment"].split()))
         pack = self.ask(ROLE, PACK.format(lines="\n".join(f"{n}. {s}" for n, s in enumerate(says, 1)), count=len(says)), cartoon.form(
             a_shows={**cartoon.rows({"type": "string", "maxLength": 40}, len(says), len(says))}, d_title=text, e_post={"type": "string", "maxLength": 260}, f_hashtags=cartoon.rows(text, 3, 5)))
         lines, checked = [], []
@@ -261,6 +318,8 @@ class Film(cartoon.Cartoon):
                                           ". It is the first line: a moment at home in which something strange happens, told to somebody: \"You ...\". One sentence of 7 to 16 everyday words. Do not explain it yet."), shorts.LINE)["say"].split())
                 if not any(self.same(again, other) for other in [*(l["say"] for l in lines), *later]):
                     say, proof = again, self.holds(again, before)[0]
+                if not proof and number == 1 and not self.same(moment, later[0] if later else ""):  # Without its first moment, a story begins in the air.
+                    say, proof = moment, {"ok": True, "copied": chain["b_steps"][0], "where": STORYBOOK if self.card else COMMON} if self.card else self.holds(moment)[0]
                 self.diary.append(f"  Instead: {say}" if proof else f"  Left out. This was no better: {again}")
             if proof:
                 lines.append({**line, "say": say})
@@ -315,7 +374,7 @@ class Film(cartoon.Cartoon):
     def kind(self, steps):
         """Which shape suits the question. What a program can see is not asked: a small model told "nobody knows why" about an onion."""
         asked = f"{self.topic} {self.question}"
-        if known := dict(BOOK["ideas"]).get(self.topic):
+        if known := dict(BOOK["ideas"]).get(card_of(self.topic)):
             return known
         if re.match(r"\W*who\b", self.question, re.I) and not PAST.search(asked):
             return "case"
@@ -337,9 +396,10 @@ class Film(cartoon.Cartoon):
         shown |= {shorts.bare(s) for s in self.steps.splitlines()}  # A step is what the line is about, not how one tells it.
         copied = sum(shorts.bare(s) in shown for l in says for s in {l, *shorts.split_script(l)})
         hard = len(HARD.findall(" ".join(says)))
+        seen = sum(bool(built(plain(s)[0]) or art.subjects(plain(s)[0])) for s in says) / len(says)  # What nobody can draw is dull to look at.
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
         return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .2 * any("?" in s for s in says[1:len(says) // 2 + 1])
-                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
+                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
                 - .15 * sum(any(self.same(s, o) for o in says[:n]) for n, s in enumerate(says[:-1])))
 
     def same(self, say, other):
@@ -365,7 +425,7 @@ class Film(cartoon.Cartoon):
                 continue
             self._go_on()
             new = " ".join(self.ask(ROLE, LINK.format(question=self.question, lines="\n".join(f"{k}. {l['say']}" for k, l in enumerate(lines, 1)), number=n + 1, before=n, say=say), shorts.LINE)["say"].split())
-            if new and not any(shorts.repeats(new, b) for b in before) and (proof := self.holds(new, before[-1])[0]):
+            if new and not any(shorts.repeats(new, l["say"]) for k, l in enumerate(lines) if k != n) and (proof := self.holds(new, before[-1])[0]):
                 checked[:] = [(new, proof) if s == say else (s, p) for s, p in checked]
                 self.diary.append(f"- Came out of nowhere: {say}\n  Instead: {new}")
                 lines[n]["say"] = new
@@ -411,9 +471,9 @@ class Film(cartoon.Cartoon):
         for sentence in notes.split("\n") if notes else ():
             if not shorts.new_words(say, sentence, sentence):  # A source says it in nearly the same words.
                 return {"ok": True, "copied": sentence, "where": next((name for name, text in self.whole or self.sources if sentence[:60] in text), "The sources")}, ""
-        if any(n not in shorts.bare(notes).split() for n in COUNTED.findall(say.lower())):  # A number is quickly made up.
+        if any(n not in shorts.bare(f"{notes} {self.steps if self.card else ''}").split() for n in COUNTED.findall(say.lower())):  # A number is quickly made up.
             return None, NO_NUMBER
-        return {"ok": True, "copied": found["a_how"], "where": COMMON}, ""
+        return {"ok": True, "copied": found["a_how"], "where": STORYBOOK if self.card else COMMON}, ""
 
     def report(self):
         text = shorts.Line.report(self)
@@ -439,7 +499,8 @@ class Film(cartoon.Cartoon):
         cast, animals, told = {}, art.subjects(self.topic), [plain(l["say"]) for l in lines]
         whole = " ".join([self.topic, *(say for say, _ in told)])
         # A film about a fridge shows a fridge. It plays where that stands, unless the lines themselves go to several places.
-        star = built(self.topic) or next((e for e in animals), "") or built(told[0][0])
+        named = [built(say) for say, _ in told]
+        star = self.card.get("thing") and (self.card["thing"] if self.card["thing"] in BUILT else art.by_name(self.card["thing"])) or built(self.topic) or next((e for e in animals), "") or built(self.question) or next((n for n in named if n and named.count(n) > 1), "")
         moves = len({p for say, _ in told if (p := cartoon.place_of(say, HINTS)) and p not in INNER}) > 1
 
         def fetched(name, emoji=""):
@@ -532,7 +593,10 @@ class Film(cartoon.Cartoon):
             shot["does"] = "points"
         # What is seen gets its name written beside it the first time, if the line says that name.
         name = shorts.bare(line.get("show", ""))
-        named = name and not shot["shout"] and name not in self.named and len(name) <= 18 and all(
+        # A name stands beside the thing that has it, or beside the thing that it is a part of.
+        belongs = shot["thing"] and (built(name) == shot["thing"] or says(name, shot["thing"]) or not HUMAN.search(name)
+                                     and (shot["thing_does"] == CUT or shot["thing"] == self.star and stories.telling(name) & stories.telling(self.steps)))
+        named = name and belongs and not shot["shout"] and name not in self.named and len(name) <= 18 and all(
             shorts.stem(w) in {shorts.stem(s) for s in shorts.bare(line["say"]).split()} for w in name.split())
         shot["label"] = name if named else ""
         self.named.add(name)
