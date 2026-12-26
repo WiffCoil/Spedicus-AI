@@ -79,7 +79,9 @@ something goes wrong. *Always thinks* is slower but can help with puzzles and tr
 
 - A new chat starts with things to try. **+** in the message box has them too, and adds files. You can also drop files
   on the page or paste a copied picture.
-- Type while it works: the message waits above the box and goes out when it is done. You can still change or remove it.
+- Talk to it while it works, for example in the middle of a video: ask how far it is, chat, or tell it what to do next. It answers right
+  away and the work goes on. What you ask it to do is done after the job it is at. If it cannot answer just then, the message waits above
+  the box and goes out when it is done.
 - **Change** under your last message, or the up arrow in the empty box, takes that message back so that you can word it
   differently. **Try again** asks the same once more. What it already did to files stays done.
 - What it did between two answers is one line, such as *5 steps*. Click it to see each step.
@@ -214,7 +216,10 @@ folder.
   one it is. Each has its own turns and a finished film to learn from, in `spedicus/agent/storybook.json`; more can be added there.
   He tells every story three times and takes the one that hangs together best. Lines that repeat something or give away the end go out, and a
   line that comes out of nowhere is tied to the one before.
-- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet.
+- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet. For these 32 questions the storybook
+  also has the facts, written down and checked before, so that he does not have to guess. Everything else he looks up.
+- **If something breaks while he films:** a lost connection or a browser that stops does not end the film. He goes on with the pictures that are
+  still missing. If it does not work at all, the message says what went wrong and how many pictures there were.
 - **Only the script:** *"Write only the script for a short about why popcorn pops"* is much faster than a whole video. The text file has the script,
   and below it how he wrote it: the kind of story, all three tries, and what the checks changed. A finished video has the same in `how-it-was-written.txt`.
   That is what somebody needs who wants to help him to get better.

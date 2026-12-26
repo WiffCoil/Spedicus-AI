@@ -21,6 +21,7 @@ STAGE = Path(__file__).with_name("stage")
 FILES = {"index.html": "text/html", **dict.fromkeys(("stage.js", "rooms.js", "play.js", "three.js", "solid.js", "things.js", "world.js", "act.js"), "text/javascript")}
 # How the browser reaches the graphics card for solid films. Where that fails, it draws them without one, which takes longer.
 CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu", "--use-angle=metal"]}.get(sys.platform)
+TRIES = 4  # How often the drawing goes on where it stopped, before the film is given up.
 QUIET = 180  # Seconds without a new picture after which something is wrong. The first one takes longest.
 NO_CARD = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
@@ -33,8 +34,9 @@ def main(addon, job, ffmpeg, out):
         job["frames"] = [list(range(a, b)) for a, b in zip(cuts, cuts[1:])]
     elif "stills" in job:
         job["frames"] = [job["stills"]]
-    parts = len(job.get("frames", [0]))
-    secret, films, trouble, came, finished = secrets.token_hex(12), {}, [], [], threading.Semaphore(0)
+    parts, wanted = len(job.get("frames", [0])), job.get("frames")
+    secret, films, trouble, broken, came, finished = secrets.token_hex(12), {}, [], [], [], threading.Semaphore(0)
+    kept, turns = [set() for _ in range(parts)], [threading.Lock() for _ in range(parts)]  # Which pictures are there. One may come twice.
     if "parts" in job:
         for n in range(parts):
             films[n] = subprocess.Popen(
@@ -43,6 +45,9 @@ def main(addon, job, ffmpeg, out):
                 stdin=subprocess.PIPE)
 
     class Answer(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # One connection for all pictures. With a new one for each, Windows sometimes drops one.
+        disable_nagle_algorithm = True
+
         def log_message(self, *args):
             pass
 
@@ -56,23 +61,35 @@ def main(addon, job, ffmpeg, out):
         def do_GET(self):
             name = self.path.removeprefix(f"/{secret}/")
             if name == "job":
-                self.reply(json.dumps(job).encode(), "application/json")
+                left = {"frames": [[n for n in part if n not in have] for part, have in zip(wanted, kept)]} if wanted else {}
+                self.reply(json.dumps({**job, **left}).encode(), "application/json")
             elif name in FILES:
                 self.reply((STAGE / name).read_bytes(), FILES[name])
             else:
                 self.reply(code=404)
 
         def do_POST(self):
-            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            size = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(size)
+            if len(body) < size:  # It broke off on the way, and is sent again.
+                self.close_connection = True
+                return
             where = urlsplit(self.path)
             name, asked = where.path.removeprefix(f"/{secret}/"), parse_qs(where.query)
             if name == "frame":
                 part, number = int(asked["part"][0]), int(asked["n"][0])
-                came.append(number)
-                if films:
-                    films[part].stdin.write(body)
-                else:
-                    (out / f"{'sheet' if 'sheets' in job else 'still'}-{number}.jpg").write_bytes(body)
+                with turns[part]:
+                    if number not in kept[part]:
+                        try:
+                            if films:
+                                films[part].stdin.write(body)
+                            else:
+                                (out / f"{'sheet' if 'sheets' in job else 'still'}-{number}.jpg").write_bytes(body)
+                        except (OSError, ValueError) as exc:
+                            broken.append(f"The film could not be written to the disk: {exc}")
+                            return self.reply(broken[0].encode(), code=500)
+                        kept[part].add(number)
+                        came.append(number)
             elif name in ("done", "failed"):
                 if name == "failed":
                     trouble.append(body.decode("utf-8", "replace"))
@@ -81,17 +98,26 @@ def main(addon, job, ffmpeg, out):
                 return self.reply(code=404)
             self.reply()
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 64
+
+        def handle_error(self, request, client_address):
+            pass  # A connection that was lost. The picture comes again.
+
+    server = Server(("127.0.0.1", 0), Answer)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     program = next(p for p in Path(addon).glob("chrome-headless-shell*/chrome-headless-shell*") if p.suffix in ("", ".exe"))
     ways = [way for way in (CARD, NO_CARD) if way] if job.get("solid") else [[]]
-    for way in ways:
+    for turn in range(1, TRIES + len(ways)):
+        way, had = ways[0], len(came)
         trouble.clear()
         draw(program, way, parts, f"http://127.0.0.1:{server.server_port}/{secret}/index.html", trouble, finished, came)
         if not trouble:
             break
-        if came or way is ways[-1]:
-            sys.exit(f"The cartoon could not be drawn: {trouble[0][:600]}")
+        if broken or turn == TRIES + len(ways) - 1 or len(came) == had and len(ways) == 1:
+            sys.exit(broken[0] if broken else f"The cartoon could not be drawn. It was started {turn} times, and {len(came)} pictures were there. The last time: {trouble[0][:400]}")
+        if len(ways) > 1 and (len(came) == had or turn == TRIES - 1):  # The graphics card does not do it, so the processor draws the rest.
+            ways.pop(0)
     for film in films.values():
         film.stdin.close()
         if film.wait():

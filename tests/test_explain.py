@@ -1,12 +1,15 @@
+import http.client
 import json
 import os
 import re
 import shutil
 import subprocess
 import unicodedata
+import urllib.request
 from unittest import mock, skipUnless
+from urllib.parse import urlsplit
 
-from spedicus.agent import art, cartoon, explain, shorts, web
+from spedicus.agent import art, cartoon, explain, shorts, stage_worker, web
 from tests.test_agent import Base
 
 LINES = [{"say": "Your chocolate begins on a tree.", "show": "cocoa tree"}, {"say": "A farmer dries the beans for 7 days.", "show": "beans"},
@@ -49,6 +52,83 @@ class ExplainTests(Base):
         self.assertEqual(shots[2]["thing_does"], "melts")
         self.assertEqual({s["who"] for s in shots}, {"farmer"})
         self.assertIn("explain something true", self.asked[-1][0])
+
+    def test_words_are_not_cut_down_to_other_words(self):
+        """A film about numbers had a seedling in every picture, because somebody "sees" something in the first line, and a tire, because somebody was tired."""
+        self.assertEqual([explain.built(s) for s in ("You see a teacher write on the board.", "They stop feeling tired.", "Two fridges and a car", "The cherries", "Sharp knives")],
+                         ["", "", "refrigerator", "cherries", "knife"])
+        for name in set(explain.BUILT) - {"books"}:  # Many of them are the open book.
+            self.assertEqual(explain.built(name), name)
+        film = self.film(([], [], []))
+        film.topic, film.question = "a math lesson", "Why do numbers hide secrets?"
+        lines = [{"say": s, "show": show, "who": "narrator"} for s, show in (("You see a teacher write on the board.", "teacher"), ("You think it is just for tests.", ""), ("Now they are not tired.", "clues"))]
+        cast = film.props(lines)
+        self.assertEqual((cast, film.star), ({}, ""))
+        film.star = "gear"
+        self.assertEqual([film.shot(dict(SHOT, g_thing="gear"), {**l, "props": ["gear"]}, {"gear": {"alive": False}}, None)["label"] for l in lines], ["", "", ""])
+
+    def test_a_question_of_the_storybook_is_told_from_its_card(self):
+        """A small model made up that ammonia in the nose hides the smell of a house. What he may choose from has its facts written down."""
+        self.assertEqual(set(explain.CARDS), {q for q, _ in explain.BOOK["ideas"]})
+        for q, card in explain.CARDS.items():
+            self.assertGreaterEqual(len(card["steps"]), 4, q)
+            self.assertTrue(card["moment"] and card["surprise"], q)
+            self.assertTrue(not card["thing"] or card["thing"] in explain.BUILT or art.by_name(card["thing"]), q)
+            self.assertEqual(explain.card_of(q), q)
+        for topic, q in (("why onions make you cry", "Why do onions make you cry?"), ("who ruined my battery overnight", "Who ruined your battery overnight?"), ("cats", ""), ("why is the sky blue", ""), ("a math lesson", "")):
+            self.assertEqual(explain.card_of(topic), q, topic)
+        film = self.film()
+        with mock.patch.object(shorts.Line, "research", side_effect=AssertionError("It needs no research.")):
+            facts = film.research("why does popcorn pop")
+        self.assertIn("tiny drop of water", facts)
+        self.assertEqual(film.sources[0][0], explain.STORYBOOK)
+
+    def test_he_takes_an_idea_of_his_own_if_the_user_names_nothing(self):
+        for asked, his in (("Make a 30 second video about a education prompt you choose", True), ("surprise me with a video", True), ("make a video about whatever you want", True),
+                           ("make a short about volcanoes, you choose the style", False), ("Make a video about any animal", False), ("Make a video on why popcorn pops", False), ("make it", False)):
+            self.assertEqual(explain.left_to_him(asked), his, asked)
+
+    def test_a_lost_picture_is_sent_again(self):
+        """Filming is more than a thousand pictures. One lost connection used to end it: "TypeError: Failed to fetch"."""
+        job, films, rounds = self.root / "job.json", [], []
+        job.write_text(json.dumps({"timeline": [{"start": 0, "end": 1}], "rate": 10, "parts": 2, "solid": True}))
+
+        def send(page, path, body=b""):
+            place = urlsplit(page)
+            conn = http.client.HTTPConnection(place.netloc, timeout=5)
+            conn.request("POST", place.path.replace("index.html", path), body)
+            status = conn.getresponse().status
+            conn.close()
+            return status
+
+        def draw(program, way, parts, page, trouble, finished, came=()):
+            frames = json.loads(urllib.request.urlopen(page.replace("index.html", "job")).read())["frames"]
+            rounds.append(frames)
+            for part, numbers in enumerate(frames):
+                for n in numbers[:3]:
+                    for _ in range(2):  # The answer to the first got lost.
+                        self.assertEqual(send(page, f"frame?part={part}&n={n}", b"<%d>" % n), 200)
+            if any(len(numbers) > 3 for numbers in frames):
+                trouble.append("the drawing browser stopped by itself")
+
+        class Film:
+            def __init__(self, *args, **more):
+                films.append(self)
+                self.stdin, self.got = mock.Mock(write=lambda body: self.got.append(body)), []
+
+            def wait(self):
+                return 0
+        chrome = self.root / "chrome-headless-shell"
+        chrome.mkdir()
+        (chrome / "chrome-headless-shell").write_text("")
+        with mock.patch.object(stage_worker, "draw", draw), mock.patch.object(stage_worker.subprocess, "Popen", Film):
+            stage_worker.main(self.root, job, "ffmpeg", self.root)
+            self.assertEqual(rounds, [[[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]], [[3, 4], [8, 9]]])
+            self.assertEqual([b"".join(f.got) for f in films], [b"<0><1><2><3><4>", b"<5><6><7><8><9>"])
+            with mock.patch.object(Film, "wait", lambda self: 1), self.assertRaises(SystemExit):
+                stage_worker.main(self.root, job, "ffmpeg", self.root)
+            with mock.patch.object(stage_worker, "draw", lambda *a: a[4].append("it did not start")), self.assertRaisesRegex(SystemExit, "0 pictures.*did not start"):
+                stage_worker.main(self.root, job, "ffmpeg", self.root)
 
     def test_the_films_to_learn_from_fit_the_form(self):
         shape = cartoon.shot_form(["thing"], people=explain.PEOPLE, acts=explain.ACTS, moves=explain.MOVES, places=explain.PLACES)
@@ -294,6 +374,13 @@ class ExplainTests(Base):
             before = film.shot({**SHOT, "d_who": "nobody", "g_thing": "house", "h_thing_does": "floats away", "m_shout": ""}, {"say": say, "who": "narrator", "props": ["house"]}, cast, before)
             self.assertEqual((before["who"], before["thing_does"]), (who, does), say)
 
+    def test_a_house_does_not_splash_and_you_are_seen(self):
+        film, cast, before, seen = self.film(), {"house": {"alive": False, "looks": "house"}}, None, []
+        for say, show in (("The smell stays in the house.", "smell for weeks"), ("So you think it is gone.", ""), ("You feel nothing.", ""), ("Now the rain hits the house.", "")):
+            before = film.shot({**SHOT, "d_who": "nobody", "g_thing": "house", "h_thing_does": "splashes", "m_shout": ""}, {"say": say, "show": show, "who": "narrator", "props": ["house"]}, cast, before)
+            seen.append((before["who"], before["thing_does"], before["label"]))
+        self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("nobody", "sits", ""), ("nobody", "splashes", "")])
+
     def test_a_film_about_a_fridge_shows_the_fridge(self):
         film = self.film((["\U0001f43b"], [], ["\U0001f388"], ["\U0001f525"], []))
         film.topic, ask = "how a fridge gets cold", film.ask
@@ -322,7 +409,7 @@ class ExplainTests(Base):
         self.assertEqual([s["thing"] for s in film.direct(lines, cast)], ["", "", "chocolate bar"])  # No line says pretzel.
 
     def test_things_are_found_by_what_people_call_them(self):
-        for text, thing in (("The wind pushes the blades.", "wind turbine"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
+        for text, thing in (("The turbine turns in the wind.", "wind turbine"), ("It plugs up your nose.", ""), ("You watch it fall.", ""), ("You water your plant every day.", "potted plant"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
                             ("copper wires", "electric plug"), ("It melts.", "")):
             self.assertEqual(explain.built(text), thing)
 

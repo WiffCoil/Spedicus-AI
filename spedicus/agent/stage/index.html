@@ -1,7 +1,8 @@
 <!doctype html><meta charset="utf-8"><body><script>onerror=(m,f,l)=>fetch('failed',{method:'POST',body:`${m} ${f} ${l}`})</script><script>
 // The program that opened this page says what to draw, and gets every picture back.
-const send=(path,body)=>fetch(path,{method:'POST',body});
-const picture=q=>new Promise(k=>cv.toBlob(k,'image/jpeg',q));
+// A film is more than a thousand pictures. One that gets lost on the way is sent again, and not the whole film thrown away.
+const send=async(path,body)=>{for(let n=1;;n++){let r;try{r=await fetch(path,{method:'POST',body})}catch(e){if(n>8)throw e;await new Promise(k=>setTimeout(k,50*2**n));continue}if(!r.ok)throw Error(await r.text());return r}};
+const picture=q=>new Promise((k,no)=>cv.toBlob(b=>b?k(b):no(Error('the graphics card lost the picture')),'image/jpeg',q));
 const load=name=>new Promise((k,no)=>{const s=document.createElement('script');s.src=name+'.js';s.onload=k;s.onerror=()=>no(Error('no '+name));document.head.append(s)});
 (async()=>{try{const job=await(await fetch('job')).json();for(const name of job.solid?['three','solid','things','world','act']:['stage','rooms','play'])await load(name);const [part,parts]=location.hash.slice(1).split('/').map(Number);
   if(job.sheets){for(let i=0;i<job.sheets.length;i++){sheet(job.sheets[i],false);await send('frame?part=0&n='+i,await picture(.92))}}

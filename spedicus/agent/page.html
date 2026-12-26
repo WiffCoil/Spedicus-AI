@@ -209,7 +209,7 @@ log.onscroll=()=>{$('down').hidden=near()||!!$('home')};$('down').onclick=()=>lo
 const copy=(text,b)=>navigator.clipboard.writeText(text).then(()=>{const was=b.textContent;b.textContent='Copied';setTimeout(()=>{b.textContent=was},1400)});
 function button(text,action,cls){const b=el('button',cls,text);b.type='button';b.onclick=action;return b}
 // Only the last message can be taken back, so only that one can be changed.
-function user(text){log.querySelectorAll('.change').forEach(b=>b.remove());const d=add('div','user'),a=el('div','acts');d.append(el('p','',text));a.append(button('Change',()=>back(true),'change'),button('Copy',e=>copy(text,e.target)));d.append(a);group=null;end()}
+function user(text,aside){if(!aside)log.querySelectorAll('.change').forEach(b=>b.remove());const d=add('div','user'),a=el('div','acts');d.append(el('p','',text));if(!aside)a.append(button('Change',()=>back(true),'change'));a.append(button('Copy',e=>copy(text,e.target)));d.append(a);group=null;end()}
 // Escape everything first, then add only our own tags.
 const safe=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function words(t){const kept=[];const keep=h=>{kept.push(h);return '\u0001'+(kept.length-1)+'\u0002'};
@@ -243,7 +243,7 @@ function head(title,detail){if(!group||group.fixed)return;const n=group.count,ba
 // Once he is done with these steps, the line no longer says what he does now.
 function settle(){if(group?.count>1&&!group.fixed)group.firstChild.replaceChildren(el('b','',group.count+' steps'),group.bad?`, ${group.bad} did not work`:'');group=null}
 let current=null,chats=[],secret=false,answering=false,locked=false,replaying=false,queued='',shown_now=[];
-function working(on){answering=on;if(on)watch();for(const b of document.querySelectorAll('#list button,#new,#hidden,#bin,#rename'))b.disabled=on;locked=on||$('newer').disabled;$('addfile').disabled=locked;$('stop').hidden=!on;$('send').title=on?'Send this when he is done':'Send (Enter)'}
+function working(on){answering=on;if(on)watch();for(const b of document.querySelectorAll('#list button,#new,#hidden,#bin,#rename'))b.disabled=on;locked=on||$('newer').disabled;$('addfile').disabled=locked;$('stop').hidden=!on;$('send').title=on?'Say this while he works':'Send (Enter)'}
 async function post(path,body={}){const r=await fetch(path,{method:'POST',keepalive:path=='/api/close',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{throw new Error('Spedicus is not running. Start it again, then reload this page.')});
   if(!r.ok)throw new Error((await r.json()).error);return r}
 let clock;function busy(){if(job&&!job.over)return null;const t=Date.now(),e=add('div','live'),s=el('span','','Thinking');e.innerHTML=octo('busy');e.append(s);clearInterval(clock);
@@ -284,6 +284,7 @@ function handle(e){wait?.remove();wait=null;const low=near();
   else if(e.type=='progress'){news(e)}
   else if(e.type=='check'){seal();thought=null;const n=el('div','note','Checking that this was really done');if(group)group.lastChild.append(n);wait=busy()}
   else if(e.type=='protocol'){leaked=true;add('div','protocol',e.text).setAttribute('role','alert');speak(e.text)}
+  else if(e.type=='more'){seal();thought=null;wait=busy()}
   else if(e.type=='done')finished=true;
   else if(e.type=='stopped'){finish(false);add('div','note','Stopped.')}
   else if(e.type=='error'){finish(false);add('div','note bad',e.text);speak(e.text)}
@@ -295,11 +296,19 @@ function rate(){$('rate')?.remove();const d=add('div','');d.id='rate';
     const i=document.createElement('input');i.placeholder='What should it do differently next time?';i.setAttribute('aria-label',i.placeholder);
     const go=()=>save(false,i.value.trim());i.onkeydown=e=>{if(e.key=='Enter')go()};d.replaceChildren(i,button('Save',go));i.focus()}));end()}
 // Take the last message back, to change it or to send it again.
-async function back(change){if(locked)return;const last=shown_now.findLast(m=>m.role=='user')?.text??'';
+async function back(change){if(locked)return;const last=shown_now.findLast(m=>m.role=='user'&&!m.aside)?.text??'';
   try{show_all(await(await post('/api/back')).json());$('prompt').value=last;grow();$('prompt').focus();if(!change)send()}catch(e){oops(e)}}
 function line_up(text){const low=near();requestAnimationFrame(()=>low&&end());queued=text;$('next').hidden=!text;$('next').children[1].textContent=text}
 $('next').children[2].onclick=()=>{$('prompt').value=queued;line_up('');grow();$('prompt').focus()};$('next').children[3].onclick=()=>line_up('');
-async function send(){const text=$('prompt').value.trim();if(!text)return;if(answering&&!talking){line_up(queued?queued+'\n'+text:text);$('prompt').value='';return grow()}if(locked)return;$('rate')?.remove();
+// Something said while he works. He answers at once, and what is to be done he takes up at the next step.
+async function aside(text){const later=()=>line_up(queued?queued+'\n'+text:text);let b=null,all='',r;
+  try{r=await post('/api/aside',{message:text,private:secret})}catch(e){later();if(!answering)send();return}
+  user(text,true);const wait=add('div','live');wait.innerHTML=octo('busy');wait.append(el('span','','Listening'));end();
+  try{const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let rest='';
+    for(;;){const{value,done}=await reader.read();if(done)break;const lines=(rest+value).split('\n');rest=lines.pop();
+      for(const l of lines){const e=JSON.parse(l);if(e.type=='text'){wait.remove();b??=add('div','say');all+=e.text;show(b,all);end()}else if(e.type=='error'){wait.remove();add('div','note bad',e.text)}else if(e.type=='idle')later()}}
+    if(b)sign(b,all)}catch{}wait.remove();group=null;if(queued&&!answering){$('prompt').value=queued;line_up('');send()}}
+async function send(){const text=$('prompt').value.trim();if(!text)return;if(answering&&!talking){$('prompt').value='';grow();return aside(text)}if(locked)return;$('rate')?.remove();
   $('prompt').value='';grow();user(text);working(true);bubble=thought=tool=null;finished=false;wait=busy();
   try{const r=await post('/api/chat',{message:text,think:$('think').value,private:secret,aloud:talking});
     const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let rest='';
@@ -495,7 +504,7 @@ setInterval(()=>{if(!locked&&!$('ideas').open)fetch('/api/state').then(r=>r.json
 function film(path){if(/\.(png|jpe?g|webp)$/i.test(path))return photo(path);if(/\.html$/i.test(path))return site(path);const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src='/file?path='+encodeURIComponent(path);const d=add('div','film');d.append(v);const p=document.createElement('p');p.textContent=path;d.append(p);v.onerror=()=>v.remove();const low=near();v.onloadedmetadata=()=>{if(low||log.scrollHeight-log.scrollTop-log.clientHeight<v.offsetHeight+150)end()}}
 function site(path){const a=document.createElement('a'),d=add('div','film'),p=document.createElement('p');a.className='open';a.href='/file?path='+encodeURIComponent(path);a.target='_blank';a.textContent='Open the page';p.textContent=path;d.append(a,p)}
 function photo(path){const i=document.createElement('img'),a=document.createElement('a'),d=add('div','film'),p=document.createElement('p');i.alt='The picture Spedicus made';i.src=a.href='/file?path='+encodeURIComponent(path);a.target='_blank';a.append(i);p.textContent=path;d.append(a,p);i.onerror=()=>a.remove();i.onload=()=>{if(log.scrollHeight-log.scrollTop-log.clientHeight<i.height+150)log.scrollTop=log.scrollHeight}}
-function past(m){if(m.role=='file')return film(m.path);if(m.role=='user')user(m.text);else if(m.role=='assistant')say(m.text);
+function past(m){if(m.role=='file')return film(m.path);if(m.role=='user')user(m.text,m.aside);else if(m.role=='assistant')say(m.text);
   else{handle({type:'tool',name:m.name,args:m.args});handle({type:'result',ok:m.ok,text:m.text})}}
 function show_all(s){log.textContent='';bubble=thought=tool=group=null;shown_now=s.messages;replaying=true;s.messages.forEach(past);replaying=false;if(s.private&&!s.messages.length)add('div','note','Private chat. It is not saved, and Spedicus remembers nothing from it. Files made here are deleted too, unless you ask for them somewhere else, such as your Desktop.');if(!s.messages.length&&!s.private)home();else end();status(s)}
 function status(s){shown_now=s.messages;voices(s.voices);tube(s.youtube);const c=s.chats.find(c=>c.id==s.chat);$('name').textContent=s.private?'Private chat':c?.title??'';for(const r of $('manner').querySelectorAll('input')){r.checked=r.value==s.manner;r.onchange=()=>post('/api/manner',{manner:r.value}).catch(oops)}$('more').hidden=!s.messages.length&&!s.private;$('rename').hidden=!s.chat||s.private;$('export').hidden=!s.messages.length;secret=s.private;document.body.classList.toggle('private',secret);$('bin').hidden=!secret&&!s.chat;$('bin').textContent=secret?'Close and delete':'Delete chat';
