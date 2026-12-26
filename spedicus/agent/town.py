@@ -14,7 +14,7 @@ WHERE = ["on the head", "in the hands", "none"]
 WAYS = ["stands", "walks", "runs", "jumps", "dances"]
 
 # What I can take instead, so that nobody notices. All of it can be shown.
-FAKES = ["sponge", "sock", "banana", "bucket", "bread", "shoe", "pillow", "balloon", "pineapple", "pumpkin", "cheese", "watermelon", "toilet paper"]
+FAKES = ["sponge", "sock", "banana", "bucket", "bread", "shoe", "toaster", "lemon", "carrot", "broom", "basket", "balloon", "pineapple", "pumpkin", "cheese", "watermelon", "toilet paper"]
 
 STORY = """You write a short cartoon in the style "In this town, everybody ...". A voice tells it as "I", one line at a time, and every line gets its own moving picture.
 One strange rule is normal for the whole town. Only "I" am different, and nobody may find out.
