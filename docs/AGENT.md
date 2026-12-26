@@ -209,6 +209,15 @@ folder.
   a list of facts: something has a job, something is in its way, and one thing leads to the next. After the middle comes a surprise, and the
   last line goes back to the first moment. Spedicus first finds out step by step how it really goes and checks that, then tells it, and
   then checks every line again. The voice takes its time, about 130 words a minute.
+- **Four kinds of stories:** a riddle (*why doesn't a gecko fall off the ceiling?*), a case with suspects (*who stole your sleep?*), an invention
+  (*why is the pipe under your sink bent?*) and a mystery from history (*why did monks draw knights who fight snails?*). The question decides which
+  one it is. Each has its own turns and a finished film to learn from, in `spedicus/agent/storybook.json`; more can be added there.
+  He tells every story three times and takes the one that hangs together best. Lines that repeat something or give away the end go out, and a
+  line that comes out of nowhere is tied to the one before.
+- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet.
+- **Only the script:** *"Write only the script for a short about why popcorn pops"* is much faster than a whole video. The text file has the script,
+  and below it how he wrote it: the kind of story, all three tries, and what the checks changed. A finished video has the same in `how-it-was-written.txt`.
+  That is what somebody needs who wants to help him to get better.
 - **Animation:** solid 3D people act out every line, drawn like a cartoon with ink lines and lit like a film, with soft
   shadows, shine and a background that is out of focus: a farmer digs, a cook stirs, a worker pushes,
   in 26 places, from a kitchen to the inside of the body, a machine or the ground. Things are cut open to show what is inside and get
@@ -303,7 +312,7 @@ You see the story in the chat, and it is saved as a text file in the current fol
 - *"Make my story.txt hang together"* or *"Give the story a sadder ending"*: he changes only the paragraphs that need it, and saves a new file
   next to the old one.
 - *"Practise writing stories, 5 rounds"*: in each round he reads advice about one part of the craft on the internet, makes up the same story three times
-  without and three times with it, and measures how well they hang together. Only a rule that helped is kept, and he uses the last 8 in all later stories and cartoons. They are in
+  without and three times with it, and measures how well they hang together. Only a rule that helped is kept, and he uses the last 8 in all later stories. They are in
   `craft.json` in the data folder; delete that file to start over. He never practises on his own.
 - *"Remember that my stories should end happily"*: he keeps to that.
 
@@ -313,8 +322,8 @@ Ask *"Make a cartoon: you left the milk out all night"*. Spedicus invents a stor
 and gets worse, draws the things in it, and directs every line like a small film: who is in the picture, what they
 do, how they feel, what the camera does. You get the same kind of folder as for a short video.
 
-- The whole story is made up in one piece: first what you want and how it ends, then the steps, each one because of the one before, and
-  only then the lines. If somebody new turns up at the end, or the thing that gives everything away was never shown, he writes it again.
+- A story is about one thing that makes trouble because it wants something from you. It is written one line at a time, and for every line
+  Spedicus first says why it follows from the line before. The place stays the same until a line goes somewhere else.
 - It works in small steps. Each one has a worked example, and code checks the result and tells the model in words what
   to do better.
 - Spedicus comes with drawings of about a hundred everyday things. Whatever else a story needs, it draws itself, from simple parts, and then

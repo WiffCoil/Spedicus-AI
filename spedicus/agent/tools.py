@@ -75,14 +75,15 @@ SPECS = [
     _MOVE,
     _spec("make_short", "Make a finished vertical video for TikTok, Reels or Shorts, with a voiceover, captions "
           "and pictures. It does everything from research to editing, and takes several minutes.", ["topic"],
-          topic=("string", "What it is about, as specific as possible."),
+          topic=("string", "What it is about, as specific as possible. \"your idea\" if the user leaves it to you: you then take one from your storybook."),
           seconds=("integer", "Length, 15 to 150. Default 45."),
           script=("string", "Only if the user gave the exact words to say: those words, unchanged."),
           pictures=("string", "Only if the user has their own: a folder, or one picture or video clip."),
           look=("string", "animated (default): people act it out in a 3D cartoon that also shows things cut open. icons: simple moving pictures. photos: real photos."),
           voice=("string", "Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default), calm, curious, upbeat, tense, or the user's own music file. effects: sound "
-                 "effects without music. none: only the voice.")),
+                 "effects without music. none: only the voice."),
+          only_script=("boolean", "true if the user wants only the script or the story of the video, to read it, and no video yet. Much faster.")),
     _spec("make_cartoon", "Make a finished funny cartoon, a vertical video in which people, animals and things act out a made-up story, with "
           "voices, music and captions. You invent, draw and direct it all. Takes 10 to 40 minutes. For true facts use make_short.", ["idea"],
           idea=("string", "What goes wrong, in one sentence, such as: you left the milk out all night."),
@@ -381,10 +382,15 @@ class Toolbox:
         return text, (f"\n[Pages {first} to {last} of {book['total']}. Continue with first_page={last + 1}]"
                       if last < book["total"] else "")
 
-    def make_short(self, topic, seconds=45, script="", pictures="", voice="heart", look="animated", music="auto"):
+    def make_short(self, topic, seconds=45, script="", pictures="", voice="heart", look="animated", music="auto", only_script=False):
+        if not script.strip() and not pictures.strip() and explain.UP_TO_YOU.fullmatch(topic.strip()):
+            topic = explain.own_idea(self.home, keep=not self.private)
+            self.tell(f"My idea: {topic}")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             maker = explain.Film if look == "animated" and not pictures.strip() else shorts.Line
             line = maker(self, self.asker, self.judge, temp)
+            if only_script is True or str(only_script).lower() == "true":
+                return self._only_script(line, topic, min(shorts.MOST, max(15, int(seconds))))
             folder, made, length = line.make(topic, min(shorts.MOST, max(15, int(seconds))), script.strip(),
                                             pictures.strip(), voice, look, music.strip() or "auto")
         self.made.append(folder / "video.mp4")
@@ -400,6 +406,17 @@ class Toolbox:
         self.made.append(folder / "video.mp4")
         return (f"Made a {length:.0f} second cartoon: {folder / 'video.mp4'}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
                 f"Story: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
+
+    def _only_script(self, line, topic, seconds):
+        """The words of a video before it is filmed, with how he came to them."""
+        line.topic = topic
+        made = line.script(topic, seconds)
+        told = "\n".join(l["say"] for l in made["lines"])
+        target = self.free_name(f"Script {shorts.slug(made['title'])}.txt")
+        target.write_text(f"{made['title']}\n\n{told}\n\n\n{line.notebook() if hasattr(line, 'notebook') else ''}\n\nWhat it rests on\n\n{line.report()}", encoding="utf-8")
+        self.said.append(f"**{made['title']}**\n\n" + "\n\n".join(l["say"] for l in made["lines"]))
+        return (f"The user sees the whole script already, so do not repeat it. It is saved in {target}, with all three tries and what the checks changed below it. "
+                "No video was made. Ask whether you should film it. To film it, call make_short with exactly these lines as the script:\n" + told)
 
     def _show_story(self, target, title, story):
         """The user gets the story itself, and not what the model makes of it when it repeats it."""
