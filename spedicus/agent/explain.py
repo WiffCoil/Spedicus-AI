@@ -10,7 +10,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import addons, art, cartoon, likeness, paint, shorts, sound, web, wordbook
+from . import addons, art, cartoon, likeness, paint, shorts, sound, stories, web, wordbook
 
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
@@ -21,6 +21,9 @@ MOVES = [m for m in cartoon.MOVES if m not in SILLY]
 CUT = "is cut open"
 MOVES.append(CUT)
 COMMON = "COMMON KNOWLEDGE"
+JOKE = "Only a joke or a figure of the story talking"
+BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
+SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
 PLACES = [*cartoon.PLACES, "under the ground", "inside a machine"]
 HINTS = {"under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
@@ -58,6 +61,11 @@ Each picture must differ from the one before in what is done, and in the camera.
 # Films that people watched to the end, directed line by line in the same form. The one that is most like the new film is its example.
 FILMS = json.loads((Path(__file__).with_name("stage") / "films.json").read_text(encoding="utf-8"))
 KIND = cartoon.form(kind=[f["kind"] for f in FILMS.values()])
+# Four ways to tell something true as a story, each with the turns it takes and a film that people liked, and questions that would make good films.
+BOOK = json.loads(Path(__file__).with_name("storybook.json").read_text(encoding="utf-8"))
+SHAPES = BOOK["shapes"]
+RIDDLE = SHAPES["riddle"]
+DRAFTS = 3  # How often he tells the story. The one that hangs together best is taken.
 THINGS = """You choose the props for a short film. For each line, give 1 or 2 emoji of the things that it talks about, the most important first: the animal, plant, \
 food, tool, machine or stuff itself, not what it is only compared with. If the line says "it", show what "it" is. Show the same thing with the same emoji in every line. No faces, people, \
 hands, arrows, signs or symbols."""
@@ -72,47 +80,43 @@ CHAIN = """You find out how something really works, before a film is made about 
 {notes}The film is about: {topic}
 - "a_question": the one question about it that everybody has asked themselves. It begins with How or Why, and has at most 12 words.
 - "b_steps": how it really goes, 5 to 8 short sentences in the right order: what is there at the beginning, what that does, what happens because of it, and so on, \
-until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. Only what you know for certain.
+until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. In words that a child knows: say "a gas" or "a helper", never the name of a chemical. Only what you know for certain.
 - "c_surprise": the one thing about it that most people do not know or have wrong.
 - "d_moment": what you do with it at home or outside, and the strange or bad thing that then happens: "You ..., and ...", in the present tense, at most 14 words. \
 It names the thing the film is about."""
 STORY = """You explain things so well that nobody stops watching. You talk to one person, like a funny friend who knows a secret. A film shows what you say, one picture for \
 each line.
 
-Write {count} lines, each on its own line, with one or two short spoken sentences of everyday words.
-Line 1: a moment in the life of "you", in which something strange or bad happens. We are in the middle of it at once, and hear what thing it is about.
-Line 2: the question that everybody now asks, with a question mark. What one would think first is wrong.
-Then the answer as one story, never as a list of facts. Each line tells one of the steps below, in their order, as if the part in it were somebody with a job: \
-what it wants, what is in its way, and what happens because of that. No other parts and no other events than in the steps. \
-When a part comes in, say its name and what it does. Compare only two or three times in all, and only with a thing from home that really does the same: "like a slide". \
-Each line follows from the one before: But, So, Now, Because.
-After the middle comes the surprise: "And here's the strange part".
-The last line begins with So. It goes back to the moment of line 1 in new words, and now we see it differently. Nothing about what we learn, and no goodbye.
+Write {count} lines, each on its own line, with one to three short spoken sentences of everyday words. It is one story and never a list of facts. These are its turns, in this order. \
+A turn may take two lines:
+{beats}
 
-This is how you told why a toilet flushes without a pump:
+How you talk: each line follows from the one before, because of it or against it: But, So, Now, Because. If a line could be left out and nobody would miss it, leave it out. \
+Give the parts a character, as if each were somebody with a job who wants something. When a part comes in, say its name and what it does. \
+Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn.
+
+This is how you answered: {asked}
 {example}
 
-Now another one, with other things and other comparisons. These are the steps, and nothing else is true:
+Now another one, with other things, other jokes and other comparisons. These are the steps, and nothing else is true:
 {steps}
 What most people do not know: {surprise}
 The moment it begins with: {moment}
 
 Only the {count} lines, each on its own line. The question is: {question}"""
-EXAMPLE = """You pour one bucket of water into a toilet, and it flushes all by itself.
-No pump, no motor, no power. So who is pulling?
-Look behind the bowl. The pipe goes up, bends over and drops down again, like a slide.
-Some water always sits in that bend. It's a plug that keeps the smell of the sewer out of your bathroom.
-But that plug has a problem. It keeps your water in, too.
-So the tank throws everything it has into the bowl at once.
-Now the water climbs over the top of the bend and slides down the other side.
-And here's the strange part: falling water pulls the water behind it along, like a chain.
-It drags the whole bowl down with it, until it swallows some air. Gulp! That's the noise you hear.
-So nobody pushes your toilet empty. The water pulls itself out, and leaves a little behind to guard the door."""
+LINK = """A short film answers: {question}
+{lines}
+
+Line {number} comes out of nowhere: "{say}"
+"say": the same thing, but so that it follows from line {before}. It takes up something that was just said, and begins with But, So, Now, Because or And. Nothing new. \
+One or two spoken sentences, 7 to 20 everyday words."""
+LINKED = re.compile(r"(so|but|now|because|and|or|then|that|this|it|he|she|they|which|yeah|nope|well|until|suddenly|maybe|some say|you'd think|case closed)\b", re.I)
 END = """A short film answers: {question}
 {lines}
 
 Only its last line is missing. "say": one spoken sentence of 8 to 18 everyday words that begins with "So". It goes back to the first moment in new words, and now that \
-we know the answer it looks different, a little funny. Like: "So nobody pushes your toilet empty. The water pulls itself out." Nothing new, no lesson and no goodbye."""
+we know the answer it looks different, a little funny. Nothing new, no lesson and no goodbye. The film "{asked}" began with "{first}" and ended with "{last}" \
+Yours is about other things."""
 PACK = """This is what a short film says:
 {lines}
 
@@ -121,14 +125,14 @@ PACK = """This is what a short film says:
 TRUTH = """{notes}{before}Sentence: "{say}"
 - "a_how": how this really goes, as an encyclopedia for children would say it, in one short sentence.
 - "b_true": is the sentence true, too? yes if it says the same in other or simpler words, or something else that is also true. \
-no if it says the opposite or something made up. A comparison ("like a slide") or a joke is fine if what it stands for is true."""  # Asked for mistakes first, a small model finds some in everything.
+no if it says the opposite or something made up. A comparison ("like a slide"), a joke, or a thing that talks and wants something like a person is fine if what it stands for is true."""  # Asked for mistakes first, a small model finds some in everything.
 FITS = """{notes}This is how it really goes, step by step:
 {steps}
 
 {before}Sentence: "{say}"
 - "a_how": what really happens at that point, in one short sentence: which part does what, and where the thing goes.
 - "b_true": yes if the sentence tells the same in other or simpler words, or fits with it. no if something in it goes the other way round, goes somewhere else, or is done by \
-a part that does not do that. A comparison ("like a slide") or a joke is fine if what it stands for is true."""  # Without the steps, it thinks of an oven when a line is about a fridge.
+a part that does not do that. A comparison ("like a slide"), a joke, or a thing that talks and wants something like a person is fine if what it stands for is true."""  # Without the steps, it thinks of an oven when a line is about a fridge.
 COUNTED = re.compile(r"\d+|\b(?:hundred|thousand|[mb]illion|percent)", re.I)
 NO_NUMBER = "No source gives this number. Say it without a number."
 COVER = """These words are written big on the first picture of a short video that answers: {question}
@@ -161,10 +165,52 @@ def plain(say):
     return (left, " ".join(COMPARED.findall(say))) if len(left.split()) > 2 else (say, "")
 
 
+UP_TO_YOU = re.compile(r"\W*(?:(?:your|my|own|an?|any|some|new|good) )*(?:ideas?|choice|anything|whatever|surprise(?: me)?|something|random|topic)?(?: (?:you|of|own|your|like|want|choice|interesting|cool|fun|good))*\W*", re.I)
+
+
+def own_idea(home, keep=True):
+    """A question from the storybook that he has not used yet, and of another kind than the last one."""
+    file, done = home / "ideas-used.json", []
+    try:
+        done = [q for q in json.loads(file.read_text(encoding="utf-8")) if isinstance(q, str)]
+    except (OSError, ValueError, TypeError):
+        pass
+    kinds = dict(BOOK["ideas"])
+    left = [q for q in kinds if q not in done] or [*kinds]
+    done = done if len(done) < len(kinds) else done[-1:]
+    recent = [kinds.get(q) for q in done[-3:]]
+    idea = min(left, key=lambda q: recent[::-1].index(kinds[q]) * -1 if kinds[q] in recent else -9)
+    if keep:
+        file.write_text(json.dumps([*done, idea], ensure_ascii=False), encoding="utf-8")
+    return idea
+
+
+# An onion has one culprit, and no use for a detective. What goes wrong for you again and again may have several.
+TROUBLE = re.compile(r"\b(can't|cannot|empty|always|never|again|keeps?|tired|slow|wrong|broken|ruin(?:s|ed)?|los(?:e|t|es|ing)|dies|died|dead|dying|bad|stale|dirty|messy)\b", re.I)
+MADE = re.compile(r"\b(ha(?:ve|s) (?:an?|the|tiny|small|little|two|metal|holes?|ridges?|lines|bumps)\b|bent|bend|shaped?|invent\w*|design\w*|built|holes?|made of|there for|for\?)", re.I)
+PAST = re.compile(r"\b(did(?! you)|nobody|was|were|had|ancient|medieval|history|century|war|king|pirates?|1\d{3})\b", re.I)
+HARD = re.compile(r"\b\w+-\w+-\w+-?\w*\b|\b(?!(?:in|de)crease|release|disease|purchase|\w*case\b|database)\w{4,}ase\b|\b\w{15,}\b", re.I)  # Names that nobody can say aloud, such as alliinase.
+TURN = stories.telling("suspect number one two three first second third")  # They say where we are in the story, not what happens.
+
+
 class Film(cartoon.Cartoon):
     """One film. The steps before the camera are those of any other short video."""
     role, rules, shown, people, acts, moves, places = ROLE, DIRECT, FILMS["making"]["lines"], PEOPLE, ACTS, MOVES, PLACES
-    ending, solid, together, question, steps, cover, by_heart, star, home = cartoon.ENDING, True, 2, "", "", None, True, "", ""
+    ending, solid, together, question, steps, cover, by_heart, star, home, shape = cartoon.ENDING, True, 2, "", "", None, True, "", "", SHAPES["riddle"]
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.diary = []  # How he wrote it, for whoever wants to teach him: what he tried, and what the checks took out.
+
+    def notebook(self):
+        """The diary as a text to read, or to give to somebody who helps him to get better."""
+        return f"How this story was written\n\nQuestion: {self.question}\nHow it really goes:\n{self.steps}\n\n" + "\n".join(self.diary) + "\n" if self.diary else ""
+
+    def pack(self, script, video, credits):
+        folder = super().pack(script, video, credits)
+        if notes := self.notebook():
+            (folder / "how-it-was-written.txt").write_text(notes, encoding="utf-8")
+        return folder
 
     def script(self, topic, seconds, words=""):
         kind = self.ask(ROLE, f"A short film will be about: {topic}\n\nWhat kind of story is that?", KIND)["kind"]
@@ -192,9 +238,7 @@ class Film(cartoon.Cartoon):
             steps.append(step)
         self.steps = "\n".join(f"- {s}" for s in steps)
         self.box.tell("3. Making a story of it.")
-        told = self.ask(ROLE.split(" You do each")[0], STORY.format(count=count, example=EXAMPLE, steps="\n".join(f"- {s}" for s in steps[:-1]), surprise=steps[-1], moment=chain["d_moment"],
-                                                                    question=self.question), None, steady=False)
-        says = self.spoken_lines(told, count + 3)
+        says = self.told(count, steps, chain["d_moment"])
         pack = self.ask(ROLE, PACK.format(lines="\n".join(f"{n}. {s}" for n, s in enumerate(says, 1)), count=len(says)), cartoon.form(
             a_shows={**cartoon.rows({"type": "string", "maxLength": 40}, len(says), len(says))}, d_title=text, e_post={"type": "string", "maxLength": 260}, f_hashtags=cartoon.rows(text, 3, 5)))
         lines, checked = [], []
@@ -208,11 +252,16 @@ class Film(cartoon.Cartoon):
                 continue
             proof, why = self.holds(say, before)
             if not proof:  # Once more, now that it is known what was wrong.
+                self.diary.append(f"- Not right: {say}\n  Because: {why}")
+                later = says[number:]
                 again = " ".join(self.ask(ROLE, f"A short film answers: {self.question}\n" + (f"It just said: {before}\n" if before else "") +
-                                          f"Then it says: {say}\nThat is not right. This is: {why}\nWrite that line again so that it is true" + (" and still follows on. One spoken sentence of 7 to 16 everyday words." if lines else
-                                          ". It is the first line: a moment at home in which something strange happens, told to somebody: \"You ...\". One sentence of 7 to 16 everyday words."), shorts.LINE)["say"].split())
-                if not any(shorts.repeats(again, l["say"]) for l in lines):
+                                          f"Then it says: {say}\n" + (f"After that it says: {later[0]}\n" if later else "") +
+                                          f"That is not right. This is: {why}\nWrite that line again so that it is true" + (" and leads from the line before to the line after. Only this one step: nothing that was said already, "
+                                          "and nothing of what comes later. One spoken sentence of 7 to 16 everyday words." if lines else
+                                          ". It is the first line: a moment at home in which something strange happens, told to somebody: \"You ...\". One sentence of 7 to 16 everyday words. Do not explain it yet."), shorts.LINE)["say"].split())
+                if not any(self.same(again, other) for other in [*(l["say"] for l in lines), *later]):
                     say, proof = again, self.holds(again, before)[0]
+                self.diary.append(f"  Instead: {say}" if proof else f"  Left out. This was no better: {again}")
             if proof:
                 lines.append({**line, "say": say})
                 checked.append((say, proof))
@@ -222,9 +271,11 @@ class Film(cartoon.Cartoon):
             asks["say"] = whole
         elif lines and not asks:
             lines.insert(1, {"say": whole, "show": lines[0]["show"], "ok": True})
-        if len(lines) > 3 and not re.match(r"(so|and that|next time|now you)\b", lines[-1]["say"], re.I):  # Without an end, it just stops.
-            end = " ".join(self.ask(ROLE, END.format(question=self.question, lines="\n".join(l["say"] for l in lines)), shorts.LINE)["say"].split())
-            if not any(shorts.repeats(end, l["say"]) for l in lines) and (proof := self.holds(end, lines[-1]["say"])[0]):
+        self.join(lines, checked)
+        if len(lines) > 3 and not self.ends(lines):  # Without an end, it just stops.
+            end = " ".join(self.ask(ROLE, END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
+            borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
+            if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and (proof := self.holds(end, lines[-1]["say"])[0]):
                 lines.append({"say": end, "show": lines[0]["show"], "ok": True})
                 checked.append((end, proof))
         if len(lines) < max(4, count * 0.6):
@@ -242,14 +293,91 @@ class Film(cartoon.Cartoon):
             self.notes.append(f"{len(common)} of {len(checked)} lines are common knowledge that no source I read says in these words. facts.txt shows which.")
         return script
 
+    def told(self, count, steps, moment):
+        """The lines of the story, told in the shape that suits the question. He tells it three times, and what holds together best is taken."""
+        kind = self.kind(steps)
+        self.shape = SHAPES[kind]
+        request = STORY.format(count=count, beats="\n".join(f"{n}. {b}" for n, b in enumerate(self.shape["beats"], 1)), asked=self.shape["question"], example="\n".join(self.shape["lines"]),
+                               steps="\n".join(f"- {s}" for s in steps[:-1]), surprise=steps[-1], moment=moment, question=self.question)
+        tries = []
+        for number in range(1, DRAFTS + 1):
+            self._go_on()
+            self.box.tell(f"3. Telling the story, try {number} of {DRAFTS}.")
+            tries.append(self.spoken_lines(self.ask(ROLE.split(" You do each")[0], request, None, steady=False), count + 3))
+        grips = [self.grip(says) for says in tries]
+        best = grips.index(max(grips))
+        self.diary = [f"Kind of story: {next(name for name, shape in SHAPES.items() if shape is self.shape)}"]
+        for number, (says, grip) in enumerate(zip(tries, grips), 1):
+            self.diary += [f"\nTry {number}, hangs together {grip:.2f}{', TAKEN' if number - 1 == best else ''}:", *says]
+        self.diary.append("\nWhat the checks changed:")
+        return tries[best]
+
+    def kind(self, steps):
+        """Which shape suits the question. What a program can see is not asked: a small model told "nobody knows why" about an onion."""
+        asked = f"{self.topic} {self.question}"
+        if known := dict(BOOK["ideas"]).get(self.topic):
+            return known
+        if re.match(r"\W*who\b", self.question, re.I) and not PAST.search(asked):
+            return "case"
+        clues = {"mystery": PAST, "case": TROUBLE, "invention": MADE}
+        left = {name: shape for name, shape in SHAPES.items() if name not in clues or clues[name].search(asked)}
+        if len(left) == 1:
+            return next(iter(left))
+        return self.ask(ROLE, f"A short film answers: {self.question}\nHow it really goes: {' '.join(steps)}\n\nWhich kind of story is that?\n"
+                        + "\n".join(f'- "{name}": {shape["when"]}, such as: {shape["question"]}' for name, shape in left.items()), cartoon.form(kind=[*left]))["kind"]
+
+    def grip(self, says):
+        """How well a telling holds somebody, counted, because a small model likes everything it wrote."""
+        if len(says) < 4:
+            return 0
+        known = stories.telling(f"{self.question} {self.steps} {self.topic}")
+        borrowed = stories.telling(" ".join(self.shape["lines"])) - known  # Another film's things have no business here.
+        taken = len(stories.telling(" ".join(says)) & borrowed) / max(1, len(borrowed))
+        shown = {shorts.bare(s) for l in self.shape["lines"] for s in shorts.split_script(l) if len(s.split()) > 2 and not s.endswith("?")}
+        shown |= {shorts.bare(s) for s in self.steps.splitlines()}  # A step is what the line is about, not how one tells it.
+        copied = sum(shorts.bare(s) in shown for l in says for s in {l, *shorts.split_script(l)})
+        hard = len(HARD.findall(" ".join(says)))
+        compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
+        return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .2 * any("?" in s for s in says[1:len(says) // 2 + 1])
+                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
+                - .15 * sum(any(self.same(s, o) for o in says[:n]) for n, s in enumerate(says[:-1])))
+
+    def same(self, say, other):
+        """Whether a line tells what another one tells, in whatever order. It takes the thread away if the end is told in the middle."""
+        one, two = (stories.telling(s) - TURN for s in (say, other))
+        return shorts.repeats(say, other) or len(one & two) > 2 and len(one & two) >= .6 * min(len(one), len(two))
+
+    def ends(self, lines):
+        """Whether the last line closes the story. That it names the same thing again says nothing: every line does."""
+        return bool(re.match(r"(so|and that|next time|now you|case closed|there)\b|but\b.*\bstill\b", lines[-1]["say"], re.I)
+                    or re.match(r"now\b", lines[-1]["say"], re.I) and len(stories.telling(lines[-1]["say"]) & stories.telling(lines[0]["say"])) > 1)
+
+    def join(self, lines, checked):
+        """Lines that have nothing to do with what was said before are tied to it. Checking takes lines out, and then the next one hangs in the air."""
+        for n in range(len(lines) - 2, 1, -1):  # What was told already is not told again, except at the end.
+            if any(self.same(lines[n]["say"], l["say"]) for l in lines[:n]) and "?" not in lines[n]["say"]:
+                gone = lines.pop(n)["say"]
+                self.diary.append(f"- Said already: {gone}")
+                checked[:] = [(s, p) for s, p in checked if s != gone]
+        for n in range(2, len(lines)):
+            say, before = lines[n]["say"], [l["say"] for l in lines[:n]]
+            if LINKED.match(say) or stories.telling(say) & stories.telling(" ".join(before[-2:])) or "?" in say:
+                continue
+            self._go_on()
+            new = " ".join(self.ask(ROLE, LINK.format(question=self.question, lines="\n".join(f"{k}. {l['say']}" for k, l in enumerate(lines, 1)), number=n + 1, before=n, say=say), shorts.LINE)["say"].split())
+            if new and not any(shorts.repeats(new, b) for b in before) and (proof := self.holds(new, before[-1])[0]):
+                checked[:] = [(new, proof) if s == say else (s, p) for s, p in checked]
+                self.diary.append(f"- Came out of nowhere: {say}\n  Instead: {new}")
+                lines[n]["say"] = new
+
     def spoken_lines(self, told, most):
         """What he told, one line for each picture."""
-        says = []
+        says, shown = [], {shorts.bare(part) for shape in SHAPES.values() for l in shape["lines"] for part in (l, *shorts.split_script(l)) if len(part.split()) > 4}
         for line in told.replace("**", "").splitlines():
             line = re.sub(r"^\W*(line )?\d+\s*[.:)]\s*|^[-*\u2022]\s*", "", line.strip(), flags=re.I).strip().strip('"')
             half = shorts.split_script(line)
             for say in [line] if len(line) <= 130 or len(half) < 2 else [" ".join(half[:len(half) // 2]), " ".join(half[len(half) // 2:])]:
-                if re.search(r"\w", say) and not any(shorts.repeats(say, known) for known in [*says, *EXAMPLE.splitlines()]):
+                if re.search(r"\w", say) and not any(shorts.repeats(say, known) for known in says) and shorts.bare(say) not in shown:
                     says.append(say)
         return says[:most - 1] + says[-1:] if len(says) > most else says
 
@@ -262,8 +390,18 @@ class Film(cartoon.Cartoon):
         best = sorted(some, key=lambda n: -sum(v for w, v in rare.items() if w in stems[n]))[:most]
         return "\n".join(known[n][1] for n in sorted(best))
 
+    def plays(self, say):
+        """Whether a line only plays: "I'm a detective, and I've got three suspects." Checked like a fact, it was replaced by one, and the story was gone.
+        A program decides it, because a small model calls anything a joke that is wrong. A line that names a part of how it works is always checked."""
+        if self.steps and BELIEF.match(say) and len(shorts.split_script(say)) == 1:  # The wrong guess at the beginning. It has to be wrong.
+            return True
+        parts = stories.telling(self.steps) - stories.telling(f"{self.question} {self.topic}")
+        return bool(self.steps and SOMEBODY.search(say) and not COUNTED.search(say) and not stories.telling(say) & parts)
+
     def holds(self, say, before=""):
         """(what the line rests on, "") or (None, how it really is)."""
+        if self.plays(say):
+            return {"ok": True, "copied": "It claims nothing.", "where": JOKE}, ""
         notes = self.near(say)
         found = self.ask("You check the sentences of a science show for children.", (FITS if self.steps else TRUTH).format(
             say=say, steps=self.steps, before=f'They just said: "{before}"\n' if before else "", notes=f"What sources say:\n{notes}\n\n" if notes else ""),

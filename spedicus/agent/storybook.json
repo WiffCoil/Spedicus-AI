@@ -1,0 +1,149 @@
+{
+ "shapes": {
+  "riddle": {
+   "when": "how a body, an animal or a thing manages something that should not work",
+   "beats": [
+    "a moment with \"you\" in it in which the strange thing is right there",
+    "the question, with a question mark",
+    "what everybody thinks first, and that it is wrong",
+    "we look closer, at the one part that does it",
+    "what that part does, one step in each line, and each step leads to the next",
+    "the new problem that this makes, asked as a question, and how it is solved",
+    "back to the first moment: So, and now it looks different and a little funny"
+   ],
+   "question": "Why doesn't a gecko fall off the ceiling?",
+   "lines": [
+    "There's a lizard on your ceiling. And you're eating soup right under him.",
+    "So why doesn't he fall in?",
+    "You'd think his feet are sticky. Nope! No glue. No suction cups. They're completely dry.",
+    "So let's look under his toe.",
+    "It's covered in tiny hairs. And every hair splits into even tinier tips.",
+    "Now, when two things get really, really close, they pull on each other. Just a tiny bit.",
+    "One hair could only hold up an ant. But he has millions of them.",
+    "So how does he ever let go? He peels! He curls his toes up, like tape, and the hairs just pop off.",
+    "Stick. Peel. Stick. Peel. That's how you walk on a ceiling.",
+    "So relax. He's not going to fall. He might jump, though."
+   ]
+  },
+  "case": {
+   "when": "something that goes wrong for you and has two or three causes",
+   "beats": [
+    "the trouble, happening to \"you\" right now, as if it were a crime",
+    "somebody takes the case and says how many suspects there are",
+    "suspect number one: what it did, and what it says",
+    "it lied: what it really does to you",
+    "suspect number two: what it did, and what it says",
+    "But: what it really does to you",
+    "the last suspect is the one nobody expected",
+    "So who did it? The answer, and how they work together",
+    "So: what you do about each of them, in the same order",
+    "case closed, with a small joke about the first moment"
+   ],
+   "question": "Why can't you fall asleep?",
+   "lines": [
+    "It's three in the morning. You're wide awake. And somebody stole your sleep.",
+    "Lucky for you, I'm a detective. And I've got three suspects.",
+    "Suspect number one. Coffee. He was here in the afternoon. He says he left.",
+    "He lied. Hours later, a lot of him is still in there, blocking the signal that tells your brain you're tired.",
+    "Suspect number two. Your phone. He says he only wanted to show you one more video.",
+    "But his light gets in your eyes, and your brain thinks the sun's still up.",
+    "And suspect number three. The one who got into bed, and started thinking about something dumb they said years ago.",
+    "Yeah. That's you. Your brain is standing guard, like there's a burglar in the house.",
+    "So who did it? All three. They work together. They always do.",
+    "So stop the coffee early. Leave the phone in another room. And write the dumb thing down.",
+    "Case closed. Now go to sleep."
+   ]
+  },
+  "invention": {
+   "when": "an everyday thing that somebody made because something was bad without it",
+   "beats": [
+    "what happens to \"you\" if this little thing is missing or broken",
+    "where you have it at home, and the question what it is there for",
+    "how it was without it, and that this looks fine at first",
+    "But: the bad thing that then happens",
+    "So: the simple thing that somebody did about it",
+    "Now: how that works, one step in each line",
+    "in one short line, what it really is",
+    "But: the one way to break it",
+    "So: what you do when that happens to you",
+    "one last short joke about the first line"
+   ],
+   "question": "Why does the pipe under your sink have a bend?",
+   "lines": [
+    "If this little puddle dries up, the sewer comes into your house.",
+    "There's one under your sink. There's one in your toilet. So what's it doing there?",
+    "Well, here's a toilet with a straight pipe. You flush, and everything goes down. Lovely!",
+    "But a pipe works both ways. And now, the smell comes up.",
+    "So a watchmaker did something very simple. He bent the pipe.",
+    "Now, every time you flush, a little water stays behind in the bend. More water can push past it. But the smell can't.",
+    "So it's a door, made of water. And every flush shuts it again.",
+    "But there is one way to break it. Just leave it alone.",
+    "A drain that nobody uses slowly dries out. And then the door is wide open.",
+    "So if a bathroom nobody uses starts to smell weird, don't panic. Run some water.",
+    "There. Door's shut. You're welcome."
+   ]
+  },
+  "mystery": {
+   "when": "something strange from history, or something that nobody knows for sure",
+   "beats": [
+    "\"you\" are in the middle of the strange thing, as if you lived then",
+    "it is real: where one can see it today",
+    "how much of it there is, or how far it went",
+    "And here's the strange part: what makes it even stranger",
+    "So why? The question, with a question mark",
+    "what we know for certain about the people of that time",
+    "Some say: the first explanation",
+    "Or maybe: the second explanation",
+    "what is known and what is not, said honestly",
+    "back to the first moment, and it is still going on"
+   ],
+   "question": "Why did monks draw knights who fight snails?",
+   "lines": [
+    "You're a knight. You've got a sword, a shield, and a very shiny helmet. And you're about to lose. To a snail.",
+    "This is real. Open a book from seven hundred years ago, look at the edge of the page, and there they are.",
+    "Knights, fighting snails. Not once. In book after book.",
+    "And here's the strange part. The knights keep losing! They drop their swords. Some of them get down on their knees.",
+    "So why would anybody draw that?",
+    "Well, these books were made by hand. And the edge of the page was where the artists got to be silly.",
+    "Some say the snail was a joke about money lenders, because nobody liked them.",
+    "Or maybe the joke was on the knight. All that armor. And he's scared of something you'd find on a lettuce.",
+    "And the truth is, nobody knows. Everyone who got the joke has been gone for centuries.",
+    "But he's still in there. Still losing."
+   ]
+  }
+ },
+ "ideas": [
+  ["Why does your nose stop smelling your own house?", "riddle"],
+  ["Why do your fingers wrinkle in the bathtub?", "riddle"],
+  ["Why can a cat fall and land on its feet?", "riddle"],
+  ["How does a woodpecker hit a tree all day without a headache?", "riddle"],
+  ["Why does metal feel colder than wood in the same room?", "riddle"],
+  ["Why does popcorn pop?", "riddle"],
+  ["How does a chameleon change its color?", "riddle"],
+  ["Why do onions make you cry?", "riddle"],
+  ["How do bees tell each other where the flowers are?", "riddle"],
+  ["Why does your stomach growl in a quiet room?", "riddle"],
+  ["How does noise-cancelling make a loud plane quiet?", "riddle"],
+  ["How can a heavy steel ship float?", "riddle"],
+  ["Who ruined your battery overnight?", "case"],
+  ["Who made your bread go hard?", "case"],
+  ["Why is your room full of dust again?", "case"],
+  ["Who stole your other sock?", "case"],
+  ["Why did your houseplant die?", "case"],
+  ["Why are you tired after lunch?", "case"],
+  ["Why does the mirror fog up after a shower?", "case"],
+  ["Why do airplane windows have a tiny hole?", "invention"],
+  ["Why do pen caps have a hole in the top?", "invention"],
+  ["Why do jeans have tiny metal rivets?", "invention"],
+  ["Why does a zipper hold so tight?", "invention"],
+  ["Why are the edges of coins ridged?", "invention"],
+  ["Why does a tape measure have a loose hook at the end?", "invention"],
+  ["Why do trains run on loose stones?", "invention"],
+  ["Why do skyscrapers have a giant ball near the top?", "invention"],
+  ["Why did a whole town start to dance in 1518?", "mystery"],
+  ["Who built the stone heads of Easter Island, and how did they move?", "mystery"],
+  ["Why did doctors in the plague wear a beak?", "mystery"],
+  ["Why can nobody read the Voynich manuscript?", "mystery"],
+  ["How did the stones of Stonehenge get there?", "mystery"]
+ ]
+}

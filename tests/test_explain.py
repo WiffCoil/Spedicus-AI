@@ -75,6 +75,8 @@ class ExplainTests(Base):
             asked.append(request)
             if shape is None:
                 return "\n".join(f"{n}. {say}" for n, say in enumerate(says, 1))
+            if "kind" in shape["properties"]:
+                return {"kind": "invention"}
             if "b_steps" in shape["properties"]:
                 return {"a_question": "How is chocolate made?", "b_steps": list(steps), "c_surprise": "The beans are bitter.", "d_moment": "You bite into a cocoa bean, and it is bitter."}
             if "a_shows" in shape["properties"]:
@@ -113,6 +115,11 @@ class ExplainTests(Base):
         end = "So your chocolate began as something nobody would eat."
         film, script, asked = self.story(says, {*says, end}, again=end)
         self.assertEqual([l["say"] for l in script["lines"]], [says[0], "So how is chocolate made?", *says[2:], end])
+        copied = "So the lizard is not going to fall into your soup."  # The end of another film is no end.
+        film, script, asked = self.story(says, {*says, copied}, again=copied)
+        self.assertEqual([l["say"] for l in script["lines"]], [says[0], "So how is chocolate made?", *says[2:]])
+        self.assertFalse(film.ends([{"say": s} for s in ("You cut an onion, and your eyes water.", "Now the gas flies up.")]))
+        self.assertTrue(film.ends([{"say": s} for s in ("You cut an onion, and your eyes water.", "Now the onion stops screaming, and your eyes stop crying.")]))
 
     def test_it_is_a_story_without_sources_too(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "Now the beans go into bags.", "So a bitter bean becomes your chocolate."]
@@ -120,6 +127,122 @@ class ExplainTests(Base):
         film.sources = film.whole = []
         with mock.patch.object(film, "research", lambda *args: ""), mock.patch.object(film, "write", side_effect=AssertionError("the old way")):
             self.assertEqual([l["say"] for l in shorts.Line.script(film, "chocolate", 25)["lines"]], says)
+
+    def test_the_storybook_can_be_learned_from(self):
+        film = self.film()
+        for name, shape in explain.SHAPES.items():
+            says = [{"say": s} for s in shape["lines"]]
+            self.assertTrue(re.search(r"\byou", shape["lines"][0], re.I) or "your" in shape["lines"][0], name)
+            self.assertTrue(any("?" in s for s in shape["lines"]) and film.ends(says), name)
+            self.assertTrue(all(len(s) <= 130 for s in shape["lines"]) and 6 < len(shape["beats"]) <= len(shape["lines"]), name)
+            self.assertFalse([a for n, a in enumerate(shape["lines"]) for b in shape["lines"][:n] if film.same(a, b)], name)
+        ideas = explain.BOOK["ideas"]
+        self.assertEqual({kind for _, kind in ideas}, {*explain.SHAPES})
+        self.assertEqual(len({q for q, _ in ideas}), len(ideas))
+
+    def test_he_has_ideas_of_his_own(self):
+        kinds, used = dict(explain.BOOK["ideas"]), []
+        for _ in kinds:
+            used.append(explain.own_idea(self.root))
+        self.assertEqual({*used}, {*kinds})  # Each of them once, before one comes again.
+        self.assertTrue(all(kinds[a] != kinds[b] for a, b in zip(used[:12], used[1:12])))
+        self.assertIn(explain.own_idea(self.root), kinds)
+        before = (self.root / "ideas-used.json").read_text(encoding="utf-8")
+        explain.own_idea(self.root, keep=False)
+        self.assertEqual((self.root / "ideas-used.json").read_text(encoding="utf-8"), before)
+        for said in ("your idea", "", "surprise me", "anything you like", "Your choice!"):
+            self.assertTrue(explain.UP_TO_YOU.fullmatch(said), said)
+        for said in ("cats", "why popcorn pops", "a new idea for a cat bed", "ideas in physics"):
+            self.assertFalse(explain.UP_TO_YOU.fullmatch(said), said)
+
+    def test_the_question_decides_how_it_is_told(self):
+        says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "Now the beans go into bags.", "So a bitter bean becomes your chocolate."]
+        _, _, asked = self.story(says, {*says})
+        told = [a for a in asked if a.startswith("You explain things so well")]
+        self.assertEqual(len(told), explain.DRAFTS)
+        self.assertIn("So let's look under his toe.", told[0])
+        self.assertNotIn("Suspect number one", told[0])
+        film, offered = self.film(), []
+        film.ask = lambda role, request, shape: offered.append(shape["properties"]["kind"]["enum"]) or {"kind": "riddle"}
+        for topic, question in (("onions", "Why do onions make you cry?"), ("the plague", "Why did doctors in the plague wear a beak?")):
+            film.topic, film.question = topic, question
+            film.kind(["It is so."])
+        self.assertEqual((len(offered), offered[0]), (1, ["riddle", "mystery"]))  # An onion is only a riddle: nobody invented it, and it has one culprit.
+        film.topic, film.question = "your battery is empty every morning", "Why does a battery run down overnight?"
+        film.kind(["It is so."])
+        self.assertIn("case", offered.pop())
+        film.topic, film.question = "pen caps", "Why do pen caps have a hole in the top?"
+        film.kind(["It is so."])
+        self.assertIn("invention", offered.pop())
+        film.question = "Who ruined your phone battery overnight?"
+        film.topic = "phone"
+        self.assertEqual((film.kind([]), len(offered)), ("case", 1))
+        film.topic = "Why do jeans have tiny metal rivets?"
+        self.assertEqual((film.kind([]), len(offered)), ("invention", 1))
+
+    def test_the_telling_that_hangs_together_is_taken(self):
+        film = self.film()
+        film.question, film.steps = "Why does popcorn pop?", "- Water sits inside the corn.\n- The water turns to steam.\n- The steam breaks the shell."
+        good = ["You heat a pan of corn, and suddenly it shoots at you.", "So why does corn explode?", "Because there is a drop of water inside every corn.", "Now the pan heats that water, and it turns to steam.",
+                "But the shell of the corn is hard, so the steam can't get out.", "So the steam pushes and pushes, until the shell breaks. Pop!", "So your corn never wanted to shoot at you. It just had to let off steam."]
+        facts = ["Popcorn is a snack.", "Many farms grow maize in summer.", "Butter tastes good on it.", "Cinemas sell large buckets.", "Some machines are red.", "People enjoy movies."]
+        copied = ["You see a gecko on the ceiling above your soup.", "So why doesn't the gecko fall?", "But his feet are dry, no glue, no suction cups.", "Now look under the toe, at the tiny hairs.", "So he peels his toes like tape.",
+                  "So relax, he won't fall into your soup."]
+        self.assertGreater(film.grip(good), max(film.grip(facts), film.grip(copied)) + .3)
+        self.assertGreater(film.grip(good), film.grip([*good[:-1], "Now look under his toe. " + good[-1]]) - .01)
+        self.assertGreater(film.grip(good), film.grip([*good[:3], good[3].replace("steam", "poly-vinyl-steam"), *good[4:]]) + .1)
+        self.assertGreater(film.grip(good), film.grip([*good[:3], "The water turns to steam.", *good[4:]]) + .1)  # A step, word for word.
+        self.assertEqual([w for w in "alliinase syn-propanethial-S-oxide release staircase increase inside noise-cancelling machine because".split() if explain.HARD.search(w)], ["alliinase", "syn-propanethial-S-oxide"])
+        self.assertGreater(film.grip(good), film.grip([s.rstrip(".") + ", like a dog in a hat." for s in good]))
+
+    def test_a_line_that_comes_out_of_nowhere_is_tied_to_the_story(self):
+        says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "Large ships cross the ocean.", "So a bitter bean becomes your chocolate."]
+        tied = "And when the beans are dry, ships carry them across the ocean."
+        film, script, asked = self.story(says, {*says, tied}, again=tied)
+        self.assertEqual([l["say"] for l in script["lines"]], [*says[:3], tied, says[4]])
+        self.assertIn("Line 4 comes out of nowhere", next(a for a in asked if "out of nowhere" in a))
+        self.assertIn(tied, film.report())
+        film, script, _ = self.story(says, {*says}, again="And then a dragon eats all the beans.")  # Rather loose than wrong.
+        self.assertEqual([l["say"] for l in script["lines"]], says)
+
+    def test_a_joke_is_not_checked_like_a_fact(self):
+        film = self.film()
+        film.topic, film.question, film.steps = "onions", "Why do onions make you cry?", "- The knife cuts the cells open.\n- A gas floats up.\n- It touches the water on your eye."
+        film.ask = lambda *args: {"a_how": "The gas does it.", "b_true": "no"}
+        for joke in ("Lucky for you, I'm a detective, and I've got one suspect.", "He says he was in the fridge all night.", "So relax. The onion isn't angry with you.", "Everyone says the sharp gas makes you cry."):
+            self.assertEqual(film.holds(joke)[0]["where"], explain.JOKE, joke)
+        for claim in ("He sprays water right into your eye.", "The gas goes into your nose.", "He is 900 years old.", "You'd think the gas does it. Nope! The cells on your eye do it.", "Bananas grow on trees."):
+            self.assertIsNone(film.holds(claim)[0], claim)
+        film.steps = ""  # Before anything is known, everything is checked.
+        self.assertIsNone(film.holds("Lucky for you, I'm a detective.")[0])
+
+    def test_he_shows_how_he_wrote_it(self):
+        says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "The bean is blue.", "Now ships carry the bags across the ocean.", "So a bitter bean becomes your chocolate."]
+        film, script, _ = self.story(says, {s for s in says if "blue" not in s}, again="It is green.")
+        notes = film.notebook()
+        for part in ("Kind of story: riddle", "TAKEN", "Try 3", "- Not right: The bean is blue.\n  Because: it is not so", "Left out. This was no better: It is green."):
+            self.assertIn(part, notes)
+        film.sure = True
+        with mock.patch.object(explain, "Film", lambda *args: film), mock.patch.object(film, "script", lambda *args: script), \
+                mock.patch.object(film, "make", side_effect=AssertionError("no video was asked for")):
+            text = self.ok("make_short", topic="chocolate", only_script=True)
+        saved = next(self.box.folder.glob("Script *.txt")).read_text(encoding="utf-8")
+        self.assertTrue(all(l["say"] in saved and l["say"] in text and l["say"] in self.box.said[-1] for l in script["lines"]))
+        self.assertIn("The bean is blue.", saved)
+        self.assertNotIn("The bean is blue.", self.box.said[-1])
+
+    def test_the_end_is_not_told_in_the_middle(self):
+        film = self.film()
+        gas = "The gas flies up and meets the water in your eyes."
+        self.assertTrue(film.same("In your eyes the gas meets water.", gas))
+        self.assertFalse(film.same("Your eyes make tears to wash it away.", gas))
+        says = ["You bite into a cocoa bean, and it is bitter.", "Who would eat that?", "But farmers dry the beans in the sun.", "The bean is blue.", "Now ships carry the bags across the ocean.", "So a bitter bean becomes your chocolate."]
+        film, script, asked = self.story(says, {s for s in says if "blue" not in s}, again="Ships carry bags over the ocean.")
+        self.assertEqual([l["say"] for l in script["lines"]], [s for s in says if "blue" not in s])
+        self.assertIn(f"After that it says: {says[4]}", next(a for a in asked if "Write that line again" in a))
+        twice = [*says[:3], "Farmers dry the beans in the sun, so they dry.", *says[4:]]
+        film, script, _ = self.story(twice, {*twice})
+        self.assertEqual([l["say"] for l in script["lines"]], [*says[:3], *says[4:]])
 
     def test_the_lines_of_a_story_are_told_apart(self):
         film = self.film()
