@@ -66,6 +66,12 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             if self.headers.get("Host") in ours and (
                     origin is None or origin in {f"http://{h}" for h in ours}):
                 return True
+            if 0 < (size := int(self.headers.get("Content-Length") or 0)) <= MAX_REQUEST:  # Windows cuts the line if an answer comes before everything was read.
+                self.connection.settimeout(5)
+                try:
+                    self.rfile.read(size)
+                except OSError:
+                    pass
             self._send(403, {"error": "Only Spedicus's own page can use this."})
             return False
 
@@ -207,6 +213,10 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             if self.path == "/api/stop":
                 agent.stop()
                 return self._send(200, {})
+            if self.path == "/api/aside":  # Said while he works.
+                if desk.guest or not agent.working or (data.get("private") is True) != agent.toolbox.private or not text.strip():
+                    return self._send(409, {"error": "idle"})
+                return self._stream(agent.aside(text))
             if self.path in ("/api/update", "/api/save"):
                 return self._update(data)
             if self.path == "/api/graphics" and graphics:
@@ -476,12 +486,15 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             self._send(200, {"name": target.name})
 
         def _chat(self, text, think, aloud=False):
+            self._stream(agent.ask(text, think, aloud), agent.stop)
+
+        def _stream(self, events, gone=lambda: None):
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             watching = True
-            for event in agent.ask(text, think, aloud):
+            for event in events:
                 if not watching:
                     continue  # Let the agent finish stopping cleanly.
                 try:
@@ -489,7 +502,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                     self.wfile.flush()
                 except OSError:  # The page was closed, so nobody can press Stop.
                     watching = False
-                    agent.stop()
+                    gone()
 
     server = Server(("127.0.0.1", port), Handler)
     server.world, server.updates, updates.end = world, updates, server.shutdown

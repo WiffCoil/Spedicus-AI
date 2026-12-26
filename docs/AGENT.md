@@ -79,7 +79,9 @@ something goes wrong. *Always thinks* is slower but can help with puzzles and tr
 
 - A new chat starts with things to try. **+** in the message box has them too, and adds files. You can also drop files
   on the page or paste a copied picture.
-- Type while it works: the message waits above the box and goes out when it is done. You can still change or remove it.
+- Talk to it while it works, for example in the middle of a video: ask how far it is, chat, or tell it what to do next. It answers right
+  away and the work goes on. What you ask it to do is done after the job it is at. If it cannot answer just then, the message waits above
+  the box and goes out when it is done.
 - **Change** under your last message, or the up arrow in the empty box, takes that message back so that you can word it
   differently. **Try again** asks the same once more. What it already did to files stays done.
 - What it did between two answers is one line, such as *5 steps*. Click it to see each step.
@@ -209,6 +211,18 @@ folder.
   a list of facts: something has a job, something is in its way, and one thing leads to the next. After the middle comes a surprise, and the
   last line goes back to the first moment. Spedicus first finds out step by step how it really goes and checks that, then tells it, and
   then checks every line again. The voice takes its time, about 130 words a minute.
+- **Four kinds of stories:** a riddle (*why doesn't a gecko fall off the ceiling?*), a case with suspects (*who stole your sleep?*), an invention
+  (*why is the pipe under your sink bent?*) and a mystery from history (*why did monks draw knights who fight snails?*). The question decides which
+  one it is. Each has its own turns and a finished film to learn from, in `spedicus/agent/storybook.json`; more can be added there.
+  He tells every story three times and takes the one that hangs together best. Lines that repeat something or give away the end go out, and a
+  line that comes out of nowhere is tied to the one before.
+- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet. For these 32 questions the storybook
+  also has the facts, written down and checked before, so that he does not have to guess. Everything else he looks up.
+- **If something breaks while he films:** a lost connection or a browser that stops does not end the film. He goes on with the pictures that are
+  still missing. If it does not work at all, the message says what went wrong and how many pictures there were.
+- **Only the script:** *"Write only the script for a short about why popcorn pops"* is much faster than a whole video. The text file has the script,
+  and below it how he wrote it: the kind of story, all three tries, and what the checks changed. A finished video has the same in `how-it-was-written.txt`.
+  That is what somebody needs who wants to help him to get better.
 - **Animation:** solid 3D people act out every line, drawn like a cartoon with ink lines and lit like a film, with soft
   shadows, shine and a background that is out of focus: a farmer digs, a cook stirs, a worker pushes,
   in 26 places, from a kitchen to the inside of the body, a machine or the ground. Things are cut open to show what is inside and get
@@ -282,6 +296,30 @@ Spedicus never sees your password and may only upload. **Disconnect** in Setting
 permission is in `.spedicus/youtube.json` in your home folder, so do not share that file. TikTok and
 Instagram are on the [task board](ROADMAP.md): for now, post the file there yourself.
 
+
+## Stories
+
+Ask *"Write me a story about a lighthouse keeper who finds a message in a bottle"*. Say how long you want it, up to 3,000 words. Spedicus does not
+just start writing, because then a small model forgets where it began:
+
+1. If the internet is on, he looks up what the place or the work in it is really like.
+2. He tells what happens in a few sentences, as one tells it to a friend: who wants what and why, what goes wrong because of what they do, and how it
+   ends. He does that three times and takes the one in which the sentences and the end have the most to do with what came before. That is counted,
+   so it finds loose stories, not dull ones.
+3. He writes it out in scenes: up to 1,000 words in one go, a longer one in parts, each with everything before it in front of him. What he says twice is
+   left out.
+4. He reads it like a stranger. If it does not say what somebody wants or why something goes wrong, or somebody turns up out of nowhere, he
+   writes that place again.
+
+You see the story in the chat, and it is saved as a text file in the current folder.
+
+- *"Write the next chapter of The Old Key.txt"*: he reads what happened and goes on from there, with the same people.
+- *"Make my story.txt hang together"* or *"Give the story a sadder ending"*: he changes only the paragraphs that need it, and saves a new file
+  next to the old one.
+- *"Practise writing stories, 5 rounds"*: in each round he reads advice about one part of the craft on the internet, makes up the same story three times
+  without and three times with it, and measures how well they hang together. Only a rule that helped is kept, and he uses the last 8 in all later stories. They are in
+  `craft.json` in the data folder; delete that file to start over. He never practises on his own.
+- *"Remember that my stories should end happily"*: he keeps to that.
 
 ## Cartoons
 
