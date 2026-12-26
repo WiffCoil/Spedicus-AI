@@ -128,6 +128,8 @@ HEAD = "The same head as in the picture in the same place and size, remade " + S
         "It looks straight at the camera, relaxed, mouth closed.")
 FACE = ("The same picture of the same head in the same place and size, facing the camera, with the same neck, skin, {head}, on the same flat pure {back} background. Only the face changes, to a strongly exaggerated expression like in an animated film: {says}. "
         "No text.")
+EDIT = ("The same picture of the same person in the same place, pose and size, with the same face, the same skin and the same soft white light. Only this changes: {wish}. Everything that this does not concern stays exactly as it is. "
+        "The background is one perfectly flat solid pure {back} color, and none of it shines onto the person. No text.")
 FEELINGS = {
     "happy": "laughing happily with a big open smile that shows the upper teeth, cheeks pushed up, eyes open and looking straight at the camera with clearly visible irises and pupils", "scared": "terrified, screaming with a wide open mouth, very wide open eyes, brows raised high",
     "angry": "furious, brows pulled down hard, wrinkled nose, bared clenched teeth", "sad": "very sad and crying, inner ends of the brows raised, corners of the mouth pulled down, trembling lower lip, tears on the cheeks",
@@ -216,15 +218,33 @@ def painted(box, to, like, says, check):
     return best.get("wrong")
 
 
-def make(box, name, look, to, tell=None, raw=None, critic=None):
+def before(name, home):
+    """The paintings that somebody was made from, as (folder, what puppet.json says), or None if they were not kept."""
+    folder = find(name, home)
+    if not folder or not all((folder / "paintings" / f"{part}.jpg").is_file() for part in ("body", "calm")):
+        return None
+    try:
+        said = json.loads((folder / "puppet.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return (folder / "paintings", said) if {"drawn", "back"} <= set(said) else None
+
+
+def make(box, name, look, to, tell=None, raw=None, critic=None, change=None):
     """Paint a whole person into the folder to: about 14 paintings. Returns whether that worked. raw: a folder that keeps the paintings, for a next time.
-    critic(part, picture, words) looks at the body and at the calm face, and returns None or better words for "clothes" or "head"."""
+    critic(part, picture, words) looks at the body and at the calm face, and returns None or better words for "clothes" or "head".
+    change: (what before() returned, the parts of "head" and "body" that change, the wish). Then the rest of the old paintings stays, so that it is still the same person."""
     tell, back = tell or (lambda text: None), backs(look)
     who, head, clothes = words(name, look)
+    drawn_as = {"body": look, "face": look}
+    if change:
+        (there, old), parts, wish = change
+        drawn_as = old["drawn"]  # A changed painting still has the size and place of the first drawing.
+        back = back[0] if "body" in parts else old["back"][0], back[1] if "head" in parts else old["back"][1]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         work = Path(raw or temp)
         work.mkdir(parents=True, exist_ok=True)
-        lines = {part: drawn(box, look, BACKS[b])[part] for part, b in zip(("body", "face"), back)}
+        lines = {part: drawn(box, drawn_as[part], BACKS[b])[part] for part, b in zip(("body", "face"), back)}
         size = 1.08 if look.get("age") == "kid" else 0.98 if look.get("age") == "teen" else 0.95  # Of the head, as in stage/body.js.
         for part in ("body", "face"):
             (work / f"drawn-{part}.png").write_bytes(lines[part].pop("picture"))
@@ -235,6 +255,14 @@ def make(box, name, look, to, tell=None, raw=None, critic=None):
         jobs = [("body", "drawn-body", BODY, {"part": "body", "least": 0.66}),
                 ("bare", "body", BARE, {"part": "bare", "least": 0.86, "neck": lines["body"]["y"] - 470 * lines["body"]["scale"]}), ("calm", "drawn-face", HEAD, {"part": "face", "least": 0.7, "slim": slim})]
         jobs += [(feeling, "calm", FACE.replace("{says}", says), {"part": "face", "least": 0.88, "calm": True, "eyes": eyes, "at": sides, "wide": 15 * lines["face"]["scale"], "shut": feeling in ("shut", "talk") or "shades" in look.get("extras", [])}) for feeling, says in FEELINGS.items() if says]
+        if change:
+            for part, file in (("body", "body"), ("body", "bare"), ("head", "calm")):
+                if (there / f"{file}.jpg").is_file() and not (part in parts and file == "bare"):
+                    shutil.copy(there / f"{file}.jpg", work / f"{'old-' if part in parts else ''}{file}.png")  # Whoever opens it looks at what is inside.
+            if "body" not in parts and not (work / "bare.png").is_file():
+                (work / "bare.none").touch()
+            said["wish"] = wish
+            jobs = [(p, f"old-{p}", EDIT, {**check, "least": 0.6}) if p == "body" and "body" in parts or p == "calm" and "head" in parts else (p, like, says, check) for p, like, says, check in jobs]
         for number, (part, like, says, check) in enumerate(jobs, 1):
             tell(f"Painting the {name}: picture {number} of {len(jobs)}.")
             if part == "bare" and not (work / "bare.png").is_file():
@@ -287,7 +315,8 @@ def make(box, name, look, to, tell=None, raw=None, critic=None):
                      "arm": {"shoulder": ARM.get(look.get("build"), 92) * (0.9 if age == "kid" else 1), "hand": 78, "leg": LEG.get(look.get("build"), 42) * (0.9 if age == "kid" else 1)},
                      "faces": {f: str(work / f"{f}.png") for f in FEELINGS if (work / f"{f}.png").is_file()}}, temp)
         made = json.loads((draft / "puppet.json").read_text(encoding="utf-8"))
-        (draft / "puppet.json").write_text(json.dumps({**made, "said": {k: said[k] for k in ("clothes", "head")}}), encoding="utf-8")
+        (draft / "puppet.json").write_text(json.dumps({**made, "said": {k: said[k] for k in ("clothes", "head")}, "drawn": drawn_as, "back": back}), encoding="utf-8")
+        worked(box, {"part": "store", "files": [str(work / f"{p}.png") for p in ("body", "bare", "calm") if (work / f"{p}.png").is_file()], "to": str(draft / "paintings")}, temp)
         to = Path(to)
         shutil.rmtree(to, ignore_errors=True)
         to.parent.mkdir(parents=True, exist_ok=True)

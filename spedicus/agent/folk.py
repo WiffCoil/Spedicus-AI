@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 
+from . import realistic
 from .cartoon import FEELINGS, PEOPLE, PLACES, SIZES, form, rows
 
 WORDS = {
@@ -49,6 +50,13 @@ class Folk:
 
     def keep(self, name, look):
         self.own[name] = look
+        self._save()
+
+    def drop(self, name):
+        self.own.pop(name, None)
+        self._save()
+
+    def _save(self):
         self.file.parent.mkdir(parents=True, exist_ok=True)
         draft = self.file.with_suffix(".tmp")
         draft.write_text(json.dumps(self.own, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -96,6 +104,7 @@ def cast(film, lines, known):
     said = "\n".join(l["say"] for l in lines)
     found = film.ask("You choose the actors for a short cartoon by filling in a form.", ASK.format(known=", ".join(n for n in known if n != "nobody"), most=MOST) + f"\n\nThe story:\n{said}",
                      form(people=rows(form(a_name=str, **FIELDS), 0, MOST)))["people"]
+    acting = {n.split()[-1] for n in getattr(film, "drawn", None) or ()}  # An otter that plays along already is no person too.
     heard, names = f" {re.sub(r'[^a-z-]+', ' ', said.lower())} ", []
     for name in film.folk.ready:  # Who is named and there already costs nothing.
         if name not in known and re.search(rf"\b{re.escape(name)}s?\b", heard):
@@ -104,6 +113,8 @@ def cast(film, lines, known):
         name = plain(made["a_name"])
         if not name or name in (*known, *names, *PLACES, *SIZES, *FEELINGS, "narrator", "thing", "nothing") or not any(re.search(rf"\b{re.escape(w)}s?\b", heard) for w in name.split()):
             continue  # Nobody whom the story does not mention.
+        if name.split()[-1] in acting or not film.folk.find(name) and realistic.find(name.split()[-1], loose=False):
+            continue  # Small models also name animals and things.
         if not (there := film.folk.find(name)):
             film.box.tell(f"Putting together a new person: the {name}.")
             look = look_of(made)
@@ -114,14 +125,38 @@ def cast(film, lines, known):
     return names[:MOST + 1]
 
 
+HEADS = r"hair\w*|head|face|beard|mou?stache|mustache|goatee|glasses|sunglasses|spectacles|hat|cap|beanie|crown|helmet|mask|eye\w*|ears?|earrings?|nose|lips?|mouth|bald|freckles|wrinkles|ponytail|braids?|bun|afro|mohawk|makeup|scar"
+BODIES = r"cloth\w*|dress|skirt|shirt|t-shirt|hoodie|sweater|jacket|coat|suit|uniform|trousers|pants|jeans|shorts|shoes?|boots?|sneakers|tie|scarf|cape|belt|robe|apron|costume|outfit|gloves|armor|bag|badge"
+WORN = ("tie", "bow", "scarf", "cape", "badge", "stethoscope")
+
+
+def concerns(wish):
+    """Which parts of somebody a wish is about. Both if it does not say so, as with "make him older"."""
+    parts = {part for part, sign in (("head", HEADS), ("body", BODIES)) if re.search(rf"\b({sign})\b", wish, re.I)}
+    return parts or {"head", "body"}
+
+
 def change(film, name, wish):
-    """Give somebody the look that the user asked for, and keep it."""
+    """Give somebody the look that the user asked for, and keep it. What the wish is not about stays. Returns the parts that changed."""
     from . import puppets
-    old = named(film.folk.own.get(name) or puppets.looks().get(name) or {})
+    was, parts = film.folk.own.get(name) or puppets.looks().get(name) or {}, concerns(wish)
+    old = named(was)
     made = film.ask("You choose how a cartoon person looks by filling in a form.", f"The person: {name}" + f"\nThe look now: {json.dumps(old)}" + f"\nThe user wants this: {wish}\n\nFill in the whole new look. Change what the user wants, and keep everything else as it fits this person.", form(**FIELDS))
     look = look_of(made)
-    look["clothes"] = dressed(film, name, look, wish)
+    if was and len(parts) == 1:
+        mine = [e for e in look["extras"] if (e in WORN) != ("head" in parts)]
+        rest = {k: v for k, v in was.items() if k not in (("cut", "hat", "hair") if "head" in parts else ("wear", "top", "top2", "legs", "shoe", "clothes"))}
+        extras = [e for e in was.get("extras", []) if (e in WORN) == ("head" in parts)]
+        look = {**{k: v for k, v in look.items() if k in (("cut", "hat", "hair") if "head" in parts else ("wear", "top", "top2", "legs", "shoe"))}, **rest, "extras": [*extras, *mine]}
+    if "head" in parts and was.get("face_words"):
+        look["face_words"] = " ".join(film.ask("You describe people for a painter.", f"The head so far: {was['face_words']}\nThe user wants this changed: {wish}\n\nDescribe the whole head again in at most 40 words, with that change in it.",
+                                               form(a_head={"type": "string", "maxLength": 300}))["a_head"].split()).strip(' ."')
+    elif was.get("face_words"):
+        look["face_words"] = was["face_words"]
+    if "body" in parts:
+        look["clothes"] = dressed(film, name, look, wish, puppets.words(name, was)[2] if was and parts == {"body"} else "")
     film.folk.keep(name, look)
+    return parts
 
 
 # How to paint somebody well. This was found out while the ready people were painted; what Spedicus finds out himself is added to it.
@@ -158,11 +193,14 @@ def advice(film):
     return "What helps:\n" + "\n".join(f"- {text}" for text in (*LESSONS, *lessons(film.box.home)))
 
 
-def dressed(film, name, look, wish=""):
-    """The clothes in words, for the painter. The lists alone only know ordinary ones."""
-    return " ".join(film.ask("You are the costume designer of an animated film.", f"The person: {name}\nThe look: {json.dumps(named(look))}" + (f"\nThe user wants: {wish}" if wish else "")
-                             + f"\n\n{advice(film)}\n\nDescribe the clothes from the neck to the shoes in at most 40 words, so that everybody sees that this is a {name}.",
+def dressed(film, name, look, wish="", was=""):
+    """The clothes in words, for the painter. The lists alone only know ordinary ones. was: what they were before the wish.
+    The wish itself comes first: a small model turns a red leather jacket into a black one."""
+    asked = re.sub(r"^\W*(please )?((give|make|put|dress|let) (him|her|them|it|the \w+|\w+)( wear| have| in| into| on)?|(he|she|they) (wears?|should wear|has|have)|with|in)\b\s*", "", wish.strip(), flags=re.I) if was else ""
+    made = " ".join(film.ask("You are the costume designer of an animated film.", f"The person: {name}\nThe look: {json.dumps(named(look))}" + (f"\nThe clothes so far: {was}" if was else "") + (f"\nThe user wants: {wish}" if wish else "")
+                             + f"\n\n{advice(film)}\n\nDescribe the clothes from the neck to the shoes in at most 40 words, so that everybody sees that this is a {name}. Nothing about the hair or the face.",
                              form(a_clothes={"type": "string", "maxLength": 300}))["a_clothes"].split()).strip(' ."')
+    return f"{asked}. {made}"[:300] if asked else made
 
 
 def portray(film, name, picture, wish=""):

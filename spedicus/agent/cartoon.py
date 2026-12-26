@@ -225,14 +225,28 @@ def worn_out(lines, allowed=""):
 # When a line says how something moves, that is what must be seen.
 MOVING = {"swallows": r"\b(swallow|gobble|devour|eat)s?\b|drinks", "grows": r"grow|swell|gets? (big|huge|giant)", "shrinks": r"shrink", "falls": r"\bfalls?\b|drops? ", "flies in": r"\bfl(y|ies)\b", "melts": r"melt",
           "explodes": r"explod|bursts?\b", "breaks": r"\bbreaks?\b|shatter|cracks?\b", "jumps": r"\b(jump|hop|leap|climb)s?\b", "chases": r"chas|follows?\b",
-          "runs": r"\b(run|drive|roll|race)s?\b|escap", "spins": r"\b(spin|dance)", "shakes": r"shiver|trembl|shak", "hides": r"\bhid(es?|ing)\b|sneak"}
+          "runs": r"\b(run|drive|roll|race)s?\b|escap", "spins": r"\b(spin|dance)", "shakes": r"shiver|trembl|shak", "hides": r"\bhid(es?|ing)\b|sneak",
+          "knocks at the door": r"\b(knock|bang)s? (at|on) (the|your)\b|rings? (the|your) (door)?bell", "opens the door": r"\bopens? (the|your) (front )?door\b",
+          "sits in your chair": r"\bsits?\b.*\b(chair|sofa|couch|seat|armchair)\b", "waves": r"\bwaves?\b", "talks": r"\b(sing|shout|scream|say|speak|talk|yell|whisper|hum|howl)s?\b",
+          "grabs": r"\b(steal|snatch|grab|take|knock|pull)s?\b"}
 CLOSE = ("close on face", "close on thing")
 
 
 # The same for "you", when a line says what you do.
 DOING = {"is stuck": r"^\W*now you\b.*\b(in|inside|into) (the|a|an|its|your|my)\b.*\b(basket|box|jar|bag|drawer|machine|carton|fridge|cage|bowl|closet|bin|can)\b",
          "hugs": r"\bhug (it|the|your|him|her)\b|(give|here is|gets?).{0,20}\bhug\b", "throws": r"^\W*\w* ?\w* ?(throw|toss)", "eats": r"\b(eat|drink|swallow)\b",
-         "holds": r"\b(grab|hold|pick up|carry)\b", "runs": r"\brun\b", "hides": r"\bhide\b", "sleeps": r"\b(sleep|fall asleep)\b"}
+         "holds": r"\b(grab|hold|pick up|carry)\b", "runs": r"\brun\b", "hides": r"\bhide\b", "sleeps": r"\b(sleep|fall asleep)\b",
+         "locks the door": r"\b(lock|bolt)\b|\b(shut|close|slam)\b.*\bdoor\b", "knocks": r"\bknock (at|on)\b", "calls": r"\b(call|phone|dial) (the|your|a|an|for|mom|dad|911)\b|\banswer the (phone|call)\b",
+         "digs": r"\bdig\b", "climbs": r"\bclimb\b", "pushes": r"\b(push|shove|slap|hit|kick|swat|punch|smack)\b", "pulls": r"\b(pull|drag|tug|tie|yank)\b", "gives": r"\b(give|offer|feed)\b",
+         "sits down": r"\bsit\b", "falls": r"\b(fall|trip|slip) ?(down|over|on|off|into)?\b", "jumps": r"\bjump\b", "cheers": r"\b(cheer|dance|clap)\b", "laughs": r"\blaugh\b", "cries": r"\bcry\b",
+         "points": r"\b(turn|switch) (it |the \w+ )?(on|off|up|down)\b|\b(press|point)\b", "looks closely": r"\b(look|search|check|stare|watch|read|find)\b", "walks": r"\b(walk|go|leave|follow)\b"}
+# These bring a bed, a door or a ladder along. A small model picks them at random, so the line has to say something of the kind.
+NEEDS = {"sleeps": r"sle(e|p)|\bbeds?\b|\bnap|dream|snor|blanket|pillow|\bwakes?\b|tired|at night|in the morning", "is stuck": r"stuck|trap|\b(in|inside|into)\b", "locks the door": r"lock|door|shut|out of", "knocks": r"knock|door|bell",
+         "calls": r"\bcall|phone|\brings?\b|dial|hello|\btell", "climbs": r"climb|ladder|roof|tree|\bup\b|\btop\b|high", "digs": r"\bdig|hole|bur(y|ied)|garden|sand|dirt|shovel", "gives": r"giv|offer|hand|here|feed|share|\bget",
+         "eats": r"\beat|food|dinner|lunch|breakfast|bite|taste|drink|swallow|hungry|snack", "hides": r"hid|sneak|under|behind|duck",
+         "knocks at the door": r"knock|door|bell|enter|come|arriv|visit|outside", "opens the door": r"door|enter|come|arriv|visit|outside|\bin(side)?\b", "sits in your chair": r"chair|sofa|couch|seat|\bsit|table"}
+INSTEAD = {"scared": "panics", "surprised": "panics", "angry": "points", "happy": "cheers", "sad": "cries", "embarrassed": "shakes", "disgusted": "shakes"}
+SINGS = r"\b(sing|hum)(s|ing)?\b|\bsong\b|\bopera\b"
 
 
 def doing(line):
@@ -648,7 +662,14 @@ class Cartoon(shorts.Line):
         if picture and not folk.plain(name):
             raise shorts.ShortError("Give the person a name of one or two words.")
         if who := folk.plain(name) if picture else next((n for n in (folk.plain(name),) if n in (*self.folk.ready, *self.folk.own)), None):
-            folk.portray(self, who, picture, wish) if picture else folk.change(self, who, wish)
+            from . import puppets
+            there, was = None if picture else puppets.before(who, self.box.home), self.folk.own.get(who)
+            parts = folk.portray(self, who, picture, wish) if picture else folk.change(self, who, wish)
+            if there and realistic.can_paint(self.box):  # Only what the wish is about is painted again, so it is still the same person.
+                if not self.puppet(who, again=True, change=(there, parts, wish)):
+                    self.folk.keep(who, was) if was else self.folk.drop(who)
+                    raise shorts.ShortError(f"The new look of the {who} did not work out, so the old one stays. Try again with other words.")
+                return self.introduce(who)
             old = self.box.home / "folk" / who.replace(" ", "_")  # The painting of the old look goes, and self.puppets paints the new one.
             (old / "puppet.json").unlink(missing_ok=True)
             shutil.rmtree(old, ignore_errors=True)
@@ -719,7 +740,7 @@ class Cartoon(shorts.Line):
 
     # 4. Directing
 
-    def puppet(self, name, again=False):
+    def puppet(self, name, again=False, change=None):
         """The folder of the painted person, who is painted now if there is none yet. None if only the drawn one can be shown."""
         from . import folk, puppets
         own = self.box.home / "folk" / name.replace(" ", "_")
@@ -728,10 +749,10 @@ class Cartoon(shorts.Line):
         look = self.folk.own.get(name)
         if not look or not realistic.can_paint(self.box):
             return None
-        self.box.tell(f"Painting a new person: the {name}.")
+        self.box.tell(f"Changing the {name}." if change else f"Painting a new person: the {name}.")
         fresh = self.temp / f"folk-{name.replace(' ', '_')}"
         try:
-            if not puppets.make(self.box, name, look, fresh, self.box.tell, critic=folk.critic(self, name)):
+            if not puppets.make(self.box, name, look, fresh, self.box.tell, critic=folk.critic(self, name), **({"change": change} if change else {})):
                 return None
         except (addons.AddonError, paint.PaintError, OSError, ValueError, LookupError, StopIteration):
             self._go_on()  # Stopped by the user is not the same as broken.
@@ -816,6 +837,11 @@ class Cartoon(shorts.Line):
             shot["place"] = before["place"]
             shot["night"] = True if re.search(NIGHT, line["say"], re.I) else False if re.search(DAY, line["say"], re.I) else before["night"]
         shot["place"] = place_of(line["say"]) or shot["place"]
+        if shot["does"] in NEEDS and (shot["thing"] or shot["does"] != "eats") and not re.search(NEEDS[shot["does"]], line["say"], re.I):
+            act = INSTEAD.get(shot["feels"], "stands")
+            shot["does"] = act if act in self.acts and not (before and before["does"] == act) else "points"
+        if shot["thing_does"] in NEEDS and not re.search(NEEDS[shot["thing_does"]], line["say"], re.I):
+            shot["thing_does"] = "jumps" if not before or before["thing_does"] != "jumps" else "shakes"
         if shot["who"] != "nobody" and shot["thing"] and (act := doing(line["say"])):
             shot["does"] = act
             if act in ("hugs", "holds", "eats", "throws"):  # It has to fit into two arms, and both have to be seen.
@@ -840,6 +866,8 @@ class Cartoon(shorts.Line):
         if shot["who"] == "nobody" and shot["camera"] == "close on face":
             shot["camera"] = "close on thing"
         shot["thing_does"] = moving(line["say"], shot["thing"]) or shot["thing_does"]
+        if re.search(SINGS, line["say"], re.I):  # Notes come out of whoever sings.
+            shot["sings"] = "who" if re.match(r"\W*(so |then |now |and )*you\b[^,.]*\b(sing|hum)\b", line["say"], re.I) or not shot["thing"] else "thing"
         if shot["thing_does"] == "swallows" and not re.search(MOVING["swallows"], line["say"], re.I):
             shot["thing_does"] = "jumps"  # Nothing is eaten that the line does not mention.
         if shot["camera"] == "close on face" and shot["thing"] and moving(line["say"], shot["thing"]):

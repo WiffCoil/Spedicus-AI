@@ -178,6 +178,9 @@ class CartoonTests(Base):
         self.assertEqual(cartoon.doing("Fine, here is a hug, you little monster."), "hugs")
         self.assertEqual(cartoon.doing("So you throw a pillow at it to stop the hug."), "throws")
         self.assertEqual(cartoon.doing("The sock grabs your hand."), "")
+        self.assertEqual([cartoon.doing(say) for say in ("You reach out and slap the otter's head.", "So you tie the otter to the TV remote.", "So you turn on the TV.", "So you lock it out.", "Now you sit in the otter's lap.")],
+                         ["pushes", "pulls", "points", "locks the door", "sits down"])
+        self.assertEqual([cartoon.moving(say, "otter") for say in ("The otter wears a bow tie and sings louder.", "The otter steals your phone.", "It rings the doorbell. All night.")], ["talks", "grabs", "knocks at the door"])
         self.assertEqual(cartoon.doing("Now you are the sock in the laundry basket."), "is stuck")
         self.assertEqual(cartoon.moving("The sock swallows the pillow and punches you.", "sock"), "swallows")
         cast = {"sock": {"alive": True}, "washing machine": {"alive": False}, "monster": {"alive": False}, "book": {"alive": False}}

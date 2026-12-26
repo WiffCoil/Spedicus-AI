@@ -186,6 +186,11 @@ def cutting(job):
 def puppet(job):
     """The parts of a painted person. "body" and "face" say whether a painting is good, "finish" cuts all of them out, puts them in line and saves them."""
     from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath, ImageStat
+    if job["part"] == "store":  # Small enough to keep, for a later change of the looks.
+        Path(job["to"]).mkdir(parents=True, exist_ok=True)
+        for file in map(Path, job["files"]):
+            Image.open(file).convert("RGB").save(Path(job["to"]) / f"{file.stem}.jpg", quality=88, subsampling=0)
+        return {}
     green, side = job["back"] == "green", 1024  # Which background it is. The body and the faces may have different ones.
 
     def behind(picture, there, fine=64):

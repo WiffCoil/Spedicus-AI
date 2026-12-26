@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, folk, puppets, realistic
+from spedicus.agent import addons, cartoon, folk, puppets, realistic, shorts
 from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
@@ -218,6 +218,35 @@ class FolkTests(Base):
         self.assertEqual((len(folk.lessons(self.box.home)), folk.lessons(self.box.home)[-1]), (folk.LEARNED, "Lesson 19"))
         (self.box.home / "folk" / "lessons.json").write_text("broken")
         self.assertEqual(folk.lessons(self.box.home), [])
+
+    def test_only_what_the_wish_is_about_changes(self):
+        self.assertEqual([folk.concerns(w) for w in ("give her pink hair", "a red jacket", "make him older", "a green hat and green shoes")], [{"head"}, {"body"}, {"head", "body"}, {"head", "body"}])
+        mom, film = puppets.looks()["mom"], self.film({k: v for k, v in {**self.MADE, "hair": "pink"}.items() if k != "a_name"})
+        film.folk = folk.Folk(self.box.home)
+        self.assertEqual(folk.change(film, "mom", "give her pink hair"), {"head"})
+        look = film.folk.own["mom"]
+        self.assertEqual(look["hair"], folk.HAIRS["pink"])
+        self.assertEqual({k: look.get(k) for k in ("wear", "top", "legs", "shoe", "skin", "age")}, {k: mom.get(k) for k in ("wear", "top", "legs", "shoe", "skin", "age")})
+        self.assertNotIn("clothes", look)
+        film = self.film({k: v for k, v in self.MADE.items() if k != "a_name"})
+        film.folk = folk.Folk(self.box.home)
+        self.assertEqual(folk.change(film, "dad", "give him a red leather jacket"), {"body"})
+        self.assertEqual(film.folk.own["dad"]["clothes"], "a red leather jacket. a white coat")
+
+    def test_a_look_that_fails_leaves_the_old_one(self):
+        film = self.film({k: v for k, v in self.MADE.items() if k != "a_name"})
+        with mock.patch.object(puppets, "before", return_value=("there", {})), mock.patch.object(realistic, "can_paint", return_value=True), mock.patch.object(film, "puppet", return_value=None):
+            with self.assertRaises(shorts.ShortError):
+                film.change_look("mom", "pink hair")
+        self.assertEqual(folk.Folk(self.box.home).own, {})
+
+    def test_an_animal_does_not_become_a_person(self):
+        made = lambda name: {**self.MADE, "a_name": name}
+        film = self.film({"people": [made("the otter"), made("sneaky otter"), made("blob"), made("dentist")]})
+        film.folk, film.drawn = folk.Folk(self.box.home), {"giant blob": []}
+        lines = [{"say": "The sneaky otter and the blob bite the dentist.", "who": "narrator"}]
+        self.assertEqual(folk.cast(film, lines, ["you", "nobody"]), ["dentist"])
+        self.assertEqual(list(film.folk.own), ["dentist"])
 
     def test_he_reads_what_a_head_should_look_like(self):
         self.assertEqual(folk.noted("A black baseball cap worn backwards, long wet black hair, a short dark beard and no glasses", "head"),

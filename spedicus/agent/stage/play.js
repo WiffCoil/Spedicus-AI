@@ -321,10 +321,13 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(hands&&!held&&a>0&&shown)rubber(d,x,y,S,hands);
     if(more&&td=='swallows'){const f=cl((u+.1)/.45),g_=f*f*(3-2*f);if(f<1)thing(more,mix(who?430:200,x,g_),mix(1500,y-190*S,g_)-260*Math.sin(Math.PI*g_),.62*(1-.8*g_),{T,r:5*g_})}
     if(late&&!close)person_();if(front)front();if(prop&&before=='gone')prop();
+    if(s.sings=='who'&&who){const[X,Y]=glob(120,-760);notes_(X,Y,T)}else if(s.sings&&d&&a>0)notes_(x+dw*S*.2,y-dh*S*.82,T);
     if(!close&&FRONT[s.place]&&!['locks the door','knocks','climbs','digs','pushes','pulls'].includes(does))FRONT[s.place](T,s.night,k);
     if(td=='hides'&&!close&&!held){const tw=Math.max(320,420*S);crate_(x,by+10,tw,FLOOR-by,4)}
     if(stuck){const L=px-250,R=px+250,B=1080;basket_(L,R,B,500);person_([[L+100,B-6],[R-100,B-6]])}
     if(down){const B=BOX;crate_(px,B,600,580);if(on)person_([[px-185,B-4],[px+185,B-4]])}}
+  // The notes of a song: they come out of whoever sings, sway and fade.
+  function notes_(X,Y,T){const cols=['#ffd23c','#ff7aa8','#7fd4ff','#b4f07a'];for(let i=0;i<6;i++){const v=(T*.42+i/6)%1,z=rnd(i+3)*2-1,w=30+12*rnd(i);G(cl(X+z*230*v+26*Math.sin(T*2+i*2),60,1020),Math.max(330,Y-430*v),(.7+.7*v),.22*Math.sin(T*2.2+i),()=>{c.globalAlpha*=Math.min(1,v*6)*Math.min(1,(1-v)*2.6);const q=cols[i%4],two=i%3==1,f=e=>{c.save();c.strokeStyle=INK;c.fillStyle=e?INK:q;const n=e?7:0;for(const m of two?[0,62]:[0]){c.save();c.translate(m,0);c.rotate(-.35);c.beginPath();c.ellipse(0,0,w*.62+n,w*.44+n,0,0,TAU);c.fill();c.restore();c.fillRect(m+w*.42-n,-100-n,10+2*n,98+n)}if(two)c.fillRect(w*.42-n,-104-n,72+2*n,20+2*n);else{c.beginPath();c.moveTo(w*.42-n,-104-n);c.quadraticCurveTo(w*.42+58+n,-74,w*.42+38+n,-26+n);c.quadraticCurveTo(w*.42+36,-62,w*.42-n,-66+n);c.fill()}c.restore()};f(1);f(0)})}}
   // only: just these places of the person once more, in front of what stands before them.
   function person_(only){const look=eyes(),f={...face,look,look_:look,tilt,t:T};face.look_=look;
     if(A&&!only)A=A.map((m,i)=>{const w=reach_[i];if(!w)return m;return arm_(m,[...loc(w[0],w[1]),w[2],w[3]],w[4])});
