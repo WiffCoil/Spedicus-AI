@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, web, youtube, wordbook
+from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -85,7 +85,7 @@ SPECS = [
                  "effects without music. none: only the voice.")),
     _spec("make_cartoon", "Make a finished funny cartoon, a vertical video in which people, animals and things act out a made-up story, with "
           "voices, music and captions. You invent, draw and direct it all. Takes 10 to 40 minutes. For true facts use make_short.", ["idea"],
-          idea=("string", "What goes wrong, in one sentence, such as: you left the milk out all night."),
+          idea=("string", "What goes wrong, in one sentence, such as: you left the milk out all night. For the style \"In this town, everybody\", begin with: In this town, everybody."),
           seconds=("integer", "Length, 20 to 80. Default 40."),
           voice=("string", "Who tells it. Default puck. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default), calm, curious, upbeat, tense, or effects for sound effects without music."),
@@ -386,7 +386,7 @@ class Toolbox:
 
     def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people="people"):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
-            film = cartoon.Cartoon(self, self.asker, self.judge, temp)
+            film = (town.Town if town.is_town(idea) else cartoon.Cartoon)(self, self.asker, self.judge, temp)
             film.toon = "toon" in people.lower()
             folder, made, length = film.make(idea.strip(), min(80, max(20, int(seconds))), voice, music.strip() or "auto", channel.strip())
         self.made.append(folder / "video.mp4")

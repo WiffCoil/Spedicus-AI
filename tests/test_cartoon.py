@@ -6,7 +6,7 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, realistic, shorts, stage_worker
+from spedicus.agent import addons, cartoon, realistic, shorts, stage_worker, town
 from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
@@ -285,6 +285,21 @@ class CartoonTests(Base):
         self.assertAlmostEqual(stage["timeline"][-1]["end"], length)
         self.assertEqual(set(stage["book"]), {"milk", "worm", "fridge", "bed", "door", "hat"})
         self.assertIn("pop", [cue[0] for cue in noise["cues"]])
+
+    def test_a_town_with_a_strange_rule(self):
+        self.assertEqual([town.is_town(idea) for idea in ("In this town, everybody walks a fish.", "You forgot the milk.")], [True, False])
+        self.assertEqual(town.as_you("So I'm hiding my hat from me."), "So you are hiding your hat from you.")
+        film = self.cartoon(lambda request, shape: SHOT)
+        film.__class__ = town.Town
+        film.thing, film.fake, film.where, film.leader, film.players = "worm", "sock", "on the head", "king", ("king",)
+        cast = {name: {"alive": False, "looks": ""} for name in ("worm", "sock")}
+        film.crowd = ("mom", "dad", "kid", "boss", "cook", "queen")
+        for part, say, who, way in (("town", "The mom has a worm.", "nobody", "stands"), ("says", "That is no worm!", "king", "points"), ("chase", "They all ran after me.", "you", "runs")):
+            shot = film.shot(SHOT, {"say": say, "who": "king" if part == "says" else "narrator", "part": part}, cast, None)
+            self.assertEqual((shot["who"], shot["crowd"]["way"], shot["crowd"]["thing"], shot["thing"], len(shot["crowd"]["who"])), (who, way, "worm", "", 4))
+        shot = film.shot(SHOT, {"say": "So I put a sock on my head.", "who": "narrator", "part": "trick"}, cast, None)
+        self.assertEqual((shot["who"], shot["crowd"]["lead"], shot["crowd"]["who"]), ("you", "sock", []))
+        self.assertEqual(film.having("sock"), "wears a sock on their head")
 
     def test_a_browser_that_draws_nothing_does_not_hang_forever(self):
         """There is no fixed limit for a long film, so this is what ends one that is stuck."""

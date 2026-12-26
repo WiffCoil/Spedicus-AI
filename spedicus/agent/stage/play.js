@@ -169,7 +169,7 @@ const SIZE={small:.62,big:1.1,giant:2.1};
 function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
   const long=p>0?t/p:3,e=s.number==0?.12:Math.max(.12,Math.min(s.when?w(s.when,long*.35):long*.35,long*.75)); // when it happens
   const k=hit(t,e,.5),on=t>=e,u=t-e,d=s.thing&&book[s.thing]||null,who=s.who!='nobody'&&s.who,does=s.does||'stands',td=!d||who&&TOGETHER.has(s.thing_does)&&OWN.has(does)?'sits':s.thing_does||'sits',Q=look_(s.who),H=TALL(Q),M=mood(s.was,s.feels,T,u,Q.skin),face=M.face;
-  const wide=who&&WHOLE.has(does)||TOGETHER.has(td),cam_=wide&&/^close/.test(s.camera)?'zoom in':s.camera||'push in',seat=s.place=='car';
+  const wide=who&&WHOLE.has(does)||TOGETHER.has(td)||!!s.crowd&&s.crowd.who.length>0,cam_=wide&&/^close/.test(s.camera)?'zoom in':s.camera||'push in',seat=s.place=='car';
   const floats=FLOATS[s.place],giant=s.size=='giant'&&!TOGETHER.has(td)&&!(who&&['pushes','pulls','locks the door','knocks','gives','climbs','sleeps'].includes(does)),near=cam_=='close on face'&&who&&1,close=cam_=='close on thing'&&d;
   const held=d&&who&&!giant&&!near&&!close&&(['holds','eats','throws','hugs'].includes(does)||does=='gives'&&!s.alive&&!book[s.also]);
   const more=!near&&!close&&s.also&&book[s.also],[dw,dh]=d?size(d):[400,400],ready=u<0?cl((u+.28)/.28):0,g=back(at(t,e,.4)); // ready: the moment before, when a body gathers itself
@@ -307,6 +307,7 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(prop)prop();if(bedded)bed();
     if(who&&giant)drawThing();
     if(behind)behind();
+    if(s.crowd&&!close)crowd_(s.crowd);
     if(duo&&!close)second();
     if(who&&!close&&before!='gone'&&!bedded&&!late)person_();
     if(more&&td!='swallows'&&!onto&&!['gives','pushes','pulls'].includes(does)){ // The second thing stands beside the first, not under the words.
@@ -321,6 +322,7 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(hands&&!held&&a>0&&shown)rubber(d,x,y,S,hands);
     if(more&&td=='swallows'){const f=cl((u+.1)/.45),g_=f*f*(3-2*f);if(f<1)thing(more,mix(who?430:200,x,g_),mix(1500,y-190*S,g_)-260*Math.sin(Math.PI*g_),.62*(1-.8*g_),{T,r:5*g_})}
     if(late&&!close)person_();if(front)front();if(prop&&before=='gone')prop();
+    if(s.crowd&&who&&book[s.crowd.lead]){const m=book[s.crowd.lead],[w_,h_]=size(m),[X,Y]=glob(hx,topOf(Q)+34+hy);thing(m,X,Y,Math.min(250/w_,260/h_)*ps*H,{T,feels:'calm',r:lean+tilt*.6})}
     if(s.sings=='who'&&who){const[X,Y]=glob(120,-760);notes_(X,Y,T)}else if(s.sings&&d&&a>0)notes_(x+dw*S*.2,y-dh*S*.82,T);
     if(!close&&FRONT[s.place]&&!['locks the door','knocks','climbs','digs','pushes','pulls'].includes(does))FRONT[s.place](T,s.night,k);
     if(td=='hides'&&!close&&!held){const tw=Math.max(320,420*S);crate_(x,by+10,tw,FLOOR-by,4)}
@@ -337,6 +339,19 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(held&&does=='hugs'||duo&&duo.hug&&on)for(let i=0;i<5;i++){const v=(T*.45+i/5)%1;G(px+(duo&&duo.hug?125:0)+(i%2?1:-1)*(190+60*i%170)*Z(),py-(420+620*v)*Z(),(1-v*.6)*1.5,.2*wob(T,.7,i),()=>faint_(Math.min(1,(1-v)*2.5)*.9,heart_))}
     const hy_=py-640*Z();if(does=='cries'&&!near)for(const m of[-1,1])for(let i=0;i<4;i++){const v=(T*1.1+i/4)%1;tear_(px+m*(96+130*v)*Z(),hy_+(30-60*v+v*v*600)*Z(),12*Z())}
     if(does=='sleeps')zzz(px+130,hy_-90,T);if(does=='runs'||td=='chases')speed(t,'rgba(255,255,255,.2)',16);if(does=='thinks'&&!near){const X=cl(px+(d&&!giant?150:220),230,850),Y=py+(topOf(Q)-140)*Z();for(const[a_,b,m]of[[-100,176,16],[-66,128,24]])el(X+a_+2,Y+b+3,m+2,m*.9+2,'#a9b6cc',0),el(X+a_,Y+b,m,m*.9,'#f7f9fd',0);G(X,Y,1+.03*wob(T,.8),0,()=>{thought_(0,0,1.45);if(more)thing(more,0,86,.4,{T});else big('?',0,10,140,'#5f6f94',.1*wob(T,1),0)})}}
+  // The whole town, behind whoever is in front: all of them do the same thing at once, and all of them have the same thing.
+  function crowd_(C){const d=book[C.thing],[w,h]=d?size(d):[1,1],go=C.way=='runs'||C.way=='walks',spots=s.with?[70,1010,300,1000]:who?[130,950,345,745]:[205,875,425,660];
+    [...C.who.keys()].reverse().forEach(i=>{const q=look_(C.who[i]),z=TALL(q),far=i>1,up=far?(who?120:95):0,sc=who?(far?.8:.92):(far?1:1.16),X=spots[i]+(go?mix(-70,70,p):0),t_=T+(C.way=='dances'||C.way=='jumps'?0:i*.31),m=mood('calm',C.feels,t_,2,q.skin),b=m.body,f=m.face;
+      const hop=C.way=='jumps'?120*Math.abs(wob(T,.9)):C.way=='dances'?34*Math.abs(wob(T,1.7)):0,Y=FLOOR-up-hop,walk=C.way=='runs'?1.6:C.way=='walks'?1:0,hands=C.where=='in the hands'&&C.way!='points';let A=b.A;
+      if(C.way=='dances')A=[[-185,-560+150*wob(T,1.7),.3,'open'],[185,-560-150*wob(T,1.7),-.3,'open']];
+      if(C.way=='points')A=X<540?[[-130,-262,-.2,'rest'],[205,-500,.1,'open']]:[[-205,-500,-.1,'open'],[130,-262,.2,'rest']];
+      if(C.way=='runs')A=[[-150,-600+30*wob(T,5,i),.3,'open'],[176,-620+30*wob(T,5,i+1),-.3,'open']];
+      if(hands)A=[[-92,-440,.5,'grip'],[92,-440,-.5,'grip']]; // High enough to be seen above the words.
+      f.look=C.way=='stares'||C.way=='points'?[cl((540-X)/260,-1,1),.1]:f.look||[cl((540-X)/500+.3*wob(T,.4,i),-1,1),0];
+      const s_=sc*z,lean=C.way=='runs'?.13:(b.lean||0)+(C.way=='dances'?.07*wob(T,.85):0);if(!floats)ground(X,FLOOR-up+8,140*sc*Math.min(1,z)*(1-hop/500));
+      people(C.who[i],X,Y,sc,{t:t_,walk,lean,...(A&&!(walk==1&&!hands)?{arms:A}:{}),sink:b.sink,hx:b.hx,hy:b.hy,shrug:b.shrug,chest:b.chest,twist:b.twist,breathe:b.breathe,face:{...f,look_:f.look,tilt:b.tilt,t:t_}});
+      if(d&&C.where=='on the head'){const top=topOf(q);thing(d,X-Math.sin(lean)*top*s_,Y+(top+34)*s_,Math.min(250/w,260/h)*s_,{T:t_,feels:'calm',r:lean+.05*wob(T,1.1,i)})}
+      if(d&&hands)thing(d,X,Y-352*s_,Math.min(230/w,250/h)*s_,{T:t_,feels:'calm',r:.04*wob(T,1.1,i)})})}
   // The second person looks at what happens, and feels something about it a moment later.
   function second(){const q=look_(s.with),z=TALL(q),m=mood('calm',s.with_feels||'calm',T,u-.14,q.skin),own=s.speaker==s.with,v=own?loud(s,T,t,long):0;let b=turned(m.body),f=m.face;if(f.look)f.look=[-f.look[0],f.look[1]];const l=dart(T,.9,.2),r_=d&&!held&&!floats&&u>0;f.look=f.look||[cl((r_||duo.left?.7:-.8)+l[0],-1,1),l[1]+(H<z*.85&&!r_?.5:0)];
     if(duo.hug){b.A=[[-150,-410,.3,'flat'],[-70,-340,-.6,'flat']].map((a,i)=>arm_(b.A[i],a,g));b.tilt=-.12;b.lean=-.05;if(on)f.eyes='joy'}

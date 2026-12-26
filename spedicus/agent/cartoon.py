@@ -783,7 +783,7 @@ class Cartoon(shorts.Line):
         if self.toon or self.solid or not self.folk:
             return {}
         from . import puppets
-        names = dict.fromkeys(shot[k] for shot in shots for k in ("who", "with") if shot.get(k) and shot[k] != "nobody")
+        names = dict.fromkeys(n for shot in shots for n in (shot.get("who"), shot.get("with"), *(shot.get("crowd") or {}).get("who", ())) if n and n != "nobody")
         return {name: puppets.pack(folder) for name in names if (folder := self.puppet(name))}
 
     def crew(self):
