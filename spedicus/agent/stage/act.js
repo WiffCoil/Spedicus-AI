@@ -76,7 +76,10 @@ function actThing(name) {
   const wrap = group(g), beastly = !!g.beast; wrap.thing = g; wrap.high = g.high || 1; if (beastly) { const k = 1 / Math.max(1, g.high); g.scale.multiplyScalar(k); wrap.high = g.high * k; }
   wrap.live = (T, going) => { if (g.act) g.act(T, going); if (g.tick) g.tick(T); }; return wrap;
 }
-const actPlace = (s) => { const make = typeof WORLD == 'object' && (WORLD[s.place] || WORLD.nowhere); if (make) return make({night: !!s.night});
+// A place that was designed for this film comes first, then the fixed one of that name.
+let actSets = {};
+const actPlace = (s) => { const set = s.set || actSets[s.place]; if (set) return buildPlace(set, {night: !!s.night});
+  const make = typeof WORLD == 'object' && (WORLD[s.place] || WORLD.nowhere); if (make) return make({night: !!s.night});
   const w = TOON.scene({night: s.night}); w.add(mesh(new THREE.BoxGeometry(30, .2, 30), meadow('#8ccb5e', '#5e9c3c', [12, 12]), {at: [0, -.1, 0]})); return {tick: null, stand: [-.5, 0], thing: [.55, 0, .1], cam: {at: [0, 1.5, 6], look: [0, 1.05, 0]}}; };
 
 // What nobody can carry stands on the floor, in front of the furniture, as high as it really is. People are about 1.9 high here.
@@ -216,4 +219,4 @@ async function actOpen(job) {
   for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || !(typeof solidThing == 'function' && solidThing(name)))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
   for (const s of job.shots) if (s.picture) { const im = new Image(); await new Promise(k => { im.onload = im.onerror = k; im.src = s.picture; }); if (im.width) s.im = im; }
 }
-window.open_ = actOpen; window.frame = actFrame;
+window.open_ = async job => { actSets = job.sets || {}; return actOpen(job); }; window.frame = actFrame;
