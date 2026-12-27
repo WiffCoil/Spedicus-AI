@@ -83,6 +83,10 @@ class SchemesTest(unittest.TestCase):
             else:
                 self.assertEqual(shot["shows"][:2], ["bread", "rock"])
 
+    def test_what_turns_into_something_is_seen_before_and_after(self):
+        for name, scene in (("manuscript", "two"), ("neon", "windows"), ("shadow", "lamps"), ("pixel", "versus"), ("chalkboard", "strip")):
+            self.assertEqual(schemes.choices(schemes.ALL[name], dict(SHOT, thing="rock"), "So the bread turns into a stone.", ["x"]), [scene])
+
     def test_the_form_offers_only_what_fits(self):
         asked = []
         self.staged("neon", lambda number, request, form: asked.append((request, form["properties"]["b_scene"]["enum"])))

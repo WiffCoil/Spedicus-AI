@@ -25,6 +25,8 @@ that line which are seen in it (`Film.staging`). The rules in `schemes.py` keep 
 seen, and only words that the voice says. `scheme.js` is what all schemes share: flat cut-outs of the 3D things, their lines as strokes, poses
 of people as angles. `scheme_ID.js` draws one of them.
 
+`later` keeps a scene out of the first picture, where the title is, and `becomes` marks the one that shows what turns into what.
+
 Styles without a `scheme_ID.js` still paint over the usual 3D film with a filter from `looks.js`.
 
 To add one, write its scenes into `schemes.json` and draw them in `scheme_ID.js`, with `end`, `turn`, `caption` and `cover`. If a scene would

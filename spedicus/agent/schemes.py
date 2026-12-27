@@ -20,6 +20,7 @@ ROLE = "You stage films. An art style is no filter that lies over a finished fil
 BELIEF = re.compile(r"\b(say|says|said|think|thinks|thought|believe[sd]?|blame[sd]?|swear|guess|sounds? (like|right)|everybody|everyone|most people|rumou?r|myth|legend|supposed)\b", re.I)
 TRUTH = re.compile(r"\b(but|actually|really|in fact|nope|wrong|instead|truth|true)\b", re.I)
 STEPS = re.compile(r"\b(then|first|next|after|until|again|round|every time|over and over|turns? (in)?to|becomes?|so that|step|from .+ to|and .+ and)\b|,.+,", re.I)
+INTO = re.compile(r"\b(turn(s|ed)?|chang(es|ed)) (it |them )?into\b|\b(becomes?|became)\b", re.I)  # Before and after.
 CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|only|without|though|whereas|\w+er and \w+er)\b|n't\b", re.I)
 CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
 TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
@@ -61,6 +62,8 @@ def choices(scheme, shot, say, seen):
     """The kinds of scenes for this line: those that fit, without the two just seen and without those that were seen often enough."""
     words = words_of(say)
     can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words) and (seen or not scene.get("later"))]  # Where the title would lie over its words.
+    if INTO.search(say) and shot["thing"] and len(words) > 1:  # What it was and what it became belong next to each other, and not both on one thing.
+        can = [n for n, scene in scheme["scenes"].items() if scene.get("becomes")] or can
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
 
@@ -103,7 +106,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
         if most == 1 and scheme["scenes"][name]["needs"] == "thing":  # One word next to one thing is its name. "Bread" next to a stone is wrong.
             words = [w for w in words if named(w) in ("", shot["thing"])]
         shot.update(scene=name, marks=words)
-        if scheme["scenes"][name]["needs"] == "steps":
+        if scheme["scenes"][name]["needs"] == "steps":  # A picture for each word.
             shot["shows"] = [named(w) for w in words]
         if number == 1:  # The first moment belongs to the title.
             shot["label"] = ""
