@@ -86,6 +86,9 @@ class SchemesTest(unittest.TestCase):
     def test_what_turns_into_something_is_seen_before_and_after(self):
         for name, scene in (("manuscript", "two"), ("neon", "windows"), ("shadow", "lamps"), ("pixel", "versus"), ("chalkboard", "strip")):
             self.assertEqual(schemes.choices(schemes.ALL[name], dict(SHOT, thing="rock"), "So the bread turns into a stone.", ["x"]), [scene])
+        shots, named = [dict(SHOT), dict(SHOT, thing="rock")], lambda text: {"bread": "bread", "stone": "rock"}.get(text.lower(), "")
+        schemes.stage(next(s for s in styles.ALL if s["id"] == "neon"), shots, [{"say": "You wait."}, {"say": "So the bread turns into a stone."}], lambda *_: None, random.Random(1), named)
+        self.assertEqual((shots[1]["marks"], shots[1]["also"], shots[1]["thing"]), (["bread", "stone"], "bread", "rock"))
 
     def test_the_form_offers_only_what_fits(self):
         asked = []

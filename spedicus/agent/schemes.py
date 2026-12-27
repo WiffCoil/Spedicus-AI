@@ -93,7 +93,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
         say = line["say"]
         can = choices(scheme, shot, say, seen)
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
-        made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 else None) or {}
+        made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}
         sure = [n for n in can if scheme["scenes"][n]["needs"] != "truth"]  # What is wrong and what is true, only he can say. Words that a rule picked could turn that round.
         name = made.get("b_scene") if made.get("b_scene") in can else chance.choice([n for n in sure if not scheme["scenes"][n].get("often")] or sure)
         words = marks(made.get("c_marks"), say, scheme["scenes"][name]["marks"])
@@ -102,7 +102,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
         most = scheme["scenes"][name]["marks"]
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
-            words = marks([*words, *sorted(words_of(say), key=lambda w: (shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
+            words = marks([*words, *sorted(words_of(say), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
         if most == 1 and scheme["scenes"][name]["needs"] == "thing":  # One word next to one thing is its name. "Bread" next to a stone is wrong.
             words = [w for w in words if named(w) in ("", shot["thing"])]
         shot.update(scene=name, marks=words)
