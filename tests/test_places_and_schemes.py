@@ -77,7 +77,7 @@ class SchemesTest(unittest.TestCase):
                           lambda number, *_: {"b_scene": scene, "c_marks": marks} if number == 2 else None, random.Random(1), named)
             self.assertEqual(shot["scene"], scene)
             if scene == "chest":
-                self.assertEqual((shot["thing"], shot["marks"]), ("rock", []))
+                self.assertEqual((shot["thing"], shot["marks"]), ("rock", ["stone"]))
             elif scene == "two":
                 self.assertEqual((shot["also"], shot["thing"], shot["marks"], shot["label"]), ("bread", "rock", ["bread", "stone"], ""))
             else:
@@ -94,6 +94,44 @@ class SchemesTest(unittest.TestCase):
         shots, named = [dict(SHOT, thing="bread"), dict(SHOT, thing="gem stone")], lambda text: {"bread": "bread", "crystals": "gem stone"}.get(text.lower(), "")
         schemes.stage(next(s for s in styles.ALL if s["id"] == "shadow"), shots, [{"say": "You wait."}, {"say": "Then the starch molecules line up and turn into hard crystals."}], lambda *_: {"b_scene": "lamps", "c_marks": ["hard", "crystals"]}, random.Random(1), named)
         self.assertEqual((shots[1]["marks"], shots[1]["also"], shots[1]["thing"]), (["starch", "crystals"], "bread", "gem stone"))
+
+    def test_a_word_on_a_picture_belongs_to_it_and_two_new_things_are_both_seen(self):
+        named = lambda text: next((n for n in ("nest", "ostrich", "egg") if n in text.lower()), "")
+        say = "Look at the big nest where an ostrich lays her large egg."
+        shot = {"thing": "ostrich", "also": "nest", "who": "nobody", "does": "sits down", "thing_does": "sits", "place": "park", "shout": "", "label": "", "feels": "happy", "size": "big"}
+        for scheme in schemes.ALL.values():
+            scenes = scheme["scenes"]
+            self.assertTrue(all(scenes[n].get("both") or scenes[n]["needs"] == "contrast" for n in schemes.choices(scheme, shot, say, [], named, True)))
+        pick = lambda number, request, form: {"b_scene": "chart", "c_marks": ["ostrich", "egg", "to", "a"]}
+        shots = [dict(shot, also="")]
+        schemes.stage(next(s for s in styles.ALL if s["id"] == "manuscript"), shots, [{"say": say}], pick, random.Random(1), named)
+        self.assertEqual((shots[0]["scene"], shots[0]["marks"][0]), ("chart", "ostrich"))
+        self.assertFalse({"egg", "nest", "to", "a"} & set(shots[0]["marks"]))
+
+    def test_green_is_only_what_the_line_calls_true_and_nobody_holds_an_ostrich(self):
+        self.assertFalse(schemes.right("You'd think the gas is burning like a candle, but that's wrong."))
+        self.assertTrue(schemes.right("People think it makes cold, but it moves heat."))
+        neon = next(s for s in styles.ALL if s["id"] == "neon")
+        self.assertNotIn("switch", schemes.choices(schemes.of(neon), dict(SHOT), "You'd think the gas is burning like a candle, but that's wrong.", ["street"]))
+        swapped = [dict(SHOT), dict(SHOT)]
+        schemes.stage(neon, swapped, [{"say": "You wait."}, {"say": "People think it makes cold, but it moves heat."}], lambda n, *_: {"b_scene": "switch", "c_marks": ["think", "cold"]} if n == 2 else None, random.Random(1))
+        self.assertNotEqual(swapped[1]["scene"], "switch")
+        for thing, also, say, does in (("ostrich", "", "A real ostrich.", "points"), ("egg", "nest", "The egg lies in the nest.", "points"), ("egg", "", "The egg is small.", "looks closely"), ("egg", "nest", "You pick the egg out of the nest.", "looks closely")):
+            shot = dict(SHOT, thing=thing, also=also, does="looks closely", who="you")
+            schemes.stage(neon, [shot], [{"say": say, "named": [thing, also]}], lambda *_: {"b_scene": "street"}, random.Random(1))
+            self.assertEqual(shot["does"], does, say)
+        shot = dict(SHOT, thing="griffin", also="egg", does="holds", who="you")
+        schemes.stage(neon, [shot], [{"say": "You hold a griffin egg.", "named": ["griffin", "egg"]}], lambda *_: {"b_scene": "street"}, random.Random(1))
+        self.assertEqual((shot["thing"], shot["does"]), ("egg", "holds"))
+
+    def test_a_contrast_has_two_pictures_and_only_what_chases_gets_legs(self):
+        named = lambda text: {"gas": "gas", "candle": "candle"}.get(text.lower(), "")
+        for name, scene in (("manuscript", "two"), ("neon", "windows"), ("shadow", "lamps"), ("pixel", "versus"), ("chalkboard", "sum")):
+            can = lambda say, thing="gas", also="": schemes.choices(schemes.ALL[name], dict(SHOT, thing=thing, also=also), say, ["x"], named)
+            self.assertNotIn(scene, can("But the hot gas is not the cold gas."))
+            self.assertIn(scene, can("But the gas does not burn, only the candle does."))
+        self.assertNotIn("margin", schemes.choices(schemes.ALL["manuscript"], dict(SHOT, thing="egg"), "Some say it was a normal egg.", ["x"], named))
+        self.assertIn("margin", schemes.choices(schemes.ALL["manuscript"], dict(SHOT, thing="egg"), "And the bill comes after you.", ["x"], named))
 
     def test_the_form_offers_only_what_fits(self):
         asked = []

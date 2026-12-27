@@ -109,8 +109,8 @@ class WordbookTests(Base):
         says = [("Your fridge hums.", "fridge"), ("The compressor squeezes the gas.", "compressor"), ("The hot gas goes to the back.", "hot gas")]
         lines = [{"say": say, "show": show} for say, show in says]
         cast = film.props(lines)
-        self.assertEqual(list(cast), ["refrigerator", "compressor"])
-        self.assertEqual(lines[1]["props"], ["compressor"])
+        self.assertEqual(sorted(cast), ["compressor", "gas", "refrigerator"])
+        self.assertEqual(lines[1]["props"], ["compressor", "gas"])
         self.assertNotIn("hot dog", [name for line in lines for name in line["props"]])
         self.assertTrue(film.drawn["compressor"]["own"])
         self.assertEqual(film.home, "kitchen")

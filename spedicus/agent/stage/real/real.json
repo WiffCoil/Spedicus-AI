@@ -1008,5 +1008,23 @@
  },
  "zombie": {
   "says": "a single funny movie zombie man with pale gray-green skin, messy hair, tired sunken eyes, torn brown jacket, brown trousers and shoes, both arms reaching forward, no blood, standing, complete from head to shoes, facing the camera"
+ },
+ "nest": {
+  "says": "a round bird's nest of brown twigs with three cream eggs in it, three-quarter view"
+ },
+ "gas": {
+  "says": "a loose swarm of small round light blue gas particles with tiny dark eyes, each with a short trail behind it"
+ },
+ "neon sign": {
+  "says": "a dark board with a star and a frame of glowing red neon glass tubes and a short black cable, three-quarter view"
+ },
+ "light switch": {
+  "says": "a white light switch on a white wall plate with two screws, three-quarter view"
+ },
+ "ostrich": {
+  "says": "one ostrich with a black body, white tail feathers and a long pink neck and pink legs, its whole body, from the side"
+ },
+ "griffin": {
+  "says": "one griffin with the golden body of a lion, the cream head and yellow beak of an eagle and raised brown wings, its whole body, from the side"
  }
 }
