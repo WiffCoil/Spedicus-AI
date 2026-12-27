@@ -113,6 +113,14 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
         if scheme["scenes"][name]["needs"] == "contrast" and len(words) > 1:  # Next to "bread" one sees bread, and next to "stone" a stone.
             one, two = named(words[0]), named(words[1])
             shot.update(thing=two or shot["thing"], also=one if one and one != (two or shot["thing"]) else shot["also"])
+        if scheme["scenes"][name].get("becomes") and (turn := INTO.search(say)):  # First what it was, then what it is now, in words and in pictures.
+            was, now = ([w for w in words_of(part)] for part in (say[:turn.start()], say[turn.end():]))
+            if was and now:
+                first = next((w for w in was if named(w)), next((w for w in was if w in words), was[0]))
+                last = next((w for w in now if named(w)), next((w for w in reversed(now) if w in words), now[-1]))
+                main = max((s["thing"] for s in shots if s["thing"]), key=[s["thing"] for s in shots].count, default="")
+                now_, was_ = named(last) or shot["thing"], named(first) or main
+                shot.update(marks=[first, last], thing=now_, also=was_ if was_ != now_ else "")
         for extra in ("shout", "label"):
             if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:
                 shot[extra] = ""  # It can be read there already.

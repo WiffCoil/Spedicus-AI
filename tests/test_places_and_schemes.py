@@ -90,6 +90,11 @@ class SchemesTest(unittest.TestCase):
         schemes.stage(next(s for s in styles.ALL if s["id"] == "neon"), shots, [{"say": "You wait."}, {"say": "So the bread turns into a stone."}], lambda *_: None, random.Random(1), named)
         self.assertEqual((shots[1]["marks"], shots[1]["also"], shots[1]["thing"]), (["bread", "stone"], "bread", "rock"))
 
+        # No name of the first thing in the line: what the film is about stands there, and never the new thing twice.
+        shots, named = [dict(SHOT, thing="bread"), dict(SHOT, thing="gem stone")], lambda text: {"bread": "bread", "crystals": "gem stone"}.get(text.lower(), "")
+        schemes.stage(next(s for s in styles.ALL if s["id"] == "shadow"), shots, [{"say": "You wait."}, {"say": "Then the starch molecules line up and turn into hard crystals."}], lambda *_: {"b_scene": "lamps", "c_marks": ["hard", "crystals"]}, random.Random(1), named)
+        self.assertEqual((shots[1]["marks"], shots[1]["also"], shots[1]["thing"]), (["starch", "crystals"], "bread", "gem stone"))
+
     def test_the_form_offers_only_what_fits(self):
         asked = []
         self.staged("neon", lambda number, request, form: asked.append((request, form["properties"]["b_scene"]["enum"])))

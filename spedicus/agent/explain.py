@@ -36,7 +36,7 @@ INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|fi
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")]
 LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
-        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
+        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
 
@@ -156,6 +156,7 @@ PERSON = re.compile("[\U0001f466-\U0001f487\U0001f600-\U0001f64f\U0001f90c-\U000
 
 
 # What stands on the stage in 3D, and what else it is called. The names are those in stage/things.js.
+SUBJECT = re.compile(r"\W*(?:(?:so|then|now|but|and|because|when|if) )*(?:the|your|an?|this|that) (?!heat\b)([\w-]+(?: [\w-]+)?)", re.I)  # Whom a line is about.
 BUILT = json.loads((Path(__file__).with_name("stage") / "things.json").read_text(encoding="utf-8"))
 
 
@@ -675,6 +676,9 @@ class Film(cartoon.Cartoon):
             shot["thing"] = about  # A line about the dryer shows the dryer, not the sock that is in it.
         elif mine and shot["thing"] not in mine:
             shot["thing"] = mine[0]
+        if (who := SUBJECT.match(say)) and (one_ := built(who[1])) and one_ != shot["thing"]:  # "The fridge makes it worse" shows the fridge, although the film is about bread.
+            shot["thing"], mine = one_, [*mine, one_]
+            shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):

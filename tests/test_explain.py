@@ -396,6 +396,10 @@ class ExplainTests(Base):
         film, cast = self.film(), {"socks": {"alive": False, "looks": "socks"}, "washing machine": {"alive": False, "looks": "washing machine"}}
         line = {"say": "The dryer is the third suspect, and the sock hides in it.", "show": "dryer", "who": "narrator", "props": ["socks", "washing machine"]}
         self.assertEqual(film.shot({**SHOT, "g_thing": "socks", "m_shout": ""}, line, cast, None)["thing"], "washing machine")
+        bread = {"bread": {"alive": False, "looks": "bread"}}
+        for say, thing, does in (("The fridge makes that even faster, so keep your bread out of it.", "refrigerator", "points"), ("So put your bread in the fridge.", "bread", "holds"), ("The heat dries it out.", "bread", "holds")):
+            shot = film.shot({**SHOT, "e_does": "holds", "g_thing": "bread", "h_thing_does": "melts", "m_shout": ""}, {"say": say, "who": "narrator", "props": ["bread"]}, bread, None)
+            self.assertEqual((shot["thing"], shot["does"], shot["thing_does"]), (thing, does, "sits"), say)
 
     def test_a_place_stays_as_it_was(self):
         """In a bedroom, a dog, a candle and a tower came and went beside a phone, which was small, then big, by day, then by night."""
