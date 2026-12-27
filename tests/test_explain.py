@@ -445,6 +445,15 @@ class ExplainTests(Base):
         self.assertEqual(shots[3]["thing"], "nest")
         self.assertEqual([explain.built(s) for s in ("a red sign inside a glass tube", "The clear gas glows.", "You flip a switch.", "They switch sides.", "Look through the glass.")], ["neon sign", "gas", "light switch", "", ""])
 
+    def test_what_a_line_tells_happens_to_the_right_thing(self):
+        film, props = self.film(), ["nest", "egg", "light switch", "neon sign", "gas", "candle"]
+        cast = {name: {"alive": False, "looks": name} for name in props}
+        for say, thing, does, shown in (("The nest is huge and the egg is heavy enough to roll.", "nest", "runs", "sits"), ("The egg starts to roll.", "egg", "runs", "runs"),
+                                        ("You flip a switch and a red sign lights up inside a glass tube.", "light switch", "sits", "sits"), ("There is a chick inside the egg.", "egg", "sits", explain.CUT)):
+            shot = film.shot({**SHOT, "g_thing": thing, "h_thing_does": does, "m_shout": ""}, {"say": say, "who": "narrator", "props": [thing]}, cast, None)
+            self.assertEqual((shot["thing"], shot["thing_does"]), (thing, shown), say)
+        self.assertEqual(explain.plain("You'd think it burns like a candle.")[1], "")  # What somebody believes is seen, too.
+
     def test_nothing_is_said_twice_or_without_telling_anything(self):
         film = self.film()
         film.question, film.topic, film.steps = "How does a griffin egg work?", "griffin egg", ""

@@ -83,7 +83,7 @@ INNER = ("inside the body", "inside a machine", "under the ground")
 HOME = """Think of {thing}, in a film that answers: {topic}
 - "a_who": who uses it or has it, and what for, in a few words.
 - "b_home": the one place of the list where people normally see it."""  # In one form with the props, he once put a fridge on a farm.
-LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in INNER])
+LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in (*INNER, "attic")])
 NEW = 5  # Things to look up and draw from scratch for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
 PROPS = cartoon.form(a_things={"type": "array", "items": {"type": "array", "items": {"type": "string", "maxLength": 30}, "maxItems": 3}}, lines={"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}})
 CHAIN = """You find out how something really works, before a film is made about it.
@@ -216,8 +216,20 @@ def says(say, name):
     return bool(words) and one(shorts.bare(words[-1])) in {one(w) for w in shorts.bare(say).split()}
 
 
+def whose(say, thing, verb):
+    """Whether what a line tells happens to this thing, and not to another one: "the nest is huge and the egg is heavy enough to roll" rolls no nest."""
+    if not (hit := re.search(verb, say, re.I)):
+        return True
+    at, there = len(shorts.bare(say[:hit.start()]).split()), standing(say)
+    before = max((q for q in there if q[1] <= at), default=None)
+    return not before or before[2] == thing or thing not in {q[2] for q in there}
+
+
 def plain(say):
-    """(a line without its comparisons, the comparisons). "It hums like a bear" is about what hums, not about a bear."""
+    """(a line without its comparisons, the comparisons). "It hums like a bear" is about what hums, not about a bear.
+    What somebody only believes has to be seen all the same: "You'd think it burns like a candle"."""
+    if BELIEF.match(say):
+        return say, ""
     left = COMPARED.sub("", say).strip()
     return (left, " ".join(COMPARED.findall(say))) if len(left.split()) > 2 else (say, "")
 
@@ -767,11 +779,16 @@ class Film(cartoon.Cartoon):
             shot["thing_does"] = "sits"  # A house stays where it is.
         if shot["thing_does"] in LOUD and not re.search(LOUD[shot["thing_does"]], line["say"], re.I):
             shot["thing_does"] = "sits"  # Warm gas does not set a fridge on fire.
+        if shot["thing_does"] in LOUD and not whose(say, shot["thing"], LOUD[shot["thing_does"]]) or shot["thing_does"] in ("runs", "jumps", "falls") and not whose(
+                say, shot["thing"], r"\b(run|ran|roll|rac|rush|jump|hop|leap|fall|fell|drop)"):
+            shot["thing_does"] = "sits"
         if not before and shot["who"] == "nobody" and re.match(r"\W*(if|when|every time|whenever)?\s*you\b", line["say"], re.I):
             shot.update(who="you", does="stands")  # What happens to "you" at the start is seen happening to somebody.
         elif before and before["who"] == shot["who"] == "nobody" and re.search(r"\byou\b", say, re.I) and shot["place"] not in INNER:
             shot["who"] = "you"  # And later at least in every second picture.
-        if shot["thing"] and INSIDE.search(line["say"]):
+        within = INSIDE.search(say)
+        holds = sorted(standing(say[within.end():])) if within else []
+        if shot["thing"] and INSIDE.search(line["say"]) and not (holds and holds[0][0] < 3 and holds[0][2] != shot["thing"] and shot["thing"] in {q[2] for q in standing(say)}):  # A light inside a glass tube does not open the switch.
             shot["thing_does"], shot["size"] = CUT, "giant" if shot["who"] == "nobody" else "big"
         if shot["thing_does"] == CUT and shot["does"] in ("holds", "eats", "throws", "gives"):
             shot["does"] = "points"

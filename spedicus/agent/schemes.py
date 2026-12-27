@@ -25,7 +25,7 @@ CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|
 CHASE = re.compile(r"\b(chas(es?|ed|ing)|follow(s|ed|ing)?|hunt(s|ed|ing)?|attacks?|escapes?|runs? (after|away)|ran (after|away)|comes? (for|after|closer)|coming|catch(es)?|danger(ous)?|monsters?)\b", re.I)
 CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
 TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
-LITTLE = cartoon.COMMON | set("because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
+LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
                               "would could should what where which there here every some any all its it's a an the and but or so not".split())
 
 
@@ -54,7 +54,7 @@ def marks(chosen, say, most):
     for text in chosen or []:
         text = " ".join(re.sub(r"[^\w '%$!?-]", "", str(text)).split())
         plain = shorts.bare(text)
-        if plain and len(text) <= 18 and len(plain.split()) <= 3 and f" {plain} " in bare and not any(plain in shorts.bare(o) or shorts.bare(o) in plain for o in found.values()):
+        if plain and words_of(text) and len(text) <= 18 and len(plain.split()) <= 3 and f" {plain} " in bare and not any(plain in shorts.bare(o) or shorts.bare(o) in plain for o in found.values()):
             found[bare.index(f" {plain} ")] = text
     return [found[at] for at in sorted(found)][:most]
 
@@ -74,7 +74,7 @@ def pair(shot, say, words, named):
     return (shot["thing"], found[0]) if found and shot["thing"] and found[0] != shot["thing"] else None
 
 
-def choices(scheme, shot, say, seen, named=None):
+def choices(scheme, shot, say, seen, named=None, new=False):
     """The kinds of scenes for this line: those that fit, without the two just seen and without those that were seen often enough."""
     words = words_of(say)
     can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words) and (seen or not scene.get("later"))]  # Where the title would lie over its words.
@@ -82,6 +82,8 @@ def choices(scheme, shot, say, seen, named=None):
         can = [name for name in can if scheme["scenes"][name]["needs"] != "contrast"] or can
     if INTO.search(say) and shot["thing"] and len(words) > 1:  # What it was and what it became belong next to each other, and not both on one thing.
         can = [n for n, scene in scheme["scenes"].items() if scene.get("becomes") and (not named or scene["needs"] != "contrast" or pair(shot, say, words, named))] or can
+    if new:  # "Look at the big nest where an ostrich lays her egg": both have to be there, and most scenes have room for one.
+        can = [n for n in can if scheme["scenes"][n].get("both") or scheme["scenes"][n]["needs"] == "contrast"] or can
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
 
@@ -106,23 +108,23 @@ The scenes that can show it:
 def stage(style, shots, lines, ask, chance, named=lambda text: ""):
     """Gives every shot its scene and the words in it. ask(number, request, form) is his choice, or None if he found none; chance chooses then.
     named(text) is the thing on the stage that a text names, or ""."""
-    scheme, seen, told = of(style), [], []
+    scheme, seen, told, known = of(style), [], [], set()
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
-        can = choices(scheme, shot, say, seen, named)
+        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and shot["also"] in line.get("named", ()) and shot["also"] not in known)
+        known |= {shot["thing"], shot["also"]}
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
         made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}
         sure = [n for n in can if scheme["scenes"][n]["needs"] != "truth"]  # What is wrong and what is true, only he can say. Words that a rule picked could turn that round.
         name = made.get("b_scene") if made.get("b_scene") in can else chance.choice([n for n in sure if not scheme["scenes"][n].get("often")] or sure)
-        words = marks(made.get("c_marks"), say, scheme["scenes"][name]["marks"])
+        one = scheme["scenes"][name]["needs"] == "thing"  # A word on a picture of one thing names that thing or a part of it. "Egg" on an ostrich is wrong.
+        words = marks([w for w in made.get("c_marks") or [] if not one or named(str(w)) in ("", shot["thing"])], say, scheme["scenes"][name]["marks"])
         if name not in sure and len(words) < 2:
             name = chance.choice(sure)
         most = scheme["scenes"][name]["marks"]
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
-            words = marks([*words, *sorted(words_of(say), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
-        if most == 1 and scheme["scenes"][name]["needs"] == "thing":  # One word next to one thing is its name. "Bread" next to a stone is wrong.
-            words = [w for w in words if named(w) in ("", shot["thing"])]
+            words = marks([*words, *sorted((w for w in words_of(say) if not one or named(w) in ("", shot["thing"])), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
         shot.update(scene=name, marks=words)
         if scheme["scenes"][name]["needs"] == "steps":  # A picture for each word.
             shot["shows"] = [named(w) for w in words]

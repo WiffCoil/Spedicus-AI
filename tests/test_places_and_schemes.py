@@ -77,7 +77,7 @@ class SchemesTest(unittest.TestCase):
                           lambda number, *_: {"b_scene": scene, "c_marks": marks} if number == 2 else None, random.Random(1), named)
             self.assertEqual(shot["scene"], scene)
             if scene == "chest":
-                self.assertEqual((shot["thing"], shot["marks"]), ("rock", []))
+                self.assertEqual((shot["thing"], shot["marks"]), ("rock", ["stone"]))
             elif scene == "two":
                 self.assertEqual((shot["also"], shot["thing"], shot["marks"], shot["label"]), ("bread", "rock", ["bread", "stone"], ""))
             else:
@@ -94,6 +94,19 @@ class SchemesTest(unittest.TestCase):
         shots, named = [dict(SHOT, thing="bread"), dict(SHOT, thing="gem stone")], lambda text: {"bread": "bread", "crystals": "gem stone"}.get(text.lower(), "")
         schemes.stage(next(s for s in styles.ALL if s["id"] == "shadow"), shots, [{"say": "You wait."}, {"say": "Then the starch molecules line up and turn into hard crystals."}], lambda *_: {"b_scene": "lamps", "c_marks": ["hard", "crystals"]}, random.Random(1), named)
         self.assertEqual((shots[1]["marks"], shots[1]["also"], shots[1]["thing"]), (["starch", "crystals"], "bread", "gem stone"))
+
+    def test_a_word_on_a_picture_belongs_to_it_and_two_new_things_are_both_seen(self):
+        named = lambda text: next((n for n in ("nest", "ostrich", "egg") if n in text.lower()), "")
+        say = "Look at the big nest where an ostrich lays her large egg."
+        shot = {"thing": "ostrich", "also": "nest", "who": "nobody", "does": "sits down", "thing_does": "sits", "place": "park", "shout": "", "label": "", "feels": "happy", "size": "big"}
+        for scheme in schemes.ALL.values():
+            scenes = scheme["scenes"]
+            self.assertTrue(all(scenes[n].get("both") or scenes[n]["needs"] == "contrast" for n in schemes.choices(scheme, shot, say, [], named, True)))
+        pick = lambda number, request, form: {"b_scene": "chart", "c_marks": ["ostrich", "egg", "to", "a"]}
+        shots = [dict(shot, also="")]
+        schemes.stage(next(s for s in styles.ALL if s["id"] == "manuscript"), shots, [{"say": say}], pick, random.Random(1), named)
+        self.assertEqual((shots[0]["scene"], shots[0]["marks"][0]), ("chart", "ostrich"))
+        self.assertFalse({"egg", "nest", "to", "a"} & set(shots[0]["marks"]))
 
     def test_a_contrast_has_two_pictures_and_only_what_chases_gets_legs(self):
         named = lambda text: {"gas": "gas", "candle": "candle"}.get(text.lower(), "")
