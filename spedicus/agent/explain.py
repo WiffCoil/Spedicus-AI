@@ -141,6 +141,10 @@ FITS = """{notes}This is how it really goes, step by step:
 - "a_how": what really happens at that point, in one short sentence: which part does what, and where the thing goes.
 - "b_true": yes if the sentence tells the same in other or simpler words, or fits with it. no if something in it goes the other way round, goes somewhere else, or is done by \
 a part that does not do that. A comparison ("like a slide"), a joke, or a thing that talks and wants something like a person is fine if what it stands for is true."""  # Without the steps, it thinks of an oven when a line is about a fridge.
+FLESH = re.compile(r"\b(bod(y|ies)|stomach|bell(y|ies)|tummy|gut|bowels?|intestines?|brains?|lungs?|hearts?|bloods?|veins?|nerves?|muscles?|bones?|skin|nose|noses|ears?|eyes?|eyeballs?|throat|tongue|mouth|teeth|tooth|liver|"
+                   r"kidneys?|bladder|germs?|virus(es)?|bacteria|cells?|hormones?|adrenaline|breath|breathing|sleep|sleeping|hunger|hungry|digest\w*|hiccups?|sneez\w*|yawn\w*|cough\w*|sweat\w*)\b", re.I)
+YOU = re.compile(r"\b(you|your)\b", re.I)
+ASIDE = re.compile(r",? (?:even though|although|even if|while) (.+?)[.!]?$", re.I)
 COUNTED = re.compile(r"\d+|\b(?:hundred|thousand|[mb]illion|percent)", re.I)
 NO_NUMBER = "No source gives this number. Say it without a number."
 COVER = """These words are written big on the first picture of a short video that answers: {question}
@@ -333,6 +337,15 @@ class Film(cartoon.Cartoon):
             if proof:
                 lines.append({**line, "say": say})
                 checked.append((say, proof))
+        for line in lines:
+            if (short := self.tidy(line["say"], f"{moment} {' '.join(says[:1])}")) != line["say"]:
+                self.diary.append(f"- Has nothing to do with it: {line['say']}\n  Instead: {short}")
+                checked[:] = [(short, p) if s == line["say"] else (s, p) for s, p in checked]
+                line["say"] = short
+        if lines and YOU.search(moment) and not YOU.search(lines[0]["say"]) and not any(self.same(moment, l["say"]) for l in lines) and (proof := self.holds(moment)[0]):
+            lines.insert(0, {"say": moment, "show": lines[0]["show"], "ok": True})  # It begins with the one who watches, not with a fact.
+            checked.insert(0, (moment, proof))
+            self.diary.append(f"- Began with a fact. Now it begins: {moment}")
         asks = next((l for l in lines[:3] if "?" in l["say"]), None)  # The question is what makes one want to see the end.
         whole = f"So {self.question[:1].lower()}{self.question[1:].rstrip('?.')}?"
         if asks and len(asks["say"].split()) < 3:
@@ -438,6 +451,16 @@ class Film(cartoon.Cartoon):
                 checked[:] = [(new, proof) if s == say else (s, p) for s, p in checked]
                 self.diary.append(f"- Came out of nowhere: {say}\n  Instead: {new}")
                 lines[n]["say"] = new
+
+    def tidy(self, say, began):
+        """Without what a small model hangs on to a line to make it sound clever: "even though the fridge is still warm", in a film without a fridge."""
+        if self.shape is not SHAPES["case"]:
+            say = re.sub(r"^case closed[.!:,]\s*(?=\w)", "", say, flags=re.I)
+        if tail := ASIDE.search(say):
+            known = stories.telling(f"{self.question} {self.steps} {self.topic} {began}")
+            if not re.search(r"\byou\b", tail[0], re.I) and stories.telling(tail[1]) - known and len(say[:tail.start()].split()) > 4:
+                say = say[:tail.start()] + "."
+        return say[:1].upper() + say[1:]
 
     def spoken_lines(self, told, most):
         """What he told, one line for each picture."""
@@ -580,6 +603,11 @@ class Film(cartoon.Cartoon):
     def steady(self, shots, lines):
         """Every place looks the same whenever it is seen: the same time of day, everything as big as before, and what has come stays there."""
         nights, sizes, beside, alone = {}, {}, {}, 0
+        if not FLESH.search(f"{self.question} {self.topic} {self.steps} {' '.join(l['say'] for l in lines)}"):  # Crystals "inside" are inside the bread.
+            outside = next((s["place"] for s in shots if s["place"] not in INNER), "nowhere")
+            for n, shot in enumerate(shots):
+                if shot["place"] == "inside the body":
+                    shot["place"] = shots[n - 1]["place"] if n else outside
         for shot, line in zip(shots, lines):
             place, say = shot["place"], line["say"]
             alone = alone + 1 if shot["who"] == "nobody" else 0
@@ -634,7 +662,7 @@ class Film(cartoon.Cartoon):
                 return self.ask(schemes.ROLE, request, form)
             except (RuntimeError, shorts.ShortError):
                 return None
-        told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic))
+        told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic), built)
         self.diary.append("How he staged it. " + scheme["idea"] + "\n" + "\n".join(told))
 
     def shot(self, made, line, cast, before):

@@ -514,8 +514,8 @@ class Toolbox:
             target = self.free_name(target.name)
             shutil.copy(styles.SHEET, target)
         self.made.append(target)
-        return (f"Showed the user a picture of all art styles: {target}\nTheir titles:\n{styles.told()}\nPainted film and Super toon are for make_cartoon, the others for make_short. "
-                "They can say for example: make a video about bees in the Neon sign style.")
+        return (f"Showed the user a picture of all {len(styles.ALL)} art styles: {target}\nTheir titles:\n{styles.told()}\nPainted film and Super toon are for made-up cartoons, the others for "
+                "videos that explain something. They can say for example: make a video about bees in the Neon sign style. Tell it in everyday words, without the names of tools.")
 
     def find_picture(self, what, what_from="", file_name=""):
         if what.startswith(("https://", "http://")):

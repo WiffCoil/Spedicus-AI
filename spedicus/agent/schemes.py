@@ -60,7 +60,7 @@ def marks(chosen, say, most):
 def choices(scheme, shot, say, seen):
     """The kinds of scenes for this line: those that fit, without the two just seen and without those that were seen often enough."""
     words = words_of(say)
-    can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words)]
+    can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words) and (seen or not scene.get("later"))]  # Where the title would lie over its words.
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
 
@@ -82,8 +82,9 @@ The scenes that can show it:
 - "c_marks": the words that can be read in it, 1 to 3 words each, copied from the line, in the order in which they are said. The most telling ones: names of parts, what goes in, what comes out, what changes. None if nothing is written in it."""
 
 
-def stage(style, shots, lines, ask, chance):
-    """Gives every shot its scene and the words in it. ask(number, request, form) is his choice, or None if he found none; chance chooses then."""
+def stage(style, shots, lines, ask, chance, named=lambda text: ""):
+    """Gives every shot its scene and the words in it. ask(number, request, form) is his choice, or None if he found none; chance chooses then.
+    named(text) is the thing on the stage that a text names, or ""."""
     scheme, seen, told = of(style), [], []
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
@@ -99,7 +100,19 @@ def stage(style, shots, lines, ask, chance):
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
             words = marks([*words, *sorted(words_of(say), key=lambda w: (shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
+        if most == 1 and scheme["scenes"][name]["needs"] == "thing":  # One word next to one thing is its name. "Bread" next to a stone is wrong.
+            words = [w for w in words if named(w) in ("", shot["thing"])]
         shot.update(scene=name, marks=words)
+        if scheme["scenes"][name]["needs"] == "steps":
+            shot["shows"] = [named(w) for w in words]
+        if number == 1:  # The first moment belongs to the title.
+            shot["label"] = ""
+        if scheme["scenes"][name]["needs"] == "contrast" and len(words) > 1:  # Next to "bread" one sees bread, and next to "stone" a stone.
+            one, two = named(words[0]), named(words[1])
+            shot.update(thing=two or shot["thing"], also=one if one and one != (two or shot["thing"]) else shot["also"])
+        for extra in ("shout", "label"):
+            if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:
+                shot[extra] = ""  # It can be read there already.
         seen.append(name)
         told.append(f"{number}. {name}: {made.get('a_shows') or say}")
     return told

@@ -23,7 +23,7 @@
   "arrows": {"is": "the thing in the middle, and chalk arrows that name its parts or what goes in and out", "needs": "thing", "marks": 3},
   "chain": {"is": "words in circles, one arrow leads to the next. For first this, then that", "needs": "steps", "marks": 4},
   "sum": {"is": "a sum: the thing plus something else is what comes out of it. The last word is the result", "needs": "contrast", "marks": 2},
-  "wrong": {"is": "what everybody believes is written down and then crossed out in red. The first words are the wrong idea", "needs": "belief", "marks": 1},
+  "wrong": {"later": true, "is": "what everybody believes is written down and then crossed out in red. The first words are the wrong idea", "needs": "belief", "marks": 1},
   "curve": {"is": "a curve that goes up or down, and the thing rides on it. For more and more, or less and less", "needs": "change", "marks": 1},
   "count": {"is": "chalk strokes are counted until the number stands there", "needs": "number", "marks": 0},
   "strip": {"is": "three little drawings one below the other, like a strip: before, then, after", "needs": "steps", "marks": 3}

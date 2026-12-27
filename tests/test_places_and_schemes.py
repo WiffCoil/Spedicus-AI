@@ -69,6 +69,20 @@ class SchemesTest(unittest.TestCase):
         self.assertEqual((first["scene"], first["marks"]), ("quiz", ["makes cold", "moves heat"]))
         self.assertNotEqual(self.staged("pixel", lambda number, *_: {"b_scene": "quiz", "c_marks": ["banana"]} if number == 1 else None)[0]["scene"], "quiz")
 
+    def test_a_word_stands_next_to_what_it_names(self):
+        named = lambda text: {"bread": "bread", "stone": "rock"}.get(text.lower(), "")
+        for style, scene, marks in (("pixel", "chest", ["bread"]), ("manuscript", "two", ["bread", "stone"]), ("chalkboard", "strip", ["bread", "stone"])):
+            shot = dict(SHOT, thing="rock", label="stone")
+            schemes.stage(next(s for s in styles.ALL if s["id"] == style), [dict(SHOT), shot], [{"say": "You wait."}, {"say": "First the bread is soft, but then it gets hard as a stone."}],
+                          lambda number, *_: {"b_scene": scene, "c_marks": marks} if number == 2 else None, random.Random(1), named)
+            self.assertEqual(shot["scene"], scene)
+            if scene == "chest":
+                self.assertEqual((shot["thing"], shot["marks"]), ("rock", []))
+            elif scene == "two":
+                self.assertEqual((shot["also"], shot["thing"], shot["marks"], shot["label"]), ("bread", "rock", ["bread", "stone"], ""))
+            else:
+                self.assertEqual(shot["shows"][:2], ["bread", "rock"])
+
     def test_the_form_offers_only_what_fits(self):
         asked = []
         self.staged("neon", lambda number, request, form: asked.append((request, form["properties"]["b_scene"]["enum"])))

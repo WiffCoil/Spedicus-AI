@@ -53,6 +53,17 @@ class ExplainTests(Base):
         self.assertEqual({s["who"] for s in shots}, {"farmer"})
         self.assertIn("explain something true", self.asked[-1][0])
 
+    def test_a_line_has_no_clever_tail_and_things_stay_out_of_the_body(self):
+        """Bread turned into a stone, "even though the fridge is still warm", in a film without a fridge, and its crystals grew in somebody's belly."""
+        film = self.film()
+        film.question, film.topic, film.steps = "Why does bread get hard?", "stale bread", "- Starch forms crystals"
+        self.assertEqual([film.tidy(s, "You forget the bread.") for s in ("So the bread turns into a stone, even though the fridge is still warm.", "Case closed. Next time, toast it.", "Starch lets go, while the bread gets hard.", "You ate it all up, even though you were full.")],
+                         ["So the bread turns into a stone.", "Next time, toast it.", "Starch lets go, while the bread gets hard.", "You ate it all up, even though you were full."])
+        for say, place in (("They make crystals inside.", "kitchen"), ("They make crystals inside your stomach.", "inside the body")):
+            shots = [dict(place=p, night=False, thing="bread", size="big", also="", who="you", does="points", thing_does="sits", camera="zoom in") for p in ("kitchen", "inside the body")]
+            self.assertEqual(film.steady(shots, [{"say": "You wait."}, {"say": say}])[1]["place"], place)
+        self.assertEqual((explain.built("the oven"), explain.built("a microwave")), ("oven", "microwave oven"))
+
     def test_words_are_not_cut_down_to_other_words(self):
         """A film about numbers had a seedling in every picture, because somebody "sees" something in the first line, and a tire, because somebody was tired."""
         self.assertEqual([explain.built(s) for s in ("You see a teacher write on the board.", "They stop feeling tired.", "Two fridges and a car", "The cherries", "Sharp knives")],
