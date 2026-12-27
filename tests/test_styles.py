@@ -1,4 +1,5 @@
 import re
+import tempfile
 import unittest
 from unittest import mock
 
@@ -22,7 +23,7 @@ class StyleTests(Base):
         for style in styles.ALL:
             if job := styles.job(style):
                 self.assertIn(job["family"].encode("utf-16-be"), (styles.FONTS / job["font"]).read_bytes())
-        self.assertEqual({f.name for f in styles.FONTS.glob("*.ttf")}, {s["font"] for s in styles.ALL if "font" in s})
+        self.assertEqual({f.name for f in styles.FONTS.glob("*.ttf")}, {s["font"] for s in styles.ALL if "font" in s} | {"UnifrakturCook.ttf"})  # The last one is the title of the medieval book.
 
     def test_a_style_is_found_by_what_people_call_it(self):
         for said, title in (("in the neon style", "Neon sign"), ("pixel art", "Old video game"), ("Clay", "Clay"), ("a claymation look", "Clay"), ("origami", "Folded shapes"), ("super toon", "Super toon")):
@@ -49,7 +50,7 @@ class StyleTests(Base):
         return films, text
 
     def test_the_film_is_made_in_the_style_that_was_asked_for(self):
-        for asked, args, title in (("make a video about bees", {}, "Studio 3D"), ("make a video about bees in the neon sign style", {}, "Neon sign"), ("", {"style": "Clay"}, "Clay")):
+        for asked, args, title in (("make a video about bees", {}, "Medieval book"), ("make a 3D video about bees", {}, "Studio 3D"), ("make a video about bees in the neon sign style", {}, "Neon sign"), ("", {"style": "Clay"}, "Clay")):
             films, text = self.make(asked, **args)
             self.assertIn(f"Art style: {title}", text)
             self.assertEqual((films[0].style or {}).get("title", "Studio 3D"), title)
@@ -64,6 +65,13 @@ class StyleTests(Base):
                 films = []
                 self.box.run("make_cartoon", {"idea": "burnt toast", **args})
             self.assertEqual(films[0].toon, toon, (asked, args))
+
+    def test_without_a_wish_the_styles_take_turns(self):
+        with tempfile.TemporaryDirectory() as home:
+            seen = [styles.next_one(home)["id"] for _ in range(12)]
+            self.assertEqual(seen[:6], seen[6:])
+            self.assertEqual(set(seen), {"studio", *(s["id"] for s in styles.ALL if styles.has_scheme(s))})
+            self.assertEqual(styles.next_one(home, keep=False), styles.next_one(home, keep=False))
 
     def test_the_user_can_see_all_styles(self):
         text = self.ok("show_styles")

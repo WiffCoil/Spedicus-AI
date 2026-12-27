@@ -11,7 +11,7 @@ from pathlib import Path
 STAGE = Path(__file__).with_name("stage")
 SHEET, FONTS = STAGE / "styles.jpg", STAGE / "fonts"
 ALL = json.loads((STAGE / "styles.json").read_text(encoding="utf-8"))
-RULE = ("One video has one art style. People, animals, things and places all look as if the same hand had drawn them. "
+RULE = ("An art style is a scheme, not a filter: it has its own scenes, people, movement and way to go on. One video has one art style. People, animals, things and places all look as if the same hand had drawn them. "
         "Never put a photo or a photo-like thing into a drawn scene: draw it new, in the style of that video.")
 
 
@@ -45,9 +45,35 @@ def wanted(text):
 
 def job(style):
     """What the stage has to know, or None for the usual look."""
-    return {k: style[k] for k in ("id", "font", "family")} if style and "font" in style else None
+    if not style or "font" not in style:
+        return None
+    return {**{k: style[k] for k in ("id", "font", "family")}, "scheme": has_scheme(style)}
+
+
+def has_scheme(style):
+    """Whether a style makes its own film: own scenes, people, movement and lettering. The others only paint over the usual one."""
+    return bool(style) and (STAGE / f"scheme_{style['id']}.js").is_file()
+
+
+def next_one(home, text="", keep=True):
+    """The style for a film for which nobody asked for one: of those that make a film of their own, and the 3D one, the one that was seen longest ago."""
+    if re.search(r"\b(3 ?d|studio)\b", str(text), re.I):
+        return ALL[0]
+    file, mine = Path(home) / "styles-seen.json", [*filter(has_scheme, ALL), ALL[0]]
+    mine.sort(key=lambda s: s["id"] != "manuscript")  # The one that people liked best comes first.
+    try:
+        seen = [i for i in json.loads(file.read_text(encoding="utf-8")) if isinstance(i, str)]
+    except (OSError, ValueError, TypeError):
+        seen = []
+    style = min(mine, key=lambda s: max((n for n, i in enumerate(seen, 1) if i == s["id"]), default=0))
+    if keep:
+        try:
+            file.write_text(json.dumps([*seen, style["id"]][-40:]), encoding="utf-8")
+        except OSError:
+            pass  # Then the same one may come twice.
+    return style
 
 
 def told():
     """All titles with a few words about each, as the user gets to see them."""
-    return "\n".join(f"{n}. {s['title']}: {s['note']}" for n, s in enumerate(ALL, 1))
+    return "\n".join(f"{n}. {s['title']}: {s['note']}" + (" (a whole film of its own)" if has_scheme(s) else "") for n, s in enumerate(ALL, 1))

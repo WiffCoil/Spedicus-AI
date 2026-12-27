@@ -6,11 +6,12 @@ blown up like a cushion, if a line really names it. What there is no emoji of is
 """
 import base64
 import json
+import random
 import re
 import unicodedata
 from pathlib import Path
 
-from . import addons, art, cartoon, likeness, paint, realistic, shorts, sound, stories, web, wordbook
+from . import addons, art, cartoon, likeness, paint, places, realistic, schemes, shorts, sound, stories, web, wordbook
 
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
@@ -25,15 +26,17 @@ JOKE = "Only a joke or a figure of the story talking"
 BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
 SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
-PLACES = [*cartoon.PLACES, "under the ground", "inside a machine"]
-HINTS = {"under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
+DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic"]  # Only a blueprint knows these, see places.py.
+PLACES = [*cartoon.PLACES, "under the ground", "inside a machine", *DESIGNED]
+HINTS = {"library": "library librarian bookshelf bookshelves", "laboratory": "laboratory lab chemist", "garage": "garage mechanic workbench", "bakery": "bakery baker dough",
+         "museum": "museum", "attic": "attic loft", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
          **{place: " ".join(w for w in words.split() if w not in ("outside", "work", "wheel", "drives", "driving", "driver", "store", "living")) for place, words in cartoon.HINTS.items()}}
 # (A motor that drives a wheel is no car, and what works is no office.)
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")]
 LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
-        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
+        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
 
@@ -43,7 +46,7 @@ Everything in the film is drawn in one art style: people, things and places belo
 - "a_picture": in one short sentence, what we see somebody do or what we see happen. It has to show exactly what the line says, so that someone \
 without sound understands it too.
 - "b_place": where that is: forest, farm, garden, beach, sea (under water), space, street, park, shop, kitchen, restaurant, office, school, hospital, \
-roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
+roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine, library, laboratory, garage, bakery, museum, attic or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
 it goes somewhere else. "nowhere" is a bright background, for a number or an idea.
 - "c_night": true if it is dark.
 - "d_who": who does it: farmer, worker, scientist, cook, king, you (who is watching), mom, dad, grandma, kid, friend, boss or nobody. "nobody" if only the thing matters.
@@ -138,6 +141,10 @@ FITS = """{notes}This is how it really goes, step by step:
 - "a_how": what really happens at that point, in one short sentence: which part does what, and where the thing goes.
 - "b_true": yes if the sentence tells the same in other or simpler words, or fits with it. no if something in it goes the other way round, goes somewhere else, or is done by \
 a part that does not do that. A comparison ("like a slide"), a joke, or a thing that talks and wants something like a person is fine if what it stands for is true."""  # Without the steps, it thinks of an oven when a line is about a fridge.
+FLESH = re.compile(r"\b(bod(y|ies)|stomach|bell(y|ies)|tummy|gut|bowels?|intestines?|brains?|lungs?|hearts?|bloods?|veins?|nerves?|muscles?|bones?|skin|nose|noses|ears?|eyes?|eyeballs?|throat|tongue|mouth|teeth|tooth|liver|"
+                   r"kidneys?|bladder|germs?|virus(es)?|bacteria|cells?|hormones?|adrenaline|breath|breathing|sleep|sleeping|hunger|hungry|digest\w*|hiccups?|sneez\w*|yawn\w*|cough\w*|sweat\w*)\b", re.I)
+YOU = re.compile(r"\b(you|your)\b", re.I)
+ASIDE = re.compile(r",? (?:even though|although|even if|while) (.+?)[.!]?$", re.I)
 COUNTED = re.compile(r"\d+|\b(?:hundred|thousand|[mb]illion|percent)", re.I)
 NO_NUMBER = "No source gives this number. Say it without a number."
 COVER = """These words are written big on the first picture of a short video that answers: {question}
@@ -149,6 +156,7 @@ PERSON = re.compile("[\U0001f466-\U0001f487\U0001f600-\U0001f64f\U0001f90c-\U000
 
 
 # What stands on the stage in 3D, and what else it is called. The names are those in stage/things.js.
+SUBJECT = re.compile(r"\W*(?:(?:so|then|now|but|and|because|when|if) )*(?:the|your|an?|this|that) (?!heat\b)([\w-]+(?: [\w-]+)?)", re.I)  # Whom a line is about.
 BUILT = json.loads((Path(__file__).with_name("stage") / "things.json").read_text(encoding="utf-8"))
 
 
@@ -330,6 +338,15 @@ class Film(cartoon.Cartoon):
             if proof:
                 lines.append({**line, "say": say})
                 checked.append((say, proof))
+        for line in lines:
+            if (short := self.tidy(line["say"], f"{moment} {' '.join(says[:1])}")) != line["say"]:
+                self.diary.append(f"- Has nothing to do with it: {line['say']}\n  Instead: {short}")
+                checked[:] = [(short, p) if s == line["say"] else (s, p) for s, p in checked]
+                line["say"] = short
+        if lines and YOU.search(moment) and not YOU.search(lines[0]["say"]) and not any(self.same(moment, l["say"]) for l in lines) and (proof := self.holds(moment)[0]):
+            lines.insert(0, {"say": moment, "show": lines[0]["show"], "ok": True})  # It begins with the one who watches, not with a fact.
+            checked.insert(0, (moment, proof))
+            self.diary.append(f"- Began with a fact. Now it begins: {moment}")
         asks = next((l for l in lines[:3] if "?" in l["say"]), None)  # The question is what makes one want to see the end.
         whole = f"So {self.question[:1].lower()}{self.question[1:].rstrip('?.')}?"
         if asks and len(asks["say"].split()) < 3:
@@ -435,6 +452,16 @@ class Film(cartoon.Cartoon):
                 checked[:] = [(new, proof) if s == say else (s, p) for s, p in checked]
                 self.diary.append(f"- Came out of nowhere: {say}\n  Instead: {new}")
                 lines[n]["say"] = new
+
+    def tidy(self, say, began):
+        """Without what a small model hangs on to a line to make it sound clever: "even though the fridge is still warm", in a film without a fridge."""
+        if self.shape is not SHAPES["case"]:
+            say = re.sub(r"^case closed[.!:,]\s*(?=\w)", "", say, flags=re.I)
+        if tail := ASIDE.search(say):
+            known = stories.telling(f"{self.question} {self.steps} {self.topic} {began}")
+            if not re.search(r"\byou\b", tail[0], re.I) and stories.telling(tail[1]) - known and len(say[:tail.start()].split()) > 4:
+                say = say[:tail.start()] + "."
+        return say[:1].upper() + say[1:]
 
     def spoken_lines(self, told, most):
         """What he told, one line for each picture."""
@@ -577,6 +604,11 @@ class Film(cartoon.Cartoon):
     def steady(self, shots, lines):
         """Every place looks the same whenever it is seen: the same time of day, everything as big as before, and what has come stays there."""
         nights, sizes, beside, alone = {}, {}, {}, 0
+        if not FLESH.search(f"{self.question} {self.topic} {self.steps} {' '.join(l['say'] for l in lines)}"):  # Crystals "inside" are inside the bread.
+            outside = next((s["place"] for s in shots if s["place"] not in INNER), "nowhere")
+            for n, shot in enumerate(shots):
+                if shot["place"] == "inside the body":
+                    shot["place"] = shots[n - 1]["place"] if n else outside
         for shot, line in zip(shots, lines):
             place, say = shot["place"], line["say"]
             alone = alone + 1 if shot["who"] == "nobody" else 0
@@ -598,6 +630,42 @@ class Film(cartoon.Cartoon):
             shot["also"] = "" if shot["place"] in crowded else shot["also"]
         return shots
 
+    def design(self, shots, lines):
+        """Every place of this film, built anew from its blueprint. The same place looks the same in all pictures of one film."""
+        said, there = {}, {}
+        for shot, line in zip(shots, lines):
+            if shot["place"] in places.PLACES:
+                said.setdefault(shot["place"], []).append(line["say"])
+                there.setdefault(shot["place"], set()).update(n for n in (shot["thing"], shot["also"]) if n)
+        if not said:
+            return {}
+
+        def ask(place, request, used):
+            self._go_on()
+            self.box.tell(f"6. Designing the {place}.")
+            try:
+                return self.ask("You design the places of a film from their blueprints. Every film gets a new one.", request, places.shape(place, cartoon.form, cartoon.rows, used))
+            except (RuntimeError, shorts.ShortError):
+                return None  # Then chance designs it. A film is not lost because of a room.
+        made = places.Rooms(self.box.home).design(said, self.question or self.topic, said, there, ask)
+        self.notes += [f"I designed the {place} for this film: {plan['whose']}." for place, plan in made.items() if plan["whose"]]
+        return made
+
+    def staging(self, shots, lines):
+        """An art style that is a scheme has scenes of its own. He chooses one for every line."""
+        if not (scheme := schemes.of(self.style)):
+            return
+
+        def ask(number, request, form):
+            self._go_on()
+            self.box.tell(f"7. Staging line {number} of {len(lines)} as {self.style['title']}.")
+            try:
+                return self.ask(schemes.ROLE, request, form)
+            except (RuntimeError, shorts.ShortError):
+                return None
+        told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic), built)
+        self.diary.append("How he staged it. " + scheme["idea"] + "\n" + "\n".join(told))
+
     def shot(self, made, line, cast, before):
         """As in a cartoon, but the thing is one that belongs to the line, and the story may go somewhere else at any time."""
         mine, (say, _) = line.get("props") or [], plain(line["say"])
@@ -608,6 +676,9 @@ class Film(cartoon.Cartoon):
             shot["thing"] = about  # A line about the dryer shows the dryer, not the sock that is in it.
         elif mine and shot["thing"] not in mine:
             shot["thing"] = mine[0]
+        if (who := SUBJECT.match(say)) and (one_ := built(who[1])) and one_ != shot["thing"]:  # "The fridge makes it worse" shows the fridge, although the film is about bread.
+            shot["thing"], mine = one_, [*mine, one_]
+            shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
@@ -650,6 +721,8 @@ class Film(cartoon.Cartoon):
             self.notes.append("The artwork could not be reached, so there are only people in it.")
         self.gather(lines)
         shots = self.direct(lines, cast)
+        self.sets = self.design(shots, lines)
+        self.staging(shots, lines)
         if self.cover:
             shots[0]["cover"] = self.cover
         shots.append(self.goodbye(channel))

@@ -80,7 +80,7 @@ SPECS = [
           script=("string", "Only if the user gave the exact words to say: those words, unchanged."),
           pictures=("string", "Only if the user has their own: a folder, or one picture or video clip."),
           look=("string", "animated (default): people act it out in a 3D cartoon that also shows things cut open. icons: simple moving pictures. photos: real photos."),
-          style=("string", "Only if the user wants another art style for the animated look: its title, such as Neon sign or Clay. show_styles lists them. The whole video is in this one style."),
+          style=("string", "Only if the user wants another art style for the animated look: its title, such as Neon sign or Clay. show_styles lists them. The whole video is in this one style. Without it, you take turns between your styles; Studio 3D is the plain 3D look."),
           voice=("string", "Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default), calm, curious, upbeat, tense, or the user's own music file. effects: sound "
                  "effects without music. none: only the voice."),
@@ -401,9 +401,10 @@ class Toolbox:
                 raise ValueError(f"There is no art style called {style}. These are the titles: {', '.join(s['title'] for s in styles.ALL)}.")
             if chosen and chosen["tool"] != "make_short":
                 raise ValueError(f"{chosen['title']} is a style of make_cartoon, for made-up stories.")
+            only_script = only_script is True or str(only_script).lower() == "true"
             if maker is explain.Film:
-                line.style = chosen
-            if only_script is True or str(only_script).lower() == "true":
+                line.style = chosen or (None if only_script else styles.next_one(self.home, self.asked, keep=not self.private))
+            if only_script:
                 return self._only_script(line, topic, min(shorts.MOST, max(15, int(seconds))))
             folder, made, length = line.make(topic, min(shorts.MOST, max(15, int(seconds))), script.strip(),
                                             pictures.strip(), voice, look, music.strip() or "auto")
@@ -513,8 +514,8 @@ class Toolbox:
             target = self.free_name(target.name)
             shutil.copy(styles.SHEET, target)
         self.made.append(target)
-        return (f"Showed the user a picture of all art styles: {target}\nTheir titles:\n{styles.told()}\nPainted film and Super toon are for make_cartoon, the others for make_short. "
-                "They can say for example: make a video about bees in the Neon sign style.")
+        return (f"Showed the user a picture of all {len(styles.ALL)} art styles: {target}\nTheir titles:\n{styles.told()}\nPainted film and Super toon are for made-up cartoons, the others for "
+                "videos that explain something. They can say for example: make a video about bees in the Neon sign style. Tell it in everyday words, without the names of tools.")
 
     def find_picture(self, what, what_from="", file_name=""):
         if what.startswith(("https://", "http://")):

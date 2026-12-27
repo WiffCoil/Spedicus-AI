@@ -113,6 +113,7 @@ const TOON = (() => {
     quad.userData.last.uniforms.far.value = T.focus || 6; quad.material = quad.userData.last; gl.setRenderTarget(LOOK.now ? LOOKS.target : null); gl.render(quadScene, quadCam);
     if (LOOK.now) LOOKS.draw(T.world, T.cam, T.focus || 6, T.time || 0);
   };
+  T.gl = () => gl;  // scheme.js takes cut-outs with it.
   T.id = () => (count = count % 250 + 1);
   T.mesh = (geo, color, o = {}) => { const q = {both: o.both, see: o.see, glow: o.glow}; for (const k of ['rough', 'metal', 'bumpy', 'fade']) if (o[k] != null) q[k] = o[k]; if (o.see && o.light) q.air = 1; if (WOOD.includes(color)) { geo.computeBoundingBox(); const s = geo.boundingBox.getSize(new THREE.Vector3()); q.grain = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z'; } const m = new THREE.Mesh(geo, color.isMaterial ? color : T.mat(color, q)); m.castShadow = !o.see && !o.light; m.receiveShadow = !o.light; m.userData = {id: o.id || T.id(), noline: o.noline};
     if (o.at) m.position.set(...o.at); if (o.turn) m.rotation.set(...o.turn); if (o.size) m.scale.set(...o.size); return m; };

@@ -18,7 +18,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 STAGE = Path(__file__).with_name("stage")
-FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "play.js", "three.js", "looks.js", "solid.js", "things.js", "world.js", "act.js"), "text/javascript")}
+FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "play.js", "three.js", "looks.js", "solid.js", "things.js", "world.js", "build.js", "act.js",
+                                                      "scheme.js", *(f.name for f in STAGE.glob("scheme_*.js"))), "text/javascript")}
 # How the browser reaches the graphics card for solid films. Where that fails, it draws them without one, which takes longer.
 CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu", "--use-angle=metal"]}.get(sys.platform)
 TRIES = 4  # How often the drawing goes on where it stopped, before the film is given up.

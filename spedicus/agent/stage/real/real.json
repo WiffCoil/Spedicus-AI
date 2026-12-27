@@ -544,6 +544,9 @@
  "microscope": {
   "says": "one laboratory microscope, white and black, with an eyepiece, a turret of objective lenses, a stage and focus knobs, seen from the side"
  },
+ "oven": {
+  "says": "a white kitchen oven with four rings on top, a dark door with a glowing window, three-quarter view"
+ },
  "microwave oven": {
   "says": "a silver and black microwave oven with closed door and buttons on the right side, three-quarter view"
  },

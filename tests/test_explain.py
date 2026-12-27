@@ -53,6 +53,17 @@ class ExplainTests(Base):
         self.assertEqual({s["who"] for s in shots}, {"farmer"})
         self.assertIn("explain something true", self.asked[-1][0])
 
+    def test_a_line_has_no_clever_tail_and_things_stay_out_of_the_body(self):
+        """Bread turned into a stone, "even though the fridge is still warm", in a film without a fridge, and its crystals grew in somebody's belly."""
+        film = self.film()
+        film.question, film.topic, film.steps = "Why does bread get hard?", "stale bread", "- Starch forms crystals"
+        self.assertEqual([film.tidy(s, "You forget the bread.") for s in ("So the bread turns into a stone, even though the fridge is still warm.", "Case closed. Next time, toast it.", "Starch lets go, while the bread gets hard.", "You ate it all up, even though you were full.")],
+                         ["So the bread turns into a stone.", "Next time, toast it.", "Starch lets go, while the bread gets hard.", "You ate it all up, even though you were full."])
+        for say, place in (("They make crystals inside.", "kitchen"), ("They make crystals inside your stomach.", "inside the body")):
+            shots = [dict(place=p, night=False, thing="bread", size="big", also="", who="you", does="points", thing_does="sits", camera="zoom in") for p in ("kitchen", "inside the body")]
+            self.assertEqual(film.steady(shots, [{"say": "You wait."}, {"say": say}])[1]["place"], place)
+        self.assertEqual((explain.built("the oven"), explain.built("a microwave")), ("oven", "microwave oven"))
+
     def test_words_are_not_cut_down_to_other_words(self):
         """A film about numbers had a seedling in every picture, because somebody "sees" something in the first line, and a tire, because somebody was tired."""
         self.assertEqual([explain.built(s) for s in ("You see a teacher write on the board.", "They stop feeling tired.", "Two fridges and a car", "The cherries", "Sharp knives")],
@@ -385,6 +396,10 @@ class ExplainTests(Base):
         film, cast = self.film(), {"socks": {"alive": False, "looks": "socks"}, "washing machine": {"alive": False, "looks": "washing machine"}}
         line = {"say": "The dryer is the third suspect, and the sock hides in it.", "show": "dryer", "who": "narrator", "props": ["socks", "washing machine"]}
         self.assertEqual(film.shot({**SHOT, "g_thing": "socks", "m_shout": ""}, line, cast, None)["thing"], "washing machine")
+        bread = {"bread": {"alive": False, "looks": "bread"}}
+        for say, thing, does in (("The fridge makes that even faster, so keep your bread out of it.", "refrigerator", "points"), ("So put your bread in the fridge.", "bread", "holds"), ("The heat dries it out.", "bread", "holds")):
+            shot = film.shot({**SHOT, "e_does": "holds", "g_thing": "bread", "h_thing_does": "melts", "m_shout": ""}, {"say": say, "who": "narrator", "props": ["bread"]}, bread, None)
+            self.assertEqual((shot["thing"], shot["does"], shot["thing_does"]), (thing, does, "sits"), say)
 
     def test_a_place_stays_as_it_was(self):
         """In a bedroom, a dog, a candle and a tower came and went beside a phone, which was small, then big, by day, then by night."""
@@ -436,7 +451,7 @@ class ExplainTests(Base):
     def test_everything_that_can_be_chosen_is_on_the_stage(self):
         def code(name):
             return (explain.Path(explain.__file__).with_name("stage") / f"{name}.js").read_text(encoding="utf-8")
-        for file, start, names in (("act", "const POSES =", explain.ACTS), ("act", "const DEEDS =", explain.MOVES), ("world", "const WORLD =", explain.PLACES),
+        for file, start, names in (("act", "const POSES =", explain.ACTS), ("act", "const DEEDS =", explain.MOVES), ("world", "const WORLD =", [p for p in explain.PLACES if p not in explain.DESIGNED]),
                                    ("things", "const THINGS =", explain.BUILT)):
             text = code(file).split(start)[1]
             self.assertEqual([n for n in names if not re.search(rf"(?<![\w'])'?{re.escape(n)}'?\s*[(:]", text)], [], file)

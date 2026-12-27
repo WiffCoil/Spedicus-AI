@@ -1,0 +1,129 @@
+"""An art style is a scheme and no filter.
+
+A filter lies over a film that was shot anyway: the same people in the same room do the same thing, only in other colours.
+A scheme makes the film itself. It has its own kinds of scenes, its own people, its own way to move, to go on to the next
+scene and to write. stage/schemes.json says in words what the scenes of a scheme are and when they fit, Spedicus chooses one
+for each line and the words that are seen in it, and stage/scheme_ID.js draws them.
+
+To make a new one: think of what that thing does in real life (a book is opened, a board is wiped, a sign flickers), write
+eight or more scenes that only it can have into schemes.json, and draw them in scheme_ID.js. If a scene would work just as
+well in another style, it is not finished.
+"""
+import json
+import re
+from pathlib import Path
+
+from . import cartoon, shorts, styles
+
+ALL = json.loads((Path(__file__).with_name("stage") / "schemes.json").read_text(encoding="utf-8"))
+ROLE = "You stage films. An art style is no filter that lies over a finished film: it has its own scenes, its own people and its own way to move. You choose which of its scenes tells a line best."
+BELIEF = re.compile(r"\b(say|says|said|think|thinks|thought|believe[sd]?|blame[sd]?|swear|guess|sounds? (like|right)|everybody|everyone|most people|rumou?r|myth|legend|supposed)\b", re.I)
+TRUTH = re.compile(r"\b(but|actually|really|in fact|nope|wrong|instead|truth|true)\b", re.I)
+STEPS = re.compile(r"\b(then|first|next|after|until|again|round|every time|over and over|turns? (in)?to|becomes?|so that|step|from .+ to|and .+ and)\b|,.+,", re.I)
+INTO = re.compile(r"\b(turn(s|ed)?|chang(es|ed)) (it |them )?into\b|\b(becomes?|became)\b", re.I)  # Before and after.
+CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|only|without|though|whereas|\w+er and \w+er)\b|n't\b", re.I)
+CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
+TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
+LITTLE = cartoon.COMMON | set("because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
+                              "would could should what where which there here every some any all its it's a an the and but or so not".split())
+
+
+def of(style):
+    """The scheme of a style, or None for a style that only paints over the usual film."""
+    return ALL.get(style["id"]) if styles.has_scheme(style) else None
+
+
+def fits(scene, shot, say, words):
+    """Whether a kind of scene can show this line at all."""
+    need, person = scene["needs"], shot["who"] != "nobody"
+    if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"]:
+        return False
+    return {"": True, "thing": bool(shot["thing"]), "number": bool(shot["shout"]), "steps": bool(STEPS.search(say)) and len(words) > 2, "contrast": bool(CONTRAST.search(say)), "people": bool(BELIEF.search(say)),
+            "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
+
+
+def words_of(say):
+    """The words of a line that mean something by themselves, in their order."""
+    return list(dict.fromkeys(w for w in re.findall(r"[\w'-]+", say) if len(w) > 2 and w.lower() not in LITTLE and not re.search(r"n't$", w)))
+
+
+def marks(chosen, say, most):
+    """The words that are seen in a scene. Only what the voice says, short, in the order in which it says them, so that eye and ear get the same."""
+    bare, found = f" {shorts.bare(say)} ", {}
+    for text in chosen or []:
+        text = " ".join(re.sub(r"[^\w '%$!?-]", "", str(text)).split())
+        plain = shorts.bare(text)
+        if plain and len(text) <= 18 and len(plain.split()) <= 3 and f" {plain} " in bare and not any(plain in shorts.bare(o) or shorts.bare(o) in plain for o in found.values()):
+            found[bare.index(f" {plain} ")] = text
+    return [found[at] for at in sorted(found)][:most]
+
+
+def choices(scheme, shot, say, seen):
+    """The kinds of scenes for this line: those that fit, without the two just seen and without those that were seen often enough."""
+    words = words_of(say)
+    can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words) and (seen or not scene.get("later"))]  # Where the title would lie over its words.
+    if INTO.search(say) and shot["thing"] and len(words) > 1:  # What it was and what it became belong next to each other, and not both on one thing.
+        can = [n for n, scene in scheme["scenes"].items() if scene.get("becomes")] or can
+    fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
+    return fresh or [n for n in can if n not in seen[-1:]] or can
+
+
+def request(scheme, shot, say, number, count, can, seen):
+    scenes = "\n".join(f'- "{name}": {scheme["scenes"][name]["is"]}. ' + (f'Up to {scheme["scenes"][name]["marks"]} words can be read in it.' if scheme["scenes"][name]["marks"] else "Nothing is written in it.") for name in can)
+    return f"""The film: {scheme["idea"]}
+Its people: {scheme["people"]}.
+
+Line {number} of {count}: "{say}"
+In it: {shot["thing"] or "no thing"}{f' and {shot["also"]}' if shot["also"] else ""}; {f'{shot["who"]}, who {shot["does"]}' if shot["who"] != "nobody" else "nobody"}; the place is {shot["place"]}.
+
+The scenes that can show it:
+{scenes}
+{f"Just seen: {', '.join(seen[-2:])}." if seen else "It is the first picture, so it has to stop somebody who is scrolling."}
+
+- "a_shows": in one sentence, what is seen, so that somebody without sound understands this line.
+- "b_scene": the scene that shows it best.
+- "c_marks": the words that can be read in it, 1 to 3 words each, copied from the line, in the order in which they are said. The most telling ones: names of parts, what goes in, what comes out, what changes. None if nothing is written in it."""
+
+
+def stage(style, shots, lines, ask, chance, named=lambda text: ""):
+    """Gives every shot its scene and the words in it. ask(number, request, form) is his choice, or None if he found none; chance chooses then.
+    named(text) is the thing on the stage that a text names, or ""."""
+    scheme, seen, told = of(style), [], []
+    for number, (shot, line) in enumerate(zip(shots, lines), 1):
+        say = line["say"]
+        can = choices(scheme, shot, say, seen)
+        form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
+        made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}
+        sure = [n for n in can if scheme["scenes"][n]["needs"] != "truth"]  # What is wrong and what is true, only he can say. Words that a rule picked could turn that round.
+        name = made.get("b_scene") if made.get("b_scene") in can else chance.choice([n for n in sure if not scheme["scenes"][n].get("often")] or sure)
+        words = marks(made.get("c_marks"), say, scheme["scenes"][name]["marks"])
+        if name not in sure and len(words) < 2:
+            name = chance.choice(sure)
+        most = scheme["scenes"][name]["marks"]
+        words = words[:most]
+        if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
+            words = marks([*words, *sorted(words_of(say), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
+        if most == 1 and scheme["scenes"][name]["needs"] == "thing":  # One word next to one thing is its name. "Bread" next to a stone is wrong.
+            words = [w for w in words if named(w) in ("", shot["thing"])]
+        shot.update(scene=name, marks=words)
+        if scheme["scenes"][name]["needs"] == "steps":  # A picture for each word.
+            shot["shows"] = [named(w) for w in words]
+        if number == 1:  # The first moment belongs to the title.
+            shot["label"] = ""
+        if scheme["scenes"][name]["needs"] == "contrast" and len(words) > 1:  # Next to "bread" one sees bread, and next to "stone" a stone.
+            one, two = named(words[0]), named(words[1])
+            shot.update(thing=two or shot["thing"], also=one if one and one != (two or shot["thing"]) else shot["also"])
+        if scheme["scenes"][name].get("becomes") and (turn := INTO.search(say)):  # First what it was, then what it is now, in words and in pictures.
+            was, now = ([w for w in words_of(part)] for part in (say[:turn.start()], say[turn.end():]))
+            if was and now:
+                first = next((w for w in was if named(w)), next((w for w in was if w in words), was[0]))
+                last = next((w for w in now if named(w)), next((w for w in reversed(now) if w in words), now[-1]))
+                main = max((s["thing"] for s in shots if s["thing"]), key=[s["thing"] for s in shots].count, default="")
+                now_, was_ = named(last) or shot["thing"], named(first) or main
+                shot.update(marks=[first, last], thing=now_, also=was_ if was_ != now_ else "")
+        for extra in ("shout", "label"):
+            if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:
+                shot[extra] = ""  # It can be read there already.
+        seen.append(name)
+        told.append(f"{number}. {name}: {made.get('a_shows') or say}")
+    return told
