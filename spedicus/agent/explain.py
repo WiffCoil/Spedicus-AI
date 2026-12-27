@@ -75,14 +75,17 @@ RIDDLE = SHAPES["riddle"]
 DRAFTS = 3  # How often he tells the story. The one that hangs together best is taken.
 THINGS = """You choose the props for a short film. For each line, give 1 or 2 emoji of the things that it talks about, the most important first: the animal, plant, \
 food, tool, machine or stuff itself, not what it is only compared with. If the line says "it", show what "it" is. Show the same thing with the same emoji in every line. No faces, people, \
-hands, arrows, signs or symbols."""
+hands, arrows, signs or symbols.
+- "a_things": for each line, the 1 to 3 things in it that one could take a photo of, each in 1 or 2 words copied from the line, such as "nest", "glass tube" or "ostrich". \
+Every animal, plant, tool, food and place that the line talks about, so that one sees what is told. Nothing that nobody can see: no question, joke, reason, heat or time.
+- "lines": the emoji for each line."""
 INNER = ("inside the body", "inside a machine", "under the ground")
 HOME = """Think of {thing}, in a film that answers: {topic}
 - "a_who": who uses it or has it, and what for, in a few words.
 - "b_home": the one place of the list where people normally see it."""  # In one form with the props, he once put a fridge on a farm.
 LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in INNER])
 NEW = 5  # Things to look up and draw from scratch for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
-PROPS = cartoon.form(lines={"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}})
+PROPS = cartoon.form(a_things={"type": "array", "items": {"type": "array", "items": {"type": "string", "maxLength": 30}, "maxItems": 3}}, lines={"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}})
 CHAIN = """You find out how something really works, before a film is made about it.
 {notes}The film is about: {topic}
 - "a_question": the one question about it that everybody has asked themselves. It begins with How or Why, and has at most 12 words. It is about a real thing that one can \
@@ -101,7 +104,7 @@ A turn may take two lines:
 
 How you talk: each line follows from the one before, because of it or against it: But, So, Now, Because. If a line could be left out and nobody would miss it, leave it out. \
 Give the parts a character, as if each were somebody with a job who wants something. When a part comes in, say its name and what it does. \
-Every line names a thing that can be seen, and says what it does there. Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn.
+Every line names a thing that can be seen, and says what it does there. Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn. Each line tells something new: never say again what another line said, also not in the end.
 
 This is how you answered: {asked}
 {example}
@@ -178,16 +181,33 @@ LOOSE = {"plug", "mind", "head", "wind", "present", "page", "letter", "bill", "c
          "stem", "root", "screen", "chemical", "glass", "network", "outlet", "drop", "library", "nerve", "medicine", "mail", "beam"}
 CALLED = {tuple(one(w) for w in shorts.bare(call).split()): name for name, others in BUILT.items() for call in (*(o for o in others.split("; ") if o and o not in LOOSE), name)}
 CALLED |= {("plant",): "potted plant", ("houseplant",): "potted plant"}
-DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house".split()}  # "You watch" is no wristwatch.
+DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest".split()}  # "You watch" is no wristwatch.
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
 
 
-def built(text):
-    """The thing on the stage that a text names, the longest name first, or ""."""
+def standing(text):
+    """[(from, to, thing)]: everything in a text that stands on the stage, in the order in which it is said. A longer name goes before a shorter one."""
     whole = shorts.bare(text).split()
-    row = [one(w) for w in whole]
-    return next((CALLED[said] for size in (3, 2, 1) for n in range(len(row) - size + 1) if (said := tuple(row[n:n + size])) in CALLED
-                 and not (size == 1 and len(row) > 2 and (row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we")))), "")
+    row, found = [one(w) for w in whole], []
+    for size in (3, 2, 1):
+        for n in range(len(row) - size + 1):
+            said = tuple(row[n:n + size])
+            if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or len(row) > 2 and (
+                    row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we"))):
+                continue
+            found.append((n, n + size, CALLED[said]))
+    return found
+
+
+def built(text):
+    """The thing on the stage that a text names, the longest name first, or "". Of two that stand together it is the second: a griffin egg is an egg."""
+    found = standing(text)
+    if not found:
+        return ""
+    at, to, name = found[0]
+    while after := next(((b, thing) for a, b, thing in found if a == to), None):
+        to, name = after
+    return name
 
 
 def says(say, name):
@@ -250,6 +270,15 @@ HARD = re.compile(r"\b\w+-\w+-\w+-?\w*\b|\b(?!(?:in|de)crease|release|disease|pu
 TURN = stories.telling("suspect number one two three first second third")  # They say where we are in the story, not what happens.
 
 
+EMPTY = re.compile(r"\W*(?:this is (?:real|true|it)|(?:there (?:is|are) )?so (?:much|many)(?: of (?:it|them))?(?: there)?|it is (?:there|real|true)|that is (?:it|true|real)|look at (?:it|that|this))\W*", re.I)  # Said, and nothing told.
+
+
+def echoes(say, other, most=4):
+    """Whether two lines share a whole run of words, as in "a joke about a fake egg all along" twice. That is heard at once."""
+    one_, two = shorts.bare(say).split(), f" {shorts.bare(other)} "
+    return any(f" {' '.join(run)} " in two and len(stories.telling(" ".join(run)) - TURN) > 1 for n in range(len(one_) - most + 1) if (run := one_[n:n + most]))
+
+
 MORNING = re.compile(r"\b(w[ao]ke up|next (day|morning)|sunrise|breakfast|lunch|noon|(this|in the) morning)\b", re.I)
 EVENING = re.compile(r"\b((at|that|by|one|last) night|midnight|bedtime|gets? dark|got dark|go(es)? to (bed|sleep))\b", re.I)  # "All night" does not turn the day into a night.
 
@@ -261,6 +290,7 @@ class Film(cartoon.Cartoon):
 
     def __init__(self, *args):
         super().__init__(*args)
+        self.taken = []
         self.card = {}  # What the storybook knows about the question.
         self.diary = []  # How he wrote it, for whoever wants to teach him: what he tried, and what the checks took out.
 
@@ -354,6 +384,11 @@ class Film(cartoon.Cartoon):
         elif lines and not asks:
             lines.insert(1, {"say": whole, "show": lines[0]["show"], "ok": True})
         self.join(lines, checked)
+        if len(lines) > 4 and self.ends(lines) and (twice := next((n for n in range(len(lines) - 2, 1, -1) if "?" not in lines[n]["say"] and echoes(lines[-1]["say"], lines[n]["say"])), 0)):
+            # The end says again what was just told. The one of the two that closes the story stays.
+            gone = lines.pop(twice)["say"]
+            self.diary.append(f"- The end says that again: {gone}")
+            checked[:] = [(s, p) for s, p in checked if s != gone]
         if len(lines) > 3 and not self.ends(lines):  # Without an end, it just stops.
             end = " ".join(self.ask(ROLE, END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
             borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
@@ -423,7 +458,7 @@ class Film(cartoon.Cartoon):
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
         return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .2 * any("?" in s for s in says[1:len(says) // 2 + 1])
                 + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
-                - .15 * sum(any(self.same(s, o) for o in says[:n]) for n, s in enumerate(says[:-1])))
+                - .15 * sum(any(n < len(says) - 1 and self.same(s, o) or echoes(s, o) for o in says[:n]) for n, s in enumerate(says)) - .15 * sum(bool(EMPTY.fullmatch(s)) for l in says for s in shorts.split_script(l)))
 
     def same(self, say, other):
         """Whether a line tells what another one tells, in whatever order. It takes the thread away if the end is told in the middle."""
@@ -438,7 +473,7 @@ class Film(cartoon.Cartoon):
     def join(self, lines, checked):
         """Lines that have nothing to do with what was said before are tied to it. Checking takes lines out, and then the next one hangs in the air."""
         for n in range(len(lines) - 2, 1, -1):  # What was told already is not told again, except at the end.
-            if any(self.same(lines[n]["say"], l["say"]) for l in lines[:n]) and "?" not in lines[n]["say"]:
+            if any(self.same(lines[n]["say"], l["say"]) or echoes(lines[n]["say"], l["say"]) for l in lines[:n]) and "?" not in lines[n]["say"]:
                 gone = lines.pop(n)["say"]
                 self.diary.append(f"- Said already: {gone}")
                 checked[:] = [(s, p) for s, p in checked if s != gone]
@@ -457,6 +492,7 @@ class Film(cartoon.Cartoon):
         """Without what a small model hangs on to a line to make it sound clever: "even though the fridge is still warm", in a film without a fridge."""
         if self.shape is not SHAPES["case"]:
             say = re.sub(r"^case closed[.!:,]\s*(?=\w)", "", say, flags=re.I)
+        say = " ".join(left) if (left := [s for s in shorts.split_script(say) if not EMPTY.fullmatch(s)]) and len(left) < len(shorts.split_script(say)) else say
         if tail := ASIDE.search(say):
             known = stories.telling(f"{self.question} {self.steps} {self.topic} {began}")
             if not re.search(r"\byou\b", tail[0], re.I) and stories.telling(tail[1]) - known and len(say[:tail.start()].split()) > 4:
@@ -518,7 +554,10 @@ class Film(cartoon.Cartoon):
         cover = [" ".join(re.sub(r"[^\w '%$-]", "", made[k]).split()).upper() for k in ("a_top", "b_bottom")]
         said = {w[:5] for w in shorts.bare(f"{question} {first}").split()}
         fits = all(c and len(c) <= 18 for c in cover) and all(w in AS_SAID or w in ("never", "not", "this") or w[:5] in said for w in shorts.bare(" ".join(cover)).split())
-        if fits:
+        # "WHY RED / GLOW GAS" is made of the right words and says nothing. They have to come in the order in which the question or the line has them.
+        row = [w[:5] for w in shorts.bare(" ".join(cover)).split() if w not in ("never", "not", "this", "is", "it", "the", "a")]
+        in_order = any(all(w in rest for w in row) for rest in (iter([w[:5] for w in shorts.bare(text).split()]) for text in (question, first)))
+        if fits and in_order:
             return cover
         asked = question.upper().replace(" ACTUALLY", "").replace(" REALLY", "").split()
         halves = [[" ".join(asked[:n]), " ".join(asked[n:])] for n in range(1, len(asked))]
@@ -543,7 +582,7 @@ class Film(cartoon.Cartoon):
                 cast[name] = {"alive": False, "looks": name}
             elif name and name not in cast and (file := self.fresh_thing(name, name) or realistic.find(name, self.box.home, loose=False)):
                 cast[name], self.drawn[name] = {"alive": False, "looks": name}, realistic.art(file)
-            elif name and name not in cast and (file := art.still(self.box.home / "art", emoji, self.box.online)):
+            elif name and emoji and name not in cast and (file := art.still(self.box.home / "art", emoji, self.box.online)):
                 cast[name] = {"alive": False, "looks": name}
                 kind = "svg+xml" if file.suffix == ".svg" else file.suffix[1:]
                 self.drawn[name] = {"art": f"data:image/{kind};base64,{base64.b64encode(file.read_bytes()).decode()}"}
@@ -581,7 +620,26 @@ class Film(cartoon.Cartoon):
                 self.notes.append(f"{word} is not in the film, because it could not be looked up or drawn. {exc}")
                 return ""
 
+        def seen(word, say):
+            """The name of a thing that a line names and that can be shown, or ""."""
+            word = wordbook.tidy(word)
+            if not word or not says(say, word) or HUMAN.search(word):
+                return ""
+            if built(word) or fetched(word):
+                return built(word) or word
+            emoji = art.by_name(word)
+            return called(emoji) if emoji and not PERSON.match(emoji) and says(word, called(emoji)) and fetched(called(emoji), emoji) else learned(word, say)
+
+        # Everything that a line names is seen in it. What several lines talk about is looked up first, because not all can be drawn.
+        names = [[w for w in row if isinstance(w, str)] for row in made.get("a_things", [])[:len(lines)]]
+        names += [[] for _ in lines[len(names):]]
+        often = [wordbook.tidy(w) for row in names for w in row]
+        there = {(n, w): seen(w, told[n][0]) for n, w in sorted(((n, w) for n, row in enumerate(names) for w in row), key=lambda q: -often.count(wordbook.tidy(q[1])))}
+
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
+            own = [thing for a, b, thing in sorted(standing(say)) if shorts.bare(say).split()[a:b] != ["heat"]]
+            own = list(dict.fromkeys(n for n in [*own, *(there.get((number, w), "") for w in names[number])] if n and fetched(n)))
+            line["named"] = own
             wanted = [e for t in (made["lines"][number] if number < len(made["lines"]) else []) for e in art.EMOJI.findall(t) if not PERSON.match(e)][:2]
             # "Like a dog that barks" brings no dog. It would lie beside the phone for one picture, and be gone in the next.
             wanted = [e for e in wanted if not like or shorts.new_words(called(e).split()[0], like, like)]
@@ -590,15 +648,19 @@ class Film(cartoon.Cartoon):
             # Only what the film talks about, never what a word of it brings to mind.
             chosen = [e for e in [*art.cast(wanted, say, animals), *([] if solid else filter(None, [art.by_name(show)]))] if says(whole, called(e)) or e in animals]
             pairs = ([(solid, "")] if solid else []) + [(built(called(e)) or called(e), e) for e in chosen]
+            first = [built(show)] if built(show) in own else []  # What the line is about goes before what else it names.
             if not built(show) and not any(says(show, name) for name, _ in pairs) and (new := learned(wordbook.tidy(show), say)):
                 pairs.insert(0, (new, ""))
+                first = [new]
             found = dict.fromkeys(name for name, emoji in pairs if fetched(name, emoji))
-            named = any(says(say, name) for name in found)
-            lead = [self.star] if self.star and (not named or say.endswith("?") or number in (0, len(lines) - 1)) else []
-            line["props"] = list(dict.fromkeys([*lead, *found])) or ([self.star] if self.star else [])
+            # The one that the film is about comes first where it is named, or where nothing is. Otherwise the picture shows what is told, and not the same egg again.
+            named = own or any(says(say, name) for name in found)
+            lead = [self.star] if self.star and (not named or self.star in own or say.endswith("?")) else []
+            line["props"] = list(dict.fromkeys([*lead, *first, *own, *found])) or ([self.star] if self.star else [])
         return cast
 
     def direct(self, lines, cast):
+        self.taken = []  # The shots so far, so that he knows what was seen already.
         return self.steady(super().direct(lines, cast), lines)
 
     def steady(self, shots, lines):
@@ -621,13 +683,21 @@ class Film(cartoon.Cartoon):
             shot["night"] = nights.setdefault(place, next(iter(nights.values()), shot["night"]))
             if shot["thing"] and shot["thing_does"] != CUT:
                 shot["size"] = sizes.setdefault(shot["thing"], "small" if shot["size"] == "small" else "giant" if place in INNER else "big")
+            if shot["also"] and shot["also"] in line.get("named", ()):  # What the line itself names is seen now, whatever else stands there.
+                continue
             if shot["also"] and shot["also"] != self.star:
                 beside.setdefault(place, shot["also"])
             shot["also"] = beside.get(place, "") if beside.get(place) != shot["thing"] else ""
         # With a person there, the stage puts the second thing in front of the first. Rather one thing in that place than one that is hidden or comes and goes.
-        crowded = {s["place"] for s in shots if s["also"] and s["who"] != "nobody" and (s["does"] not in ("holds", "eats", "throws", "gives", "looks closely", "hugs") or s["thing_does"] == CUT)}
-        for shot in shots:
-            shot["also"] = "" if shot["place"] in crowded else shot["also"]
+        def hides(shot):
+            return bool(shot["also"] and shot["who"] != "nobody" and (shot["does"] not in ("holds", "eats", "throws", "gives", "looks closely", "hugs") or shot["thing_does"] == CUT))
+        own = [shot["also"] in line.get("named", ()) for shot, line in zip(shots, lines)]
+        crowded = {s["place"] for s, o in zip(shots, own) if not o and hides(s)}
+        for shot, line, o in zip(shots, lines, own):
+            if o and hides(shot) and not HUMAN.search(line["say"]):
+                shot["who"] = "nobody"  # Two things that belong together tell more than somebody who points at one.
+            elif o and hides(shot) and not schemes.of(self.style) or not o and shot["place"] in crowded:
+                shot["also"] = ""
         return shots
 
     def design(self, shots, lines):
@@ -663,7 +733,8 @@ class Film(cartoon.Cartoon):
                 return self.ask(schemes.ROLE, request, form)
             except (RuntimeError, shorts.ShortError):
                 return None
-        told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic), built)
+        told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic),
+                              lambda text: built(text) or next((name for name in self.drawn if says(text, name)), ""))
         self.diary.append("How he staged it. " + scheme["idea"] + "\n" + "\n".join(told))
 
     def shot(self, made, line, cast, before):
@@ -679,11 +750,17 @@ class Film(cartoon.Cartoon):
         if (who := SUBJECT.match(say)) and (one_ := built(who[1])) and one_ != shot["thing"]:  # "The fridge makes it worse" shows the fridge, although the film is about bread.
             shot["thing"], mine = one_, [*mine, one_]
             shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
+        own = [n for n in line.get("named", ()) if n in mine]
+        main = [s["thing"] for s in self.taken]
+        if before and "?" not in say and shot["thing"] in main and not (who and built(who[1]) == shot["thing"]) and (other := next(
+                (n for n in own if n not in main), "") or shot["thing"] == main[-1] and next((n for n in own if n not in (shot["thing"], before.get("also"))), "")):
+            shot["thing"] = other  # "Look at the big nest where an ostrich lays her egg": the egg was seen just now.
+            shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
-        shot["also"] = next((name for name in mine if name != shot["thing"]), "")
+        shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"]), "")
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.
         shot["shout"] = number[0].strip() if number and len(number[0]) <= 8 else ""
         if shot["thing_does"] in SILLY or shot["thing_does"] == "floats away" and not re.search(r"\b(float|ris|rose|fl[iy]|flew|drift|lift|carr|blow)", line["say"], re.I):
@@ -707,6 +784,7 @@ class Film(cartoon.Cartoon):
             shorts.stem(w) in {shorts.stem(s) for s in shorts.bare(line["say"]).split()} for w in name.split())
         shot["label"] = name if named else ""
         self.named.add(name)
+        self.taken.append(shot)
         return shot
 
     def make(self, topic, seconds, words, place, voice, look="animated", music="auto", channel=""):

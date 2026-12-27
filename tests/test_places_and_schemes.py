@@ -95,6 +95,15 @@ class SchemesTest(unittest.TestCase):
         schemes.stage(next(s for s in styles.ALL if s["id"] == "shadow"), shots, [{"say": "You wait."}, {"say": "Then the starch molecules line up and turn into hard crystals."}], lambda *_: {"b_scene": "lamps", "c_marks": ["hard", "crystals"]}, random.Random(1), named)
         self.assertEqual((shots[1]["marks"], shots[1]["also"], shots[1]["thing"]), (["starch", "crystals"], "bread", "gem stone"))
 
+    def test_a_contrast_has_two_pictures_and_only_what_chases_gets_legs(self):
+        named = lambda text: {"gas": "gas", "candle": "candle"}.get(text.lower(), "")
+        for name, scene in (("manuscript", "two"), ("neon", "windows"), ("shadow", "lamps"), ("pixel", "versus"), ("chalkboard", "sum")):
+            can = lambda say, thing="gas", also="": schemes.choices(schemes.ALL[name], dict(SHOT, thing=thing, also=also), say, ["x"], named)
+            self.assertNotIn(scene, can("But the hot gas is not the cold gas."))
+            self.assertIn(scene, can("But the gas does not burn, only the candle does."))
+        self.assertNotIn("margin", schemes.choices(schemes.ALL["manuscript"], dict(SHOT, thing="egg"), "Some say it was a normal egg.", ["x"], named))
+        self.assertIn("margin", schemes.choices(schemes.ALL["manuscript"], dict(SHOT, thing="egg"), "And the bill comes after you.", ["x"], named))
+
     def test_the_form_offers_only_what_fits(self):
         asked = []
         self.staged("neon", lambda number, request, form: asked.append((request, form["properties"]["b_scene"]["enum"])))

@@ -22,6 +22,7 @@ TRUTH = re.compile(r"\b(but|actually|really|in fact|nope|wrong|instead|truth|tru
 STEPS = re.compile(r"\b(then|first|next|after|until|again|round|every time|over and over|turns? (in)?to|becomes?|so that|step|from .+ to|and .+ and)\b|,.+,", re.I)
 INTO = re.compile(r"\b(turn(s|ed)?|chang(es|ed)) (it |them )?into\b|\b(becomes?|became)\b", re.I)  # Before and after.
 CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|only|without|though|whereas|\w+er and \w+er)\b|n't\b", re.I)
+CHASE = re.compile(r"\b(chas(es?|ed|ing)|follow(s|ed|ing)?|hunt(s|ed|ing)?|attacks?|escapes?|runs? (after|away)|ran (after|away)|comes? (for|after|closer)|coming|catch(es)?|danger(ous)?|monsters?)\b", re.I)
 CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
 TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
 LITTLE = cartoon.COMMON | set("because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
@@ -39,7 +40,7 @@ def fits(scene, shot, say, words):
     if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"]:
         return False
     return {"": True, "thing": bool(shot["thing"]), "number": bool(shot["shout"]), "steps": bool(STEPS.search(say)) and len(words) > 2, "contrast": bool(CONTRAST.search(say)), "people": bool(BELIEF.search(say)),
-            "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
+            "chase": bool(shot["thing"]) and bool(CHASE.search(say)), "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
 
 
 def words_of(say):
@@ -58,12 +59,29 @@ def marks(chosen, say, most):
     return [found[at] for at in sorted(found)][:most]
 
 
-def choices(scheme, shot, say, seen):
+def pair(shot, say, words, named):
+    """Two different pictures for a contrast, or None: twice the same candle, once red and once blue, is none."""
+    found = list(dict.fromkeys(filter(None, map(named, words))))
+    if turn := INTO.search(say):
+        was, now = (next(filter(None, map(named, words_of(part))), "") for part in (say[:turn.start()], say[turn.end():]))
+        if now and now != was:  # Without a name for what it was, stage() puts there what the film is about.
+            return was, now
+    if len(found) > 1:
+        return found[0], found[1]
+    also = shot.get("also")
+    if also and shot["thing"] and also != shot["thing"]:
+        return also, shot["thing"]
+    return (shot["thing"], found[0]) if found and shot["thing"] and found[0] != shot["thing"] else None
+
+
+def choices(scheme, shot, say, seen, named=None):
     """The kinds of scenes for this line: those that fit, without the two just seen and without those that were seen often enough."""
     words = words_of(say)
     can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words) and (seen or not scene.get("later"))]  # Where the title would lie over its words.
+    if named and not pair(shot, say, words, named):
+        can = [name for name in can if scheme["scenes"][name]["needs"] != "contrast"] or can
     if INTO.search(say) and shot["thing"] and len(words) > 1:  # What it was and what it became belong next to each other, and not both on one thing.
-        can = [n for n, scene in scheme["scenes"].items() if scene.get("becomes")] or can
+        can = [n for n, scene in scheme["scenes"].items() if scene.get("becomes") and (not named or scene["needs"] != "contrast" or pair(shot, say, words, named))] or can
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
 
@@ -91,7 +109,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
     scheme, seen, told = of(style), [], []
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
-        can = choices(scheme, shot, say, seen)
+        can = choices(scheme, shot, say, seen, named)
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
         made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}
         sure = [n for n in can if scheme["scenes"][n]["needs"] != "truth"]  # What is wrong and what is true, only he can say. Words that a rule picked could turn that round.
@@ -121,6 +139,8 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
                 main = max((s["thing"] for s in shots if s["thing"]), key=[s["thing"] for s in shots].count, default="")
                 now_, was_ = named(last) or shot["thing"], named(first) or main
                 shot.update(marks=[first, last], thing=now_, also=was_ if was_ != now_ else "")
+        if scheme["scenes"][name]["needs"] == "contrast" and shot["also"] in ("", shot["thing"]) and (two := pair({**shot, "also": ""}, say, words_of(say), named)):
+            shot.update(also=two[0], thing=two[1])
         for extra in ("shout", "label"):
             if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:
                 shot[extra] = ""  # It can be read there already.

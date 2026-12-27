@@ -44,7 +44,7 @@ class ExplainTests(Base):
         film, lines = self.film(), [{**l, "who": "narrator"} for l in LINES]
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
             cast = film.props(lines)
-        self.assertEqual(list(cast), ["chocolate bar", "cocoa pod", "beans"])  # People act, so they are no props. No line says pretzel.
+        self.assertEqual(list(cast), ["chocolate bar", "deciduous tree", "cocoa pod", "beans"])  # The tree is named, too. People act, so they are no props. No line says pretzel.
         self.assertEqual(list(film.drawn), [])  # All of them stand on the stage in 3D.
         shots = film.direct(lines, cast)
         self.assertEqual([s["thing"] for s in shots], ["chocolate bar", "beans", "chocolate bar"])  # What the line is about, whatever was chosen.
@@ -423,12 +423,37 @@ class ExplainTests(Base):
         lines = [{"say": s, "show": "bear" if not n else "", "who": "narrator"} for n, s in enumerate(says)]
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
             shots = film.direct(lines, film.props(lines))
-        self.assertEqual([s["thing"] for s in shots], ["refrigerator"] * 5)
+        self.assertEqual([s["thing"] for s in shots], ["refrigerator", "refrigerator", "gas", "refrigerator", "refrigerator"])  # The line about the gas shows the gas.
         self.assertEqual([s["also"] for s in shots], ["", "", "", "fire", "fire"])  # A bear that it is only compared with does not stand in the kitchen.
         self.assertEqual([s["place"] for s in shots], ["kitchen"] * 3 + ["farm", "kitchen"])  # It stays there until a line goes somewhere else.
         self.assertEqual([s["who"] for s in shots], ["you", "you", "you", "farmer", "you"])  # Somebody else only if the line says so.
         self.assertEqual(explain.plain("It goes up, like a slide, and stops."), ("It goes up, and stops.", ", like a slide"))
         self.assertEqual(explain.plain("Cats like milk."), ("Cats like milk.", ""))
+
+    def test_every_line_shows_what_it_names(self):
+        """A film about a griffin egg talked of a nest and an ostrich, and showed nothing but the egg. In one about neon signs, the gas was a rain cloud."""
+        says = ["You hold a griffin egg, and it cracks.", "So how does a griffin egg really work?", "Look at the big nest where a real ostrich lays her egg.", "The nest is huge, and a feather lies in it.", "Some say it was a joke."]
+        film = self.film([["\U0001f95a"]] * 5)
+        film.topic, ask = "how a griffin egg works", film.ask
+        film.ask = lambda role, request, shape, **more: {**ask(role, request, shape, **more), **({"a_things": [["griffin egg"], [], ["nest", "ostrich"], ["nest", "feather", "light"], ["joke"]]} if shape is explain.PROPS else {})}
+        lines = [{"say": s, "show": "", "who": "narrator"} for s in says]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            shots = film.direct(lines, film.props(lines))
+        self.assertEqual(film.star, "egg")  # A griffin egg is an egg.
+        self.assertEqual([set(l["named"]) for l in lines], [{"griffin", "egg"}, {"griffin", "egg"}, {"nest", "ostrich", "egg"}, {"nest", "feather"}, set()])
+        self.assertIn(shots[2]["thing"], ("nest", "ostrich"))
+        self.assertEqual(shots[3]["thing"], "nest")
+        self.assertEqual([explain.built(s) for s in ("a red sign inside a glass tube", "The clear gas glows.", "You flip a switch.", "They switch sides.", "Look through the glass.")], ["neon sign", "gas", "light switch", "", ""])
+
+    def test_nothing_is_said_twice_or_without_telling_anything(self):
+        film = self.film()
+        film.question, film.topic, film.steps = "How does a griffin egg work?", "griffin egg", ""
+        self.assertEqual(film.tidy("So much of it there. The nest is huge.", ""), "The nest is huge.")
+        self.assertEqual(film.tidy("Nope. It is an egg.", ""), "Nope. It is an egg.")
+        self.assertTrue(explain.echoes("So the egg is just a big joke about a fake egg all along.", "Some say the story was a joke about a fake egg all along."))
+        self.assertFalse(explain.echoes("So now your bread is hard again.", "Your bread was soft yesterday."))
+        film.ask = lambda *args: {"a_top": "why red", "b_bottom": "glow gas"}
+        self.assertEqual(film.covered("Why does the clear gas glow?", "A red sign lights up."), ["WHY DOES THE", "CLEAR GAS GLOW?"])
 
     def test_a_word_that_says_no_place_moves_nobody(self):
         for say, place in (("You stand outside, and the wind blows.", ""), ("How does it work?", ""), ("A motor drives the wheel.", "inside a machine"), ("You walk down the street.", "street")):

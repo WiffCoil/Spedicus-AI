@@ -13,7 +13,7 @@
   "crowd": {"is": "townspeople gossip, and ribbons with their words come out of their mouths. For what people say or believe", "needs": "people", "marks": 3},
   "card": {"is": "a card is turned over like a tarot card, with the thing on it and its name below. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
   "wall": {"is": "a wall of many little paintings, and the number in front of it", "needs": "number", "marks": 1},
-  "margin": {"is": "the thing has got legs and chases somebody along the edge of the page. For trouble that comes closer, and for a joke", "needs": "thing", "marks": 0}
+  "margin": {"is": "the thing has got legs and chases somebody along the edge of the page. For trouble that comes closer, and for a joke", "needs": "chase", "marks": 0}
  }},
 "chalkboard": {
  "idea": "A lesson on one endless school board. Nothing is there before a hand draws it, and we wander along the board from drawing to drawing.",
