@@ -1,4 +1,5 @@
 import re
+import tempfile
 import unittest
 from unittest import mock
 
@@ -49,7 +50,7 @@ class StyleTests(Base):
         return films, text
 
     def test_the_film_is_made_in_the_style_that_was_asked_for(self):
-        for asked, args, title in (("make a video about bees", {}, "Studio 3D"), ("make a video about bees in the neon sign style", {}, "Neon sign"), ("", {"style": "Clay"}, "Clay")):
+        for asked, args, title in (("make a video about bees", {}, "Medieval book"), ("make a 3D video about bees", {}, "Studio 3D"), ("make a video about bees in the neon sign style", {}, "Neon sign"), ("", {"style": "Clay"}, "Clay")):
             films, text = self.make(asked, **args)
             self.assertIn(f"Art style: {title}", text)
             self.assertEqual((films[0].style or {}).get("title", "Studio 3D"), title)
@@ -64,6 +65,13 @@ class StyleTests(Base):
                 films = []
                 self.box.run("make_cartoon", {"idea": "burnt toast", **args})
             self.assertEqual(films[0].toon, toon, (asked, args))
+
+    def test_without_a_wish_the_styles_take_turns(self):
+        with tempfile.TemporaryDirectory() as home:
+            seen = [styles.next_one(home)["id"] for _ in range(12)]
+            self.assertEqual(seen[:6], seen[6:])
+            self.assertEqual(set(seen), {"studio", *(s["id"] for s in styles.ALL if styles.has_scheme(s))})
+            self.assertEqual(styles.next_one(home, keep=False), styles.next_one(home, keep=False))
 
     def test_the_user_can_see_all_styles(self):
         text = self.ok("show_styles")

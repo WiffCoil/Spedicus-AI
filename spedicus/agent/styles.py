@@ -55,6 +55,25 @@ def has_scheme(style):
     return bool(style) and (STAGE / f"scheme_{style['id']}.js").is_file()
 
 
+def next_one(home, text="", keep=True):
+    """The style for a film for which nobody asked for one: of those that make a film of their own, and the 3D one, the one that was seen longest ago."""
+    if re.search(r"\b(3 ?d|studio)\b", str(text), re.I):
+        return ALL[0]
+    file, mine = Path(home) / "styles-seen.json", [*filter(has_scheme, ALL), ALL[0]]
+    mine.sort(key=lambda s: s["id"] != "manuscript")  # The one that people liked best comes first.
+    try:
+        seen = [i for i in json.loads(file.read_text(encoding="utf-8")) if isinstance(i, str)]
+    except (OSError, ValueError, TypeError):
+        seen = []
+    style = min(mine, key=lambda s: max((n for n, i in enumerate(seen, 1) if i == s["id"]), default=0))
+    if keep:
+        try:
+            file.write_text(json.dumps([*seen, style["id"]][-40:]), encoding="utf-8")
+        except OSError:
+            pass  # Then the same one may come twice.
+    return style
+
+
 def told():
     """All titles with a few words about each, as the user gets to see them."""
     return "\n".join(f"{n}. {s['title']}: {s['note']}" + (" (a whole film of its own)" if has_scheme(s) else "") for n, s in enumerate(ALL, 1))
