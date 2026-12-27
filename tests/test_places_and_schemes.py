@@ -108,6 +108,22 @@ class SchemesTest(unittest.TestCase):
         self.assertEqual((shots[0]["scene"], shots[0]["marks"][0]), ("chart", "ostrich"))
         self.assertFalse({"egg", "nest", "to", "a"} & set(shots[0]["marks"]))
 
+    def test_green_is_only_what_the_line_calls_true_and_nobody_holds_an_ostrich(self):
+        self.assertFalse(schemes.right("You'd think the gas is burning like a candle, but that's wrong."))
+        self.assertTrue(schemes.right("People think it makes cold, but it moves heat."))
+        neon = next(s for s in styles.ALL if s["id"] == "neon")
+        self.assertNotIn("switch", schemes.choices(schemes.of(neon), dict(SHOT), "You'd think the gas is burning like a candle, but that's wrong.", ["street"]))
+        swapped = [dict(SHOT), dict(SHOT)]
+        schemes.stage(neon, swapped, [{"say": "You wait."}, {"say": "People think it makes cold, but it moves heat."}], lambda n, *_: {"b_scene": "switch", "c_marks": ["think", "cold"]} if n == 2 else None, random.Random(1))
+        self.assertNotEqual(swapped[1]["scene"], "switch")
+        for thing, also, say, does in (("ostrich", "", "A real ostrich.", "points"), ("egg", "nest", "The egg lies in the nest.", "points"), ("egg", "", "The egg is small.", "looks closely"), ("egg", "nest", "You pick the egg out of the nest.", "looks closely")):
+            shot = dict(SHOT, thing=thing, also=also, does="looks closely", who="you")
+            schemes.stage(neon, [shot], [{"say": say, "named": [thing, also]}], lambda *_: {"b_scene": "street"}, random.Random(1))
+            self.assertEqual(shot["does"], does, say)
+        shot = dict(SHOT, thing="griffin", also="egg", does="holds", who="you")
+        schemes.stage(neon, [shot], [{"say": "You hold a griffin egg.", "named": ["griffin", "egg"]}], lambda *_: {"b_scene": "street"}, random.Random(1))
+        self.assertEqual((shot["thing"], shot["does"]), ("egg", "holds"))
+
     def test_a_contrast_has_two_pictures_and_only_what_chases_gets_legs(self):
         named = lambda text: {"gas": "gas", "candle": "candle"}.get(text.lower(), "")
         for name, scene in (("manuscript", "two"), ("neon", "windows"), ("shadow", "lamps"), ("pixel", "versus"), ("chalkboard", "sum")):

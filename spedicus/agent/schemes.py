@@ -25,6 +25,11 @@ CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|
 CHASE = re.compile(r"\b(chas(es?|ed|ing)|follow(s|ed|ing)?|hunt(s|ed|ing)?|attacks?|escapes?|runs? (after|away)|ran (after|away)|comes? (for|after|closer)|coming|catch(es)?|danger(ous)?|monsters?)\b", re.I)
 CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
 TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
+TURNS = re.compile(r"\b(but|actually|really|in fact|nope|instead|truth is)\b", re.I)  # After this comes what is true.
+HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thing is in a hand.
+GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
+HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
+           "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
                               "would could should what where which there here every some any all its it's a an the and but or so not".split())
 
@@ -40,12 +45,19 @@ def fits(scene, shot, say, words):
     if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"]:
         return False
     return {"": True, "thing": bool(shot["thing"]), "number": bool(shot["shout"]), "steps": bool(STEPS.search(say)) and len(words) > 2, "contrast": bool(CONTRAST.search(say)), "people": bool(BELIEF.search(say)),
-            "chase": bool(shot["thing"]) and bool(CHASE.search(say)), "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
+            "chase": bool(shot["thing"]) and bool(CHASE.search(say)), "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say) and right(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
 
 
 def words_of(say):
     """The words of a line that mean something by themselves, in their order."""
     return list(dict.fromkeys(w for w in re.findall(r"[\w'-]+", say) if len(w) > 2 and w.lower() not in LITTLE and not re.search(r"n't$", w)))
+
+
+def right(say):
+    """What a line says is true, after the wrong idea, or "". "You'd think it burns like a candle, but that's wrong" does not tell it."""
+    turn = max(TURNS.finditer(say), key=lambda m: m.start(), default=None)
+    rest = say[turn.end():] if turn else ""
+    return rest if [w for w in words_of(rest) if w.lower() not in ("wrong", "true", "truth", "right", "false", "that's", "it's", "case", "nonsense", "myth", "way")] else ""
 
 
 def marks(chosen, say, most):
@@ -119,13 +131,19 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
         name = made.get("b_scene") if made.get("b_scene") in can else chance.choice([n for n in sure if not scheme["scenes"][n].get("often")] or sure)
         one = scheme["scenes"][name]["needs"] == "thing"  # A word on a picture of one thing names that thing or a part of it. "Egg" on an ostrich is wrong.
         words = marks([w for w in made.get("c_marks") or [] if not one or named(str(w)) in ("", shot["thing"])], say, scheme["scenes"][name]["marks"])
-        if name not in sure and len(words) < 2:
+        if name not in sure and (len(words) < 2 or f" {shorts.bare(words[1])} " not in f" {shorts.bare(right(say))} "):  # Green is only what the line calls true.
             name = chance.choice(sure)
         most = scheme["scenes"][name]["marks"]
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
             words = marks([*words, *sorted((w for w in words_of(say) if not one or named(w) in ("", shot["thing"])), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
         shot.update(scene=name, marks=words)
+        if shot["does"] in HELD:
+            hand, two = GRAB.search(say), shot["also"] and shot["also"] != shot["thing"] and shot["also"] in line.get("named", ())
+            if hand and two and shot["thing"] in HUGE and shot["also"] not in HUGE:
+                shot.update(thing=shot["also"], also=shot["thing"])  # "You hold a griffin egg": the egg is in the hand.
+            elif shot["thing"] in HUGE or two and not hand and scheme["scenes"][name].get("both"):
+                shot["does"] = "points"  # Nobody holds an ostrich in one hand, and what is held hides what stands beside it.
         if scheme["scenes"][name]["needs"] == "steps":  # A picture for each word.
             shot["shows"] = [named(w) for w in words]
         if number == 1:  # The first moment belongs to the title.
