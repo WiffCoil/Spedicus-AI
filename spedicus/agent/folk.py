@@ -32,6 +32,22 @@ def plain(name):
     return " ".join(re.findall(r"[a-z'-]+", re.sub(r"^(the|a|an|your|my) ", "", str(name).lower().strip()))[:2])
 
 
+GRAINS = r"molecules?|atoms?|crystals?|grains?|cells?|particles?|powder|bubbles?|fibers?|dust"
+BEFORE = r"(?:the|an?|your|my|his|her|its|our|their|this|that|one|every|each|no|another|some|any)"
+FAMILY = r"mom|mum|mommy|dad|daddy|grand\w+|granny|auntie|uncle|sis|bro|baby|santa.*"
+
+
+def matter(name, said, topic=""):
+    """Whether the lines speak of it as stuff and not as somebody: "starch holds water", but "a baker" and "Napoleon". A small model takes both for persons."""
+    word = re.escape(name)
+    if re.search(rf"\b{word} ({GRAINS})\b", said, re.I):
+        return True
+    if re.fullmatch(FAMILY, name) or re.search(rf"\w[ ,]+{word.title()}\b", f"{topic}\n{said}"):  # A name has a capital letter in the middle of a sentence too.
+        return False
+    bare = [m for m in re.finditer(rf"\b{word}\b(?! (?-i:[A-Z]))", said, re.I) if not re.search(rf"\b{BEFORE}(?: [\w-]+){{0,2}} $", said[:m.start()], re.I)]
+    return bool(bare)
+
+
 def ready():
     """The names of the people that come with Spedicus."""
     text = (Path(__file__).with_name("stage") / "people.js").read_text(encoding="utf-8")
@@ -115,6 +131,8 @@ def cast(film, lines, known):
             continue  # Nobody whom the story does not mention.
         if name.split()[-1] in acting or not film.folk.find(name) and realistic.find(name.split()[-1], loose=False):
             continue  # Small models also name animals and things.
+        if name not in film.folk.own and name not in film.folk.ready and matter(name, said, getattr(film, "topic", "")):
+            continue  # Starch is nobody.
         if not (there := film.folk.find(name)):
             film.box.tell(f"Putting together a new person: the {name}.")
             look = look_of(made)

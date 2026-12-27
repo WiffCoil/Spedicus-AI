@@ -275,6 +275,16 @@ class FolkTests(Base):
         self.assertEqual(folk.cast(film, lines, ["you", "nobody"]), ["dentist"])
         self.assertEqual(list(film.folk.own), ["dentist"])
 
+    def test_stuff_does_not_become_a_person(self):
+        for name, said, stuff in (("starch", "Starch holds the water tight.\nNow it grabs its neighbor.", True), ("starch", "The starch molecules hold hands.", True), ("yeast", "The dough is full of yeast.", True),
+                                  ("baker", "A tired baker opens the oven.\nThe baker sighs.", False), ("pirate", "A pirate waits there too.", False), ("napoleon", "Then Napoleon marched home.", False),
+                                  ("grandma", "Grandma calls you.", False), ("king", "Everybody fears king Henry.", False), ("security guard", "Your grumpy security guard sleeps.", False)):
+            self.assertEqual(folk.matter(name, said), stuff, name)
+        film = self.film({"people": [{**self.MADE, "a_name": "the starch"}, self.MADE]})
+        lines = [{"say": "Starch holds the water, says the dentist.", "who": "narrator"}]
+        self.assertEqual(folk.cast(film, lines, ["you", "nobody"]), ["dentist"])
+        self.assertEqual(list(film.folk.own), ["dentist"])
+
     def test_he_reads_what_a_head_should_look_like(self):
         self.assertEqual(folk.noted("A black baseball cap worn backwards, long wet black hair, a short dark beard and no glasses", "head"),
                          {"hat": True, "kind of hat": "cap", "peak of the hat": "at the back", "hair color": "black", "hair length": "long", "beard": True, "glasses": False})
