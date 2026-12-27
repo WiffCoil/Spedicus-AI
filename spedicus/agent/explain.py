@@ -6,11 +6,12 @@ blown up like a cushion, if a line really names it. What there is no emoji of is
 """
 import base64
 import json
+import random
 import re
 import unicodedata
 from pathlib import Path
 
-from . import addons, art, cartoon, likeness, paint, realistic, shorts, sound, stories, web, wordbook
+from . import addons, art, cartoon, likeness, paint, places, realistic, schemes, shorts, sound, stories, web, wordbook
 
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
@@ -25,8 +26,10 @@ JOKE = "Only a joke or a figure of the story talking"
 BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
 SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
-PLACES = [*cartoon.PLACES, "under the ground", "inside a machine"]
-HINTS = {"under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
+DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic"]  # Only a blueprint knows these, see places.py.
+PLACES = [*cartoon.PLACES, "under the ground", "inside a machine", *DESIGNED]
+HINTS = {"library": "library librarian bookshelf bookshelves", "laboratory": "laboratory lab chemist", "garage": "garage mechanic workbench", "bakery": "bakery baker dough",
+         "museum": "museum", "attic": "attic loft", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
          **{place: " ".join(w for w in words.split() if w not in ("outside", "work", "wheel", "drives", "driving", "driver", "store", "living")) for place, words in cartoon.HINTS.items()}}
 # (A motor that drives a wheel is no car, and what works is no office.)
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
@@ -43,7 +46,7 @@ Everything in the film is drawn in one art style: people, things and places belo
 - "a_picture": in one short sentence, what we see somebody do or what we see happen. It has to show exactly what the line says, so that someone \
 without sound understands it too.
 - "b_place": where that is: forest, farm, garden, beach, sea (under water), space, street, park, shop, kitchen, restaurant, office, school, hospital, \
-roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
+roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine, library, laboratory, garage, bakery, museum, attic or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
 it goes somewhere else. "nowhere" is a bright background, for a number or an idea.
 - "c_night": true if it is dark.
 - "d_who": who does it: farmer, worker, scientist, cook, king, you (who is watching), mom, dad, grandma, kid, friend, boss or nobody. "nobody" if only the thing matters.
@@ -598,6 +601,42 @@ class Film(cartoon.Cartoon):
             shot["also"] = "" if shot["place"] in crowded else shot["also"]
         return shots
 
+    def design(self, shots, lines):
+        """Every place of this film, built anew from its blueprint. The same place looks the same in all pictures of one film."""
+        said, there = {}, {}
+        for shot, line in zip(shots, lines):
+            if shot["place"] in places.PLACES:
+                said.setdefault(shot["place"], []).append(line["say"])
+                there.setdefault(shot["place"], set()).update(n for n in (shot["thing"], shot["also"]) if n)
+        if not said:
+            return {}
+
+        def ask(place, request, used):
+            self._go_on()
+            self.box.tell(f"6. Designing the {place}.")
+            try:
+                return self.ask("You design the places of a film from their blueprints. Every film gets a new one.", request, places.shape(place, cartoon.form, cartoon.rows, used))
+            except (RuntimeError, shorts.ShortError):
+                return None  # Then chance designs it. A film is not lost because of a room.
+        made = places.Rooms(self.box.home).design(said, self.question or self.topic, said, there, ask)
+        self.notes += [f"I designed the {place} for this film: {plan['whose']}." for place, plan in made.items() if plan["whose"]]
+        return made
+
+    def staging(self, shots, lines):
+        """An art style that is a scheme has scenes of its own. He chooses one for every line."""
+        if not (scheme := schemes.of(self.style)):
+            return
+
+        def ask(number, request, form):
+            self._go_on()
+            self.box.tell(f"7. Staging line {number} of {len(lines)} as {self.style['title']}.")
+            try:
+                return self.ask(schemes.ROLE, request, form)
+            except (RuntimeError, shorts.ShortError):
+                return None
+        told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic))
+        self.diary.append("How he staged it. " + scheme["idea"] + "\n" + "\n".join(told))
+
     def shot(self, made, line, cast, before):
         """As in a cartoon, but the thing is one that belongs to the line, and the story may go somewhere else at any time."""
         mine, (say, _) = line.get("props") or [], plain(line["say"])
@@ -650,6 +689,8 @@ class Film(cartoon.Cartoon):
             self.notes.append("The artwork could not be reached, so there are only people in it.")
         self.gather(lines)
         shots = self.direct(lines, cast)
+        self.sets = self.design(shots, lines)
+        self.staging(shots, lines)
         if self.cover:
             shots[0]["cover"] = self.cover
         shots.append(self.goodbye(channel))

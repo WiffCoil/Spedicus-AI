@@ -436,7 +436,7 @@ class ExplainTests(Base):
     def test_everything_that_can_be_chosen_is_on_the_stage(self):
         def code(name):
             return (explain.Path(explain.__file__).with_name("stage") / f"{name}.js").read_text(encoding="utf-8")
-        for file, start, names in (("act", "const POSES =", explain.ACTS), ("act", "const DEEDS =", explain.MOVES), ("world", "const WORLD =", explain.PLACES),
+        for file, start, names in (("act", "const POSES =", explain.ACTS), ("act", "const DEEDS =", explain.MOVES), ("world", "const WORLD =", [p for p in explain.PLACES if p not in explain.DESIGNED]),
                                    ("things", "const THINGS =", explain.BUILT)):
             text = code(file).split(start)[1]
             self.assertEqual([n for n in names if not re.search(rf"(?<![\w'])'?{re.escape(n)}'?\s*[(:]", text)], [], file)

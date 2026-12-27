@@ -22,7 +22,7 @@ class StyleTests(Base):
         for style in styles.ALL:
             if job := styles.job(style):
                 self.assertIn(job["family"].encode("utf-16-be"), (styles.FONTS / job["font"]).read_bytes())
-        self.assertEqual({f.name for f in styles.FONTS.glob("*.ttf")}, {s["font"] for s in styles.ALL if "font" in s})
+        self.assertEqual({f.name for f in styles.FONTS.glob("*.ttf")}, {s["font"] for s in styles.ALL if "font" in s} | {"UnifrakturCook.ttf"})  # The last one is the title of the medieval book.
 
     def test_a_style_is_found_by_what_people_call_it(self):
         for said, title in (("in the neon style", "Neon sign"), ("pixel art", "Old video game"), ("Clay", "Clay"), ("a claymation look", "Clay"), ("origami", "Folded shapes"), ("super toon", "Super toon")):

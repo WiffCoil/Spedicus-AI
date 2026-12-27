@@ -1,0 +1,72 @@
+{
+"manuscript": {
+ "idea": "A painted book from the Middle Ages. Every picture is a page, a card or a drawing in the margin, and to go on the page is turned.",
+ "people": "medieval people in hoods, wimples and gowns, with big calm faces, who move in small stiff jerks",
+ "scenes": {
+  "miniature": {"is": "a painted picture in a gold frame: somebody does something with the thing in that place", "needs": "", "marks": 0, "often": true},
+  "page": {"is": "the open book from above, and then we go into the picture on its page. For the start of a new thought", "needs": "", "marks": 0},
+  "giant": {"is": "the thing as big as a tower, and tiny people run about below it. For something mighty, frightening or huge", "needs": "thing", "marks": 0},
+  "quill": {"is": "a hand with a quill draws the thing on empty parchment, and names two parts of it", "needs": "thing", "marks": 2},
+  "chart": {"is": "the thing inside a round chart as astronomers had them, with ribbons that name what is in it. For what is inside or what it is made of", "needs": "thing", "marks": 3},
+  "wheel": {"is": "the wheel of fortune, turned by somebody, with a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4},
+  "two": {"is": "two painted arches side by side, one against the other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "crowd": {"is": "townspeople gossip, and ribbons with their words come out of their mouths. For what people say or believe", "needs": "people", "marks": 3},
+  "card": {"is": "a card is turned over like a tarot card, with the thing on it and its name below. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
+  "wall": {"is": "a wall of many little paintings, and the number in front of it", "needs": "number", "marks": 1},
+  "margin": {"is": "the thing has got legs and chases somebody along the edge of the page. For trouble that comes closer, and for a joke", "needs": "thing", "marks": 0}
+ }},
+"chalkboard": {
+ "idea": "A lesson on one endless school board. Nothing is there before a hand draws it, and we wander along the board from drawing to drawing.",
+ "people": "stick figures of chalk with striped shirts, whose lines are drawn anew all the time",
+ "scenes": {
+  "sketch": {"is": "a stick figure does something with the thing, drawn while we look", "needs": "", "marks": 0, "often": true},
+  "arrows": {"is": "the thing in the middle, and chalk arrows that name its parts or what goes in and out", "needs": "thing", "marks": 3},
+  "chain": {"is": "words in circles, one arrow leads to the next. For first this, then that", "needs": "steps", "marks": 4},
+  "sum": {"is": "a sum: the thing plus something else is what comes out of it. The last word is the result", "needs": "contrast", "marks": 2},
+  "wrong": {"is": "what everybody believes is written down and then crossed out in red. The first words are the wrong idea", "needs": "belief", "marks": 1},
+  "curve": {"is": "a curve that goes up or down, and the thing rides on it. For more and more, or less and less", "needs": "change", "marks": 1},
+  "count": {"is": "chalk strokes are counted until the number stands there", "needs": "number", "marks": 0},
+  "strip": {"is": "three little drawings one below the other, like a strip: before, then, after", "needs": "steps", "marks": 3}
+ }},
+"pixel": {
+ "idea": "An old video game. The story is played: levels, a boss, a chest, a map, a quiz. Everything is made of big squares.",
+ "people": "small game heroes of a few squares, who run and jump in two or three steps",
+ "scenes": {
+  "level": {"is": "the hero runs through the place until they reach the thing", "needs": "", "marks": 0, "often": true},
+  "boss": {"is": "the thing is the boss of the level, with angry eyes and a life bar. For the one who causes the trouble", "needs": "thing", "marks": 1},
+  "chest": {"is": "a chest opens and the thing comes out: you found it. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
+  "map": {"is": "a map, and the hero walks from stop to stop. For a way that something takes, or first this, then that", "needs": "steps", "marks": 4},
+  "stats": {"is": "the thing turns on a menu, with bars that fill up. For what it is made of or what it can do", "needs": "thing", "marks": 4},
+  "pipes": {"is": "pipes in a ring around the thing with something flowing through them. For what goes round and round inside", "needs": "steps", "marks": 4},
+  "versus": {"is": "two fighters, one against the other. For a contrast", "needs": "contrast", "marks": 2},
+  "quiz": {"is": "a quiz box, the wrong answer turns red and the right one green. First the wrong idea, last what is true", "needs": "truth", "marks": 2},
+  "score": {"is": "coins rain down and the score runs up to the number", "needs": "number", "marks": 1},
+  "game over": {"is": "the hero falls over and it says game over. For what goes wrong", "needs": "trouble", "marks": 1}
+ }},
+"neon": {
+ "idea": "A wet street at night, and the whole story hangs on its walls as neon signs. Signs do not move, they switch from one tube to the next.",
+ "people": "people of glowing glass tubes, one tube for every arm and leg, who jump from one position to the next",
+ "scenes": {
+  "street": {"is": "a glowing person does something with the thing on the wall", "needs": "", "marks": 0, "often": true},
+  "billboard": {"is": "one huge sign on a roof with the thing and its name, and lamps run round it. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
+  "signs": {"is": "signs hang below one another, each comes on when it is named, and a cable leads to the next. For first this, then that", "needs": "steps", "marks": 4},
+  "arrows": {"is": "arrows of light that point at the thing and name its parts, or what goes in and out", "needs": "thing", "marks": 3},
+  "switch": {"is": "a red sign with the wrong idea goes out, and a green one with what is true comes on", "needs": "truth", "marks": 2},
+  "number": {"is": "the number on a huge sign with running lamps", "needs": "number", "marks": 1},
+  "windows": {"is": "two shop windows side by side. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "city": {"is": "the thing glows above the whole city like a moon. For something that is everywhere, or for all people", "needs": "thing", "marks": 1}
+ }},
+"shadow": {
+ "idea": "A shadow theatre: a lamp behind a white cloth, puppets of black card on sticks, coloured paper that glows, and a red curtain.",
+ "people": "flat black puppets seen from the side, with joints and sticks, who wobble when they are moved",
+ "scenes": {
+  "stage": {"is": "a puppet does something with the thing on the stage", "needs": "", "marks": 0, "often": true},
+  "looming": {"is": "the shadow of the thing grows until it fills the whole cloth, with glowing eyes. For something frightening, mighty or hidden", "needs": "thing", "marks": 0},
+  "journey": {"is": "a puppet walks and the land runs by, with signs along the way. For a way, or for time that goes by", "needs": "", "marks": 3},
+  "hands": {"is": "the hands of the player show the thing, with signs that name two parts of it", "needs": "thing", "marks": 2},
+  "wheel": {"is": "a big wheel of card turns and has a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4},
+  "lamps": {"is": "two circles of light, a warm and a cold one. For a contrast, or what they think and what is true", "needs": "contrast", "marks": 2},
+  "audience": {"is": "we sit behind the heads of the audience, who hold up signs with their words. For what people say or believe", "needs": "people", "marks": 3},
+  "parade": {"is": "a row of the things runs past while the number is counted", "needs": "number", "marks": 1}
+ }}
+}

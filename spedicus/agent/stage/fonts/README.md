@@ -25,4 +25,5 @@ The licenses are in `OFL.txt` and `Apache.txt`; both allow using the fonts in vi
 | Sniglet.ttf | Sniglet | SIL Open Font License 1.1 | Copyright (c) 2008, Haley Fiege (haley@kingdomofawesome.com), Copyright (c) 2012, Brenda Gallo (gbrenda1987@gmail.com), Copyright (c) 2013, Pablo Impallari (www.impallari.com|impallari@gmail.com) |
 | SpecialElite.ttf | Special Elite | Apache License 2.0 | Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence. http://www.apache.org/licenses/LICENSE-2.0.html |
 | TiltNeon.ttf | Tilt Neon | SIL Open Font License 1.1 | Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts) |
+| UnifrakturCook.ttf | UnifrakturCook | SIL Open Font License 1.1 | Copyright (c) 2010 j. 'mach' wust with Reserved Font Name UnifrakturCook; Copyright (c) 2009 Peter Wiegel |
 | YujiBoku.ttf | Yuji Boku | SIL Open Font License 1.1 | Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji) |

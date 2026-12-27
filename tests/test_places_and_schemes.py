@@ -1,0 +1,82 @@
+import json
+import random
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from spedicus.agent import cartoon, explain, places, schemes, styles
+
+STAGE = styles.STAGE
+SHOT = {"place": "kitchen", "night": False, "who": "you", "does": "points", "feels": "happy", "thing": "refrigerator", "thing_does": "sits", "size": "big", "alive": False,
+        "camera": "push in", "when": "", "shout": "", "also": "", "label": ""}
+LINES = ["You think your fridge makes cold, but it really moves heat.", "Inside, a liquid takes the heat, then it becomes a gas.", "The pump squeezes the gas, it gets hot, and it turns to liquid again.",
+         "The kitchen gets warmer and the milk gets colder.", "It does that 40 times every day.", "So close the door before the heat comes back."]
+
+
+class PlacesTest(unittest.TestCase):
+    def test_a_place_is_built_from_its_blueprint_and_is_new_each_time(self):
+        for place, book in places.PLACES.items():
+            plans = [places.plan(place, seed, None, (), ()) for seed in range(8)]
+            self.assertEqual(plans[0], places.plan(place, 0, None, (), ()))  # The same film can be made again.
+            self.assertGreater(len({json.dumps(p["pieces"]) + str(p["colours"]) for p in plans}), 5, place)
+
+    def test_the_stage_can_build_every_part(self):
+        build = (STAGE / "build.js").read_text(encoding="utf-8")
+        used = {p["part"] for place in places.PLACES for seed in range(6) for p in places.plan(place, seed, None, (), ())["pieces"] if p.get("part") and not p.get("thing") and not p.get("beast")}
+        self.assertEqual([part for part in sorted(used) if not re.search(rf"""(^|[\s,{{'"]){re.escape(part)}['"]?\s*[(:]""", build)], [])
+
+    def test_films_choose_from_all_places(self):
+        self.assertLessEqual(set(places.PLACES), set(explain.PLACES))
+
+
+class SchemesTest(unittest.TestCase):
+    def test_every_scheme_is_drawn_and_has_scenes_of_its_own(self):
+        drawn = {f.stem[7:] for f in STAGE.glob("scheme_*.js")}
+        self.assertEqual(drawn, set(schemes.ALL))
+        for name, scheme in schemes.ALL.items():
+            code = (STAGE / f"scheme_{name}.js").read_text(encoding="utf-8")
+            for scene in [*scheme["scenes"], "end"]:
+                self.assertRegex(code, rf"(?m)^\s+'?{re.escape(scene)}'?\(q, t\)", f"{name}: {scene}")
+            self.assertTrue(any(s.get("often") and not s["needs"] for s in scheme["scenes"].values()))  # Something always fits.
+            for part in ("turn(", "caption(", "cover("):  # Its own way to go on and to write.
+                self.assertIn(part, code)
+            for family, file in re.findall(r"\['?([\w ]+)'?, '([\w]+\.ttf)'\]", code):
+                self.assertTrue((styles.FONTS / file).is_file(), file)
+
+    def staged(self, name, ask, lines=LINES):
+        style, shots = next(s for s in styles.ALL if s["id"] == name), [dict(SHOT, shout="40" if "40" in line else "") for line in lines]
+        told = schemes.stage(style, shots, [{"say": line} for line in lines], ask, random.Random(1))
+        self.assertEqual(len(told), len(lines))
+        return shots
+
+    def test_scenes_fit_the_line_and_change(self):
+        for name, scheme in schemes.ALL.items():
+            shots = self.staged(name, lambda *_: None)
+            seen = [s["scene"] for s in shots]
+            self.assertTrue(all(a != b for a, b in zip(seen, seen[1:])), seen)
+            self.assertGreater(len(set(seen)), 3)
+            for shot, line in zip(shots, LINES):
+                scene = scheme["scenes"][shot["scene"]]
+                self.assertNotEqual(scene["needs"], "truth")  # Chance never says what is true.
+                self.assertTrue(scene["needs"] != "number" or shot["shout"])
+                self.assertLessEqual(len(shot["marks"]), scene["marks"])
+                self.assertTrue(all(m.lower() in line.lower() for m in shot["marks"]))
+
+    def test_his_choice_counts_and_only_said_words_are_written(self):
+        ask = lambda number, request, form: {"a_shows": "x", "b_scene": "quiz", "c_marks": ["moves heat", "banana", "makes cold"]} if number == 1 else None
+        first = self.staged("pixel", ask)[0]
+        self.assertEqual((first["scene"], first["marks"]), ("quiz", ["makes cold", "moves heat"]))
+        self.assertNotEqual(self.staged("pixel", lambda number, *_: {"b_scene": "quiz", "c_marks": ["banana"]} if number == 1 else None)[0]["scene"], "quiz")
+
+    def test_the_form_offers_only_what_fits(self):
+        asked = []
+        self.staged("neon", lambda number, request, form: asked.append((request, form["properties"]["b_scene"]["enum"])))
+        for request, names in asked:
+            self.assertTrue(all(f'"{n}"' in request for n in names))
+        self.assertNotIn("number", asked[0][1])
+        self.assertIsNone(schemes.of(next(s for s in styles.ALL if s["id"] == "clay")))
+
+
+if __name__ == "__main__":
+    unittest.main()
