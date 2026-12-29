@@ -123,6 +123,16 @@ class SchemesTest(unittest.TestCase):
         shot = dict(SHOT, thing="griffin", also="egg", does="holds", who="you")
         schemes.stage(neon, [shot], [{"say": "You hold a griffin egg.", "named": ["griffin", "egg"]}], lambda *_: {"b_scene": "street"}, random.Random(1))
         self.assertEqual((shot["thing"], shot["does"]), ("egg", "holds"))
+        # "It tears him to pieces": what a word names is only there if the line means it.
+        said, there = "But the griffin tears the thief to pieces and guards its nest.", []
+        named = lambda text: {"griffin": "griffin", "tears": "droplet", "nest": "nest"}.get(text.lower(), "")
+        for scene in (n for n, s in schemes.ALL["manuscript"]["scenes"].items() if s["needs"] == "contrast"):
+            for stands in (lambda say, thing: True, lambda say, thing: thing != "droplet"):
+                shot = dict(SHOT, thing="nest", also="", who="you")
+                schemes.stage(next(s for s in styles.ALL if s["id"] == "manuscript"), [dict(SHOT), shot], [{"say": "You wait."}, {"say": said, "named": ["griffin", "nest"]}], lambda *_: {"b_scene": scene, "c_marks": ["tears", "nest"]}, random.Random(1), named, stands)
+                there.append((shot["scene"] == scene, "droplet" in (shot["thing"], shot["also"])))
+        self.assertIn((True, True), there)
+        self.assertEqual([t[1] for t in there[1::2]], [False] * (len(there) // 2))
 
     def test_a_contrast_has_two_pictures_and_only_what_chases_gets_legs(self):
         named = lambda text: {"gas": "gas", "candle": "candle"}.get(text.lower(), "")

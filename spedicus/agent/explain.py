@@ -92,6 +92,7 @@ LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p 
 LOOK_THERE = re.compile(r"^\W*(?:(?:but|so|now|then|and|here),? )*(?:look at|look closely at|see|watch|notice|imagine|picture)\b", re.I)  # The film shows it. The voice tells it.
 POINTS = re.compile(r"^((?:(?:but|so|now|then|and),? )*)(?:look (?:closely )?at|see|watch|picture) ((?:the|a|an|this|that|your) [^,]{2,40}), (where|and (?:it|he|she|they)) (.+)$", re.I)
 TORN = re.compile(r"\btears?(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
+BACKDROP = {"mountain": ("snow-capped mountain", "mountain"), "church": ("church",), "castle": ("castle", "european castle")}
 FABLED = ["mountain", "castle", "church", "forest", "sea"]  # Where the old stories happen. He once put a griffin's egg in a car.
 LIVED = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=FABLED)
 NEW = 5  # Things to look up and draw from scratch for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
@@ -1136,12 +1137,16 @@ class Film(cartoon.Cartoon):
             except (RuntimeError, shorts.ShortError):
                 return None
         told = schemes.stage(self.style, shots, lines, ask, random.Random(self.question or self.topic),
-                              lambda text: built(text) or next((name for name in self.drawn if says(text, name)), ""))
+                              lambda text: built(text) or next((name for name in self.drawn if says(text, name)), ""),
+                              lambda say, thing: thing not in BUILT or thing in {q[2] for q in standing(say)})
         self.diary.append("How he staged it. " + scheme["idea"] + "\n" + "\n".join(told))
 
     def shot(self, made, line, cast, before):
         """As in a cartoon, but the thing is one that belongs to the line, and the story may go somewhere else at any time."""
         mine, (say, _) = line.get("props") or [], plain(line["say"])
+        there = BACKDROP.get(cartoon.place_of(say, HINTS) or (before["place"] if before and self.fabled() else ""), ())
+        if there and (kept := [n for n in mine if n not in there]):  # Up in the mountains, no small mountain stands in front of the big ones.
+            mine, line["props"], line["named"] = kept, kept, [n for n in line.get("named", ()) if n not in there]
         if made["g_thing"] not in mine and mine:
             made["g_thing"] = mine[0]
         shot = super().shot(made, {**line, "say": say}, cast, before)

@@ -137,12 +137,13 @@ The scenes that can show it:
 - "c_marks": the words that can be read in it, 1 to 3 words each, copied from the line, in the order in which they are said. The most telling ones: names of parts, what goes in, what comes out, what changes. None if nothing is written in it."""
 
 
-def stage(style, shots, lines, ask, chance, named=lambda text: ""):
+def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambda say, thing: True):
     """Gives every shot its scene and the words in it. ask(number, request, form) is his choice, or None if he found none; chance chooses then.
-    named(text) is the thing on the stage that a text names, or ""."""
+    called(text) is the thing on the stage that a text names, or "". stands(say, thing): whether the line means that thing. "It tears him to pieces" has no tears."""
     scheme, seen, told, known = of(style), [], [], set()
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
+        named = lambda text, say=say: thing if (thing := called(text)) and stands(say, thing) else ""
         can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or apart(say, shot["thing"], shot["also"], named) or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
         known |= {shot["thing"], shot["also"]}
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})

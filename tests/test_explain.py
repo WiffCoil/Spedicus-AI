@@ -278,7 +278,11 @@ class ExplainTests(Base):
         film = self.film()
         film.topic, film.question = "griffin eggs", "How did people get hold of a griffin egg?"
         film.card = explain.CARDS[film.question]
-        self.assertEqual([s["place"] for s in film.direct(lines, film.props(lines))], ["church", "church", "mountain", "mountain"])
+        shots = film.direct(lines, film.props(lines))
+        self.assertEqual([s["place"] for s in shots], ["church", "church", "mountain", "mountain"])
+        self.assertNotIn("snow-capped mountain", [s[k] for s in shots for k in ("thing", "also")])
+        self.assertEqual(explain.built("It lines the nest with shiny gold."), "nest")
+        self.assertEqual(explain.built("shiny gold"), "pile of gold")
 
     def test_he_tells_what_happens_and_not_where_to_look(self):
         """Three lines of the griffin film began with "But look at", "Now see" and "Then watch"."""
