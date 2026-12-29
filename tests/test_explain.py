@@ -238,6 +238,17 @@ class ExplainTests(Base):
                           ("It is a tiny steam engine, not a balloon.", "It is a tiny steam engine, not a balloon."), ("That is not a trick.", "That is not a trick.")):
             self.assertEqual(explain.stray(say, known), left)
 
+    def test_a_story_always_has_a_beginning(self):
+        """"You touch the tube, and it burns" was not true and went out, and then the film began with "But the glass itself is not glowing"."""
+        says = ["You burn your hand on a cocoa bean.", "But the beans dry in the sun.", "Then a machine grinds them into a paste.", "So the paste becomes smooth.", "Now it is mixed with sugar.", "So that is how a bean becomes chocolate."]
+        new = "You open a chocolate bar, and it smells like a flower."
+        film, script, asked = self.story(says, {*says[1:], new}, again=new)
+        self.assertEqual([l["say"] for l in script["lines"]][:2], [new, "So how is chocolate made?"])
+        film, script, asked = self.story(says, set(says[1:]), again="You burn your hand again.")
+        self.assertIn("You burn your hand", next(a for a in asked if "Its first line is missing" in a))
+        self.assertIn(script["lines"][0]["say"], explain.OPENINGS)
+        self.assertFalse(any(l["say"].startswith("But the beans") for l in script["lines"][:1]))
+
     def test_nothing_comes_out_of_nowhere(self):
         steps = "\n".join(["- In every corn there is a tiny drop of water.", "- Around it is a hard shell that lets nothing out.", "- In the heat the water turns to steam.",
                            "- The steam wants out and pushes harder and harder against the shell."])
