@@ -248,6 +248,8 @@ class ExplainTests(Base):
         self.assertEqual(explain.unheard(says, steps), [(3, "In every corn there is a tiny drop of water.")])  # And no steam without water.
         says.insert(3, "In every corn there is a tiny drop of water.")
         self.assertEqual(explain.unheard(says, steps), [])
+        egg = "- Heat from the griffin's body helps the egg grow.\n- Eventually, the egg cracks open.\n- A baby griffin comes out to fly.\n- Griffins are not real."
+        self.assertEqual(explain.unheard(["You look for an egg.", "Then the egg cracks open so the baby can come out."], egg, "griffin egg"), [])  # It does not fly before it hatches.
         for shape in explain.SHAPES.values():  # His own examples need nothing.
             self.assertEqual(explain.unheard(shape["lines"], "\n".join(shape["lines"])), [])
 

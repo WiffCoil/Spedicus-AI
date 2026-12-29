@@ -132,7 +132,7 @@ END = """A short film answers: {question}
 Only its last line is missing. "say": one spoken sentence of 8 to 18 everyday words that begins with "So". It goes back to the first moment in new words, and now that \
 we know the answer it looks different, a little funny. Nothing new, no lesson and no goodbye. The film "{asked}" began with "{first}" and ended with "{last}" \
 Yours is about other things."""
-SECRETS = ["And the best part: ", "And here's the funny part: ", "And hardly anybody knows this: ", "But here's the strange part: "]  # How the surprise comes in.
+SECRETS = ["But here's the thing: ", "And here's the twist: ", "And get this: "]  # How the surprise comes in.
 ANSWERS = """A film asks: {question}
 This is how it really goes, step by step:
 {steps}
@@ -360,10 +360,11 @@ def unheard(says, steps, known=""):
     for number, say in enumerate(says):
         if number and "?" not in say and not REFUTED.search(say):
             heard = stories.telling(f"{known} {' '.join(says[:number])}")
+            here = max(range(len(steps)), key=lambda n: len(stories.telling(steps[n]) & stories.telling(say)))  # The step it tells. What comes after that one is not told before it.
             for word in re.findall(r"\b(?:the|its|that|this|those|these) (?:[\w'-]+ )??([\w'-]+)", say, re.I):
                 if not (stem := stories.telling(word)) or stem & heard:
                     continue
-                first = next((s for s in steps if stem & stories.telling(s)), "")  # Only a fact that brings it in: "a hard shell", "turns to steam".
+                first = next((s for s in steps[:here] if stem & stories.telling(s)), "")  # Only a fact that brings it in: "a hard shell", "turns to steam".
                 if first and any(stem & stories.telling(w) for w in re.findall(r"\b(?:an?|some|to|into|of|called) ((?:[\w'-]+ ?){1,4})", first, re.I)) and len(stories.telling(say) & stories.telling(first)) < 2:  # "The hard shell" brings itself in.
                     missing.append((number, first))
                     break
@@ -570,7 +571,7 @@ class Film(cartoon.Cartoon):
         payoff = ""
         if len(lines) > 3 and (fact := untold([l["say"] for l in lines], self.steps, asked)):
             lead = "" if LINKED.match(fact) else SECRETS[sum(map(ord, fact)) % len(SECRETS)]
-            payoff = lead + (fact[:1].lower() + fact[1:] if lead and re.match(r"(?:an?|the|your|you|it|its|in|on|if|when|most|some|every|no|there|their|they|and|because)\b", fact, re.I) else fact)
+            payoff = lead + (fact[:1].lower() + fact[1:] if lead and (re.match(r"(?:an?|the|your|you|it|its|in|on|if|when|most|some|every|no|there|their|they|and|because)\b", fact, re.I) or re.search(rf"[\w,] {re.escape(fact.split()[0].lower().rstrip('s'))}", f"{asked} {self.steps}")) else fact)
             lines.insert(len(lines) - self.ends(lines), {"say": payoff, "show": lines[-1]["show"], "ok": True})
             checked.append((payoff, {"ok": True, "copied": fact, "where": STORYBOOK if self.card else COMMON}))
             self.diary.append(f"- What most people do not know was missing: {payoff}")
