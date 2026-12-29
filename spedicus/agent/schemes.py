@@ -82,6 +82,13 @@ def marks(chosen, say, most):
     return [found[at] for at in sorted(found)][:most]
 
 
+def apart(say, one, two, named):
+    """Whether a line speaks of two things, each by itself: "the nest is huge and the egg is heavy", but not "the griffin egg"."""
+    words = [named(w) if w.lower() not in LITTLE else "" for w in re.findall(r"[\w'-]+", say)]
+    a, b = ([n for n, w in enumerate(words) if w == name] for name in (one, two))
+    return bool(one and two and one != two) and all(any(all(abs(n - m) > 1 for m in there) for n in here) and there for here, there in ((a, b), (b, a)))
+
+
 def pair(shot, say, words, named):
     """Two different pictures for a contrast, or None: twice the same candle, once red and once blue, is none."""
     found = list(dict.fromkeys(filter(None, map(named, words))))
@@ -136,7 +143,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
     scheme, seen, told, known = of(style), [], [], set()
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
-        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
+        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or apart(say, shot["thing"], shot["also"], named) or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
         known |= {shot["thing"], shot["also"]}
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
         made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}

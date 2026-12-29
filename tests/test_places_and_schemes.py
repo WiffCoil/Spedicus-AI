@@ -153,6 +153,14 @@ class SchemesTest(unittest.TestCase):
         assert schemes.scales("egg", "griffin")["egg"] < schemes.scales("egg", "nest")["egg"] < 1
         assert schemes.scales("horse", "cow") == schemes.scales("egg", "") == schemes.scales("egg", "egg") == {}
 
+    def test_what_a_line_says_of_two_things_needs_both(self):
+        named = lambda word: word.lower() if word.lower() in ("nest", "egg", "griffin") else ""
+        assert schemes.apart("The nest is huge and the egg is heavy enough to roll.", "egg", "nest", named)
+        assert schemes.apart("People think this heavy egg belongs to a griffin.", "griffin", "egg", named)
+        assert not schemes.apart("So the griffin egg is just a big joke about a fake egg.", "egg", "griffin", named)
+        assert not schemes.apart("The nest is huge.", "nest", "egg", named)
+        assert not schemes.apart("The egg.", "egg", "", named)
+
 
 if __name__ == "__main__":
     unittest.main()
