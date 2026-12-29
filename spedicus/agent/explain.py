@@ -560,6 +560,14 @@ def agrees(say, how):
     return len(words) > 1 and all(w in rest for w in words)  # In the same order: "the dog bites the man" is not "the man bites the dog".
 
 
+def goes_before(n, fact, says, steps):
+    """Where a sentence comes in that line n cannot do without. What is there at the beginning is told at the beginning, right after the question.
+    "A tall tower stands on a rocky coast" once came just before the end, because only the last line said "the tower"."""
+    first = steps.splitlines()[0].lstrip("- ") if steps else ""
+    asks = next((k for k, s in enumerate(says[:3]) if "?" in s), None)
+    return min(n, asks + 1) if fact == first and asks is not None else n
+
+
 def untold(says, steps, known=""):
     """The surprise, if nobody tells it. It is what one tells a friend afterwards, and a small model often forgets it."""
     *steps, surprise = [s.lstrip("- ") for s in steps.splitlines()] or [""]
@@ -758,6 +766,7 @@ class Film(cartoon.Cartoon):
                 line = {"say": fact, "show": lines[n]["show"], "ok": True}
                 checked.append((fact, {"ok": True, "copied": fact, "where": STORYBOOK if self.card else COMMON}))
                 self.diary.append(f"- Nobody had told what this is about: {lines[n]['say']}\n  So before it: {fact}")
+                n = goes_before(n, fact, [l["say"] for l in lines], self.steps)
             lines.insert(n, line)
         if lines and re.match(r"(?:But|So|Now|And|Then|Because)\b,? ", lines[0]["say"]):  # Nothing was said yet.
             begins = re.sub(r"^\w+,? ", "", lines[0]["say"])

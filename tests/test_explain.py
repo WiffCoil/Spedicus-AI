@@ -804,6 +804,14 @@ class ExplainTests(Base):
         storyboard.check([shot], [{"say": "It gets hot.", "named": [], "props": ["sun with rays"], "may": {"sun with rays"}}])
         self.assertEqual(shot["thing"], "sun with rays")  # Without people the picture would be empty.
 
+    def test_what_is_there_at_the_beginning_is_told_at_the_beginning(self):
+        says = ["You stand on the cliff.", "So how does a lighthouse warn ships?", "But the beam spins fast.", "Now the horn blows.", "So you look back at the tower."]
+        steps = "- A tall tower stands on a rocky coast.\n- Inside, a light shines.\n- A fog horn sounds."
+        self.assertEqual(explain.goes_before(4, "A tall tower stands on a rocky coast.", says, steps), 2)
+        self.assertEqual(explain.goes_before(4, "A fog horn sounds.", says, steps), 4)
+        self.assertEqual(explain.goes_before(1, "A tall tower stands on a rocky coast.", says, steps), 1)
+        self.assertEqual(explain.goes_before(3, "A tall tower stands on a rocky coast.", ["No question here."] * 4, steps), 3)
+
     def test_no_thing_follows_a_story_about_people(self):
         """The drum of the musicians was in every picture, also before there were any."""
         says = ["Your neighbour will not stop dancing.", "One woman began to dance in the street.", "Within a week, dozens of people danced with her.", "So the town paid musicians.", "In the end they were taken to a holy place."]

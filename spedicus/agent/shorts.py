@@ -11,14 +11,14 @@ import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import quote as in_address, urlencode
+from urllib.parse import quote as in_address, unquote, urlencode, urlsplit
 
 from . import addons, art, media, sound, web
 from .library import relevant, words
 
 WIDE, HIGH, RATE = 1080, 1920, 30
 FOOTNOTE = re.compile(r"\[(?:\d+|[a-z]|note \d+|citation needed)\]")
-NOTICE = re.compile(r"^(Find sources:|This (article|section) (needs|may|does|has|possibly))|redirects here|\(disambiguation\)")
+NOTICE = re.compile(r"^(\u2191|\^ |\|? ?Coordinates\b|Find sources:|This (article|section) (needs|may|does|has|possibly))|redirects here|\(disambiguation\)")
 GAP = 0.32  # Seconds of quiet after each line.
 MOST = 150  # Seconds a video may last.
 SPEED = 0.95  # Of the voice. 1 is as it was recorded, and the first videos at 1.08 were hard to follow.
@@ -216,6 +216,20 @@ def stem(word):
     return re.sub(r"(ing|ed|es|s|ly)$", "", word)[:6]
 
 
+def same_page(address):
+    """The address of a page without what makes no difference: http or https, the one for phones, the end."""
+    parts = urlsplit(address)
+    host = re.sub(r"^(www|m|mobile)\.", "", re.sub(r"\.m\.", ".", (parts.hostname or "").lower()))
+    return f"{host}{unquote(parts.path).rstrip('/')}?{parts.query}"
+
+
+def answering(topic, title, summary=""):
+    """How much of what is asked a page seems to speak about, 0 to 1. "Cat - Wikipedia" is not about why cats knock things off tables."""
+    whole = summary if re.match(r"[\W_]*[A-Z0-9]", summary) else ""  # "to the old apartment, where he knocks a knife off" is a piece out of a novel's page.
+    asked, there = {stem(w) for w in words(topic)}, {stem(w) for w in words(f"{title} {whole}")}
+    return len(asked & there) / len(asked) if len(asked) > 1 else 0
+
+
 def bare(text):
     return " ".join(re.findall(r"\w+", re.sub(r"n['\u2019]t\b", " not", text.lower())))
 
@@ -282,11 +296,18 @@ class Line:
             asked = {stem(w) for w in words(topic)}  # The model may guess a wrong name, so only the topic's own words count.
             names = [n for part in ("thing", "search") if (n := [stem(w) for w in words(find[part]) if stem(w) in asked])][:1]
             names = names[0] if names else []
-            why, pages = "No page about it was found.", {}
-            for query in dict.fromkeys((find["thing"], find["search"])):
+            why, pages, answers = "No page about it was found.", {}, {}
+            # The question itself comes first. He used to look up only "cat", and then made up why cats knock things off tables.
+            for query in dict.fromkeys((topic, " ".join(words(topic)), find["thing"], find["search"])):
                 self._go_on()
+                if query in (topic, " ".join(words(topic))) and (len(words(topic)) < 2 or len(answers) > 2):
+                    continue
                 try:
-                    pages.update({page[1]: page for page in web.search(query)[1] if page[1] not in pages})
+                    for page in web.search(query)[1]:
+                        if (full := answering(topic, page[0], page[2])) >= .6:
+                            answers.setdefault(same_page(page[1]), page)
+                        if full >= .6 or query in (find["thing"], find["search"]):  # A search for a whole question sometimes finds only what "why" means.
+                            pages.setdefault(same_page(page[1]), page)
                 except web.WebError as exc:
                     why = str(exc).split(" Do not search")[0]
             pages = self.fitting(topic, list(pages.values())) if pages else []
@@ -295,14 +316,19 @@ class Line:
                 # The encyclopedia tells a thing from start to end. It also answers where searching is refused, or the pages found do not open.
                 pages.append((thing, web.ARTICLE + in_address(thing.replace(" ", "_")), ""))
             room = max(3000, 9000 // max(1, len(pages))) if seconds > 30 else 3000  # A longer video needs more to tell.
-            # The page that has just the name of the thing comes first.
-            named = find["thing"].lower().rstrip("s")
-            for _, address, _ in sorted(pages, key=lambda page: page[0].lower().rstrip("s") != named):
+            # First the pages that answer the question, then the one that has just the name of the thing.
+            named, read = find["thing"].lower().rstrip("s"), set()
+            for _, address, _ in sorted(pages, key=lambda page: (same_page(page[1]) not in answers, page[0].lower().rstrip("s") != named)):
                 self._go_on()
+                if same_page(address) in read:
+                    continue
+                read.add(same_page(address))
                 try:
                     address, title, text = web.patiently(lambda: web.read(address))
                 except web.WebError as exc:
                     why = str(exc)
+                    continue
+                if address in {known.rsplit(", ", 1)[-1] for known, _ in self.sources}:  # Another way to the same page.
                     continue
                 # A page that hardly names the thing is about something else, whatever the model thinks.
                 if not names or any(n in title.lower() or text.lower().count(n) >= 5 for n in names):
@@ -312,6 +338,12 @@ class Line:
                     self.whole.append((f"{title}, {address}", told or text))
                 if len(self.sources) >= 3:
                     break
+            # Many pages do not open for a program. What the search shows of them often is the answer in two sentences.
+            got = {same_page(name.rsplit(", ", 1)[-1]) for name, _ in self.sources}
+            short = [(f"{title}, {address}", summary) for title, address, summary in pages if (key := same_page(address)) in answers and key not in got and len(summary) > 60][:4]
+            self.sources, self.whole = short + self.sources, short + self.whole
+            if self.sources and len(words(topic)) > 1 and not any(answering(topic, "", text) >= .6 for _, text in self.whole):
+                self.notes.append("No page was found that answers this question, only pages about the subject. Check how it is explained.")
         if not self.sources:
             self.notes.append(f"No sources could be reached, so the facts come from the model's memory. Check them. {why}")
             self.box.tell("No sources could be reached.")

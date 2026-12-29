@@ -4,6 +4,7 @@ The files are the real thing: add, edit or delete them like any others. The
 search index is rebuilt from them and can be thrown away.
 """
 import datetime
+import math
 import re
 import sqlite3
 from contextlib import closing
@@ -48,7 +49,9 @@ def relevant(text, question, limit):
     if len(text) <= limit:
         return text
     pieces, wanted = split(text), [w[:6] for w in words(question)]
-    scores = [sum(min(p.lower().count(w), 3) for w in wanted) for p in pieces]
+    # On a page about cats every part names the cat. The one that says why it knocks things off a table is found by "knock".
+    rare = {w: math.log(1 + len(pieces) / max(1, sum(w in p.lower() for p in pieces))) for w in wanted}
+    scores = [sum(min(p.lower().count(w), 3) * rare[w] for w in wanted) for p in pieces]
     # The opening usually says what the page is.
     order = sorted(range(1, len(pieces)), key=lambda i: (-scores[i], i))
     keep, used = {0}, len(pieces[0])
