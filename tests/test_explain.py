@@ -294,6 +294,15 @@ class ExplainTests(Base):
             self.assertIn(about, explain.card_of(topic).lower(), topic)
         for topic in ("how phones work", "a video about pigs", "how bees make honey", "why do cats bite", "why does the sky turn black at night", "how chess was invented"):
             self.assertEqual(explain.card_of(topic), "", topic)
+        for about, topics in {"cats": ("why do cats knock things over", "why does my cat push things off the table", "why does my cat always knock over my glass", "why do cats knock stuff over"), "celeste": ("the ghost ship mary celeste", "why was the mary celeste abandoned"),
+                              "cheese": ("why does swiss cheese have holes", "holes in cheese"), "antlers": ("jackalopes", "are jackalopes real"), "sticky": ("who invented sticky notes", "how were post-it notes invented", "why are sticky notes yellow"),
+                              "octopus": ("why do octopuses have three hearts", "why is octopus blood blue"), "tulip": ("tulip mania", "why were tulips so expensive"), "earphones": ("why do my earphones always get tangled", "why do cables get tangled"),
+                              "sphinx": ("the sphinx", "why does the sphinx have no nose"), "stethoscope": ("who invented the stethoscope", "why does a doctor listen to your heart"), "desert": ("the sailing stones of death valley", "how do rocks move by themselves"),
+                              "flamingos": ("are flamingos born pink", "how do flamingos get their color")}.items():
+            for topic in topics:
+                self.assertIn(about, explain.card_of(topic).lower(), topic)
+        for topic in ("why do cats purr", "why do cats sleep on the table", "how cheese is made", "who invented glue", "how your heart works", "how rocks are made", "why do things drop", "how an octopus changes its color", "who invented the telephone", "why is the desert cold at night", "glass tables", "how to tie a knot", "where does cheese come from", "why is blood blue", "chest cold"):
+            self.assertEqual(explain.card_of(topic), "", topic)
         for say in ("It's just a drawing.", "Griffins do not exist.", "The shell is just flat paper.", "The old stories were made up.", "So now you know dragons are fake and never flew."):
             self.assertTrue(explain.NOT_REAL.search(say), say)
         for card in explain.CARDS.values():

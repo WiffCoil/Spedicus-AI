@@ -413,6 +413,54 @@
   [
    "Who is on the most famous photo of the Loch Ness monster?",
    "legend"
+  ],
+  [
+   "Why do cats knock things off tables?",
+   "riddle"
+  ],
+  [
+   "What happened to the people on the Mary Celeste?",
+   "mystery"
+  ],
+  [
+   "Who made the holes in your cheese?",
+   "case"
+  ],
+  [
+   "Where does the rabbit with antlers come from?",
+   "legend"
+  ],
+  [
+   "Why do sticky notes stick so badly?",
+   "invention"
+  ],
+  [
+   "Why does an octopus have three hearts?",
+   "riddle"
+  ],
+  [
+   "Why did people in Holland pay a fortune for a tulip?",
+   "mystery"
+  ],
+  [
+   "Who tied the knot in your earphones?",
+   "case"
+  ],
+  [
+   "What was the riddle of the sphinx?",
+   "legend"
+  ],
+  [
+   "Why was the stethoscope invented?",
+   "invention"
+  ],
+  [
+   "How can a stone walk through the desert by itself?",
+   "mystery"
+  ],
+  [
+   "Why are flamingos pink?",
+   "riddle"
   ]
  ],
  "cards": {
@@ -1459,6 +1507,219 @@
    "surprise": "In 1994 it came out: the monster was a toy submarine with a head made by hand.",
    "home": "sea",
    "end": "So if a long neck comes out of the water, somebody may just be playing with a toy."
+  },
+  "Why do cats knock things off tables?": {
+   "moment": "Your cat looks at your cup, looks at you, and slowly pushes the cup off the table.",
+   "thing": "cat",
+   "needs": "cat cats kitten kittens",
+   "asks": "cat cats kitten kittens is knock knocks knocking knocked push pushes pushing throw throws throwing drop drops thing things stuff object objects everything cup cups glass glasses off over down table tables shelf shelves counter desk floor like love",
+   "steps": [
+    "A cat sees badly up close, so your cup is only a blur under its nose.",
+    "So it pokes the cup with a paw, because its paws are good at feeling things.",
+    "Cats are hunters, and many experts think that the poke is a test: does it run like a mouse?",
+    "The cup does not run. But it falls, and it makes a wonderful crash.",
+    "And then comes the best part: you shout and come running.",
+    "So the cat learns: push the cup, and the human comes.",
+    "Hardly anybody has tested this, but people who study cats believe it."
+   ],
+   "surprise": "Your shouting may even be the prize: for a bored cat, an angry human is better than none.",
+   "home": "kitchen",
+   "end": "So if your cat looks at the cup and then at you, stay calm. It is only calling its butler."
+  },
+  "What happened to the people on the Mary Celeste?": {
+   "moment": "You climb on board a ship in the middle of the ocean, you call hello, and nobody answers.",
+   "thing": "sailboat",
+   "needs": "celeste",
+   "asks": "mary marie celeste is was ghost ship crew people sailors captain happened happen disappear disappeared vanish vanished gone empty lost abandoned mystery found 1872 what where went go",
+   "steps": [
+    "In 1872, sailors found the Mary Celeste on the Atlantic, sailing along all by herself.",
+    "There was plenty of food on board, and the crew had left their clothes.",
+    "But ten people were gone: the captain, his wife, their little daughter and seven sailors.",
+    "The lifeboat was gone, too, so they had most likely left on purpose.",
+    "Some say that the captain was afraid, because his ship was full of barrels of alcohol that could blow up.",
+    "Or maybe he thought that the ship was sinking.",
+    "Nobody ever found them, so nobody knows for certain."
+   ],
+   "surprise": "The man who invented Sherlock Holmes only made it worse: he made up a story about the ship, and people believed it.",
+   "end": "So call hello as often as you like. That ship has kept quiet for 150 years.",
+   "home": "ship deck"
+  },
+  "Who made the holes in your cheese?": {
+   "moment": "You pay for a slice of Swiss cheese, and a part of it is just air.",
+   "thing": "cheese wedge",
+   "needs": "hole holes",
+   "asks": "cheese swiss emmental is are there hole holes made makes come comes get into where from",
+   "steps": [
+    "The first suspect is the mouse. But a mouse eats from the outside, and these holes are inside.",
+    "The second suspect is tiny: germs that live in the cheese and let out gas.",
+    "In 1917, a scientist blamed the germs, and that was that.",
+    "But then the cheese got fewer and fewer holes, and the germs were still there.",
+    "What had changed was the milk: it once stood in open buckets in the barn, and now machines keep it clean.",
+    "Scientists put some dust from the barn into clean milk, and the holes came back."
+   ],
+   "surprise": "The last suspect was a crumb of hay: it holds a bit of air, and the gas blows that up like a balloon.",
+   "end": "Case closed: the air in your slice began with a cow, a bucket and a messy lunch."
+  },
+  "Where does the rabbit with antlers come from?": {
+   "about": [
+    "jackalope"
+   ],
+   "also": "rabbit rabbits hare antlers antler horns horn horned deer where come comes from sing sings singing cowboy cowboys wyoming legend real exist look looks like live lives catch virus see saw what who made invented",
+   "moment": "You sing at a campfire in the mountains, and out of the dark somebody sings along.",
+   "thing": "rabbit",
+   "steps": [
+    "In the old stories of the cowboys, that is the jackalope, a rabbit with the antlers of a deer.",
+    "It hides in the dark and sings their own songs back to them.",
+    "Whoever wants to catch it puts out a cup of whiskey, because then it cannot run straight.",
+    "In 1932, two brothers came back from hunting and threw a rabbit on the floor of their shop.",
+    "It slid right up against the antlers of a deer.",
+    "So they put the two together and sold it to a hotel for ten dollars."
+   ],
+   "surprise": "There are rabbits that grow horns: a virus does that, and it helped scientists to make a vaccine against cancer.",
+   "home": "mountain",
+   "end": "So if somebody in the dark sings along, sing one more song. That rabbit has earned it."
+  },
+  "Why do sticky notes stick so badly?": {
+   "moment": "You pull a yellow note off your fridge, and it does not even leave a mark.",
+   "thing": "memo",
+   "needs": "sticky post",
+   "asks": "sticky note notes post is was were yellow stick sticks badly weak come comes off again invented invention inventor",
+   "steps": [
+    "In 1968, a scientist wanted to make a very strong glue.",
+    "He got the opposite: a glue so weak that you can pull it off again.",
+    "It is made of tiny beads, and each one hardly touches the paper.",
+    "For years he showed it to everybody at work, and nobody knew what to do with it.",
+    "But one of them sang in a church choir, and his bookmarks kept falling out of the songbook.",
+    "A strong glue would ruin the pages, so he remembered the weak one.",
+    "Now the bookmark stayed in, and it still came off."
+   ],
+   "surprise": "The yellow was an accident, too: the lab beside theirs had some yellow paper left over.",
+   "end": "So the note on your fridge is a glue that failed, on paper that nobody needed. And it stuck."
+  },
+  "Why does an octopus have three hearts?": {
+   "moment": "You watch an octopus at the bottom of the sea. It could swim away, but it walks.",
+   "thing": "octopus",
+   "needs": "octopus octopuses octopi",
+   "asks": "octopus octopuses octopi is three 3 heart hearts many blood blue swim swims swimming walk walks crawl crawls",
+   "steps": [
+    "The blood of an octopus is blue, because there is copper in it and no iron.",
+    "It has to squeeze through the gills to pick up oxygen.",
+    "After that, there is hardly any push left for eight long arms.",
+    "So each of the two gills has a small heart of its own.",
+    "And a third, bigger heart pumps the blood around the body.",
+    "To swim fast, the octopus squeezes its body and shoots out water, like a balloon that you let go.",
+    "But that puts a lot of pressure on the big heart."
+   ],
+   "surprise": "Every time the octopus shoots away, the big heart stops for a moment.",
+   "home": "sea",
+   "end": "So it is not lazy. If your heart stopped whenever you swim, you would walk, too."
+  },
+  "Why did people in Holland pay a fortune for a tulip?": {
+   "moment": "You sit in a tavern in 1637, and somebody wants more for one flower than you earn in a year.",
+   "thing": "tulip",
+   "needs": "tulip tulips",
+   "asks": "tulip tulips is was were mania bubble fever holland dutch netherlands 1637 flower expensive price prices cost much fortune pay paid people crash great",
+   "steps": [
+    "The tulip was still new in Holland, and rich people were crazy about it.",
+    "They paid the most for stripes like flames, and nobody could tell which tulip would get them.",
+    "In winter the tulips were under the ground, so in the taverns people traded only pieces of paper.",
+    "The prices went up and up, until one day nobody wanted to buy anymore.",
+    "Why it stopped on that day, nobody knows for certain.",
+    "Later, books said that it ruined the country.",
+    "But a historian looked in the old papers for somebody who lost everything, and she found nobody."
+   ],
+   "surprise": "The beautiful stripes were a disease: a virus had made the tulips sick.",
+   "end": "So keep your money. The most expensive flower in the tavern is the one that is sick.",
+   "home": "old town"
+  },
+  "Who tied the knot in your earphones?": {
+   "moment": "You put your earphones neatly into your bag, and when you take them out, somebody has tied them up.",
+   "thing": "headphone",
+   "needs": "earphone earphones headphone headphones earbuds cable cables cord cords",
+   "asks": "earphone earphones headphone headphones earbuds cable cables cord cords is knot knots tie ties tied tangle tangles tangled tangling always bag pocket",
+   "steps": [
+    "The first suspect is you. But you never touched them.",
+    "So two scientists put a string into a box and turned the box for ten seconds.",
+    "They did it thousands of times, and about every second time the string had a knot.",
+    "The second suspect is the length: a very short string never got a knot.",
+    "The third suspect is your bag: it shakes with every step and lays the cord in loops.",
+    "The last suspect is the loose end: with every bump, it slips over one loop and under the next."
+   ],
+   "surprise": "The string had no hands, and it still tied more than a hundred kinds of knots.",
+   "end": "Case closed: the loose end did it, and your bag helped. So tuck the end in before you go."
+  },
+  "What was the riddle of the sphinx?": {
+   "about": [
+    "sphinx"
+   ],
+   "also": "no have has is s to riddle riddles question ask asks asked answer oedipus thebes egypt egyptian greek nose broke broken break lost lose missing napoleon stone statue get past legend real exist look looks like eat eats woman lion head what who why did does happened",
+   "moment": "You are on your way to Thebes, and a lion with the head of a woman will not let you pass.",
+   "thing": "lion",
+   "steps": [
+    "In the old stories of the Greeks, that is the sphinx.",
+    "She sits on a rock and asks everybody the same riddle.",
+    "What walks on four legs in the morning, on two at noon, and on three in the evening?",
+    "Whoever does not know the answer gets eaten.",
+    "Then a man called Oedipus comes by, and he says: a human.",
+    "A baby crawls, a grown-up walks, and an old man takes a stick.",
+    "That is right, so she jumps off her rock, and the way is free."
+   ],
+   "surprise": "The stone sphinx in Egypt has lost her nose, and people blame Napoleon, but it was gone before he was born.",
+   "home": "mountain",
+   "end": "So learn the answer before you go to Thebes. And do not ask her about the nose."
+  },
+  "Why was the stethoscope invented?": {
+   "moment": "You sit at the doctor's, and something very cold lands on your chest.",
+   "thing": "stethoscope",
+   "needs": "stethoscope stethoscopes listen listens",
+   "asks": "doctor doctors stethoscope stethoscopes is was heart listen listens hear tube chest cold invented invention inventor use uses through",
+   "steps": [
+    "Long ago there was no stethoscope. The doctor just laid his ear on your chest.",
+    "But in 1816, a young woman with a sick heart came to a doctor in Paris.",
+    "He thought that an ear on the chest of a young lady was not proper.",
+    "So he took some sheets of paper, rolled them up tight, and listened through the roll.",
+    "And he heard her heart better than he had ever heard one with his bare ear.",
+    "So he built the next ones out of wood, and they looked like a flute without holes."
+   ],
+   "surprise": "It was not made to hear better: it was made because a doctor was too polite.",
+   "end": "So let the cold thing land on your chest. Without it, you would get an ear.",
+   "home": "hospital"
+  },
+  "How can a stone walk through the desert by itself?": {
+   "moment": "You stand in the desert, and a heavy stone has left a long track, as if it had gone for a walk.",
+   "thing": "rock",
+   "needs": "stone stones rock rocks",
+   "asks": "by stone stones rock rocks is walk walks walking move moves moving sail sailing desert death valley racetrack themselves itself alone track tracks",
+   "steps": [
+    "The stones lie in Death Valley in America, and some are heavier than three men.",
+    "There are no footprints, and nobody had ever seen a stone move.",
+    "Some blamed a storm, and some blamed thick ice.",
+    "So scientists put trackers into some stones and waited. One of them called it the most boring experiment ever.",
+    "After two years, two of them came by, and the stones stood in a big puddle.",
+    "It froze at night, and in the morning sun the ice began to crack.",
+    "And right in front of them, dozens of stones began to slide."
+   ],
+   "surprise": "The ice was as thin as a window: a light wind pushed the ice, and the ice pushed the stones.",
+   "end": "So the stone did go for a walk. It just waits years for the right weather.",
+   "home": "mountain"
+  },
+  "Why are flamingos pink?": {
+   "moment": "You look into the nest of a pink flamingo, and the chick in it is gray.",
+   "thing": "flamingo",
+   "needs": "flamingo flamingos flamingoes",
+   "asks": "flamingo flamingos flamingoes is pink color colour turn turns get become chick chicks baby gray grey white born feathers",
+   "steps": [
+    "The pink is not in the flamingo. It is in its food.",
+    "Flamingos eat tiny shrimps and algae, full of the kind of dye that makes a carrot orange.",
+    "The body puts that dye into the feathers.",
+    "Without it, the new feathers are pale, so zoos mix the dye into the dinner.",
+    "But a chick cannot catch a shrimp yet.",
+    "So its mother and its father feed it a kind of milk from their throats.",
+    "The milk is bright red, because they put their own dye into it."
+   ],
+   "surprise": "The parents give away so much color that they turn pale, and some go almost white.",
+   "home": "beach",
+   "end": "So the gray chick in the nest is fine. It is just drinking the pink out of its parents."
   }
  }
 }

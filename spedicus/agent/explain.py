@@ -475,7 +475,7 @@ def card_of(topic):
         return {one(w) for w in shorts.bare(text).split()} - cartoon.COMMON - {"why", "how", "who", "did", "doe", "do", "are", "can", "make", "made", "video", "short", "the", "a", "an", "your", "you", "of", "in", "at", "to"}
     wanted = meant(topic)
     for question, card in CARDS.items():  # "A video about dragons", or about a griffin's egg: what is known about the creature has one card. How it flies is another question.
-        if len(wanted & (asked := {one(w) for w in card.get("asks", "").split()})) > 1 and wanted <= asked | {one(w) for w in "actually always just so really when i we my me our us on in of at with to from it its they them their this that have has get gets got one about".split()}:  # The same question in other words.
+        if len(wanted & (asked := {one(w) for w in card.get("asks", "").split()})) > 1 and wanted & {one(w) for w in card.get("needs", card.get("asks", "")).split()} and wanted <= asked | {one(w) for w in "actually always just so really when i we my me our us on in of at with to from it its they them their this that have has get gets got one about".split()}:  # The same question in other words. Without one of the words that it needs, such as the cat, a glass on a table is another question.
             return question
         if wanted & {one(w) for w in card.get("about", ())} and wanted <= {one(w) for w in [*card["about"], *card["also"].split(), *"about film story stories tell me is was in old".split()]}:
             return question
