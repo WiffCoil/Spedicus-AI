@@ -15,6 +15,19 @@ from . import addons, art, cartoon, likeness, paint, places, realistic, schemes,
 
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
+# Who can be named in a line, one of them and several of them. The looks of most are in stage/people.js, the others come with the film.
+ROLES = {"judge": ("judge", "judges in"), "queen": ("queen|empress|princess|daughter of the king", "queens"), "king": ("king|czar|tsar|emperor|sultan", "kings|emperors|nobles"),
+         "knight": ("knight|hero|warrior", "knights|heroes|warriors"), "doctor": ("doctor|physician|surgeon|nurse", "doctors|physicians|surgeons|nurses"),
+         "sailor": ("sailor|captain|fisherman", "sailors|fishermen"), "soldier": ("soldier|general", "soldiers|the army"), "burglar": ("thief|robber|burglar|smuggler", "thieves|robbers|burglars|smugglers"),
+         "monk": ("monk|priest|bishop", "monks|priests|bishops"), "teacher": ("teacher|professor", "teachers|professors"), "police officer": ("police officer|policeman|cop", "police officers|the police"),
+         "scientist": ("scientist|researcher|engineer|inventor|chemist|expert", "scientists|researchers|engineers|inventors|chemists|experts"), "farmer": ("farmer", "farmers"), "pirate": ("pirate", "pirates"),
+         "astronaut": ("astronaut", "astronauts"), "firefighter": ("firefighter|fireman", "firefighters|firemen"), "cook": ("cook|chef|baker", "chefs|bakers"), "worker": ("worker|builder|miner", "workers|builders|miners"),
+         "wizard": ("wizard|magician", "wizards|magicians"), "mom": ("woman who|woman began|woman started|woman asked", ""), "kid": ("child|kid|boy|girl", "children|kids")}
+ROLES = {who: re.compile(rf"\b(?:an?|the|one|his|her|their|some|this|that|another|every|called|named) (?:\w+ )?(?:{one_})\b" + (rf"|\b(?:{many})\b" if many else ""), re.I) for who, (one_, many) in ROLES.items()}
+CREW = {"judge": {"age": "old", "build": "round", "hair": "#e9e7ef", "cut": "curly", "top": "#2b2b38", "top2": "#c23a3a", "legs": "#2a2d40", "shoe": "#1c1c28", "wear": "robe", "extras": ["specs", "wrinkles"]},
+        "sailor": {"age": "adult", "build": "broad", "hair": "#8a4a22", "cut": "short", "hat": "beanie", "top": "#2f5f9a", "top2": "#f4f1e8", "legs": "#e9e2d0", "shoe": "#4a3428", "wear": "sweater", "extras": ["beard"]},
+        "soldier": {"age": "adult", "build": "broad", "hair": "#3a2a22", "cut": "short", "hat": "beanie", "top": "#6f7a4a", "top2": "#4f5a34", "legs": "#5f6a40", "shoe": "#3a2a1c", "wear": "uniform"},
+        "monk": {"age": "adult", "build": "round", "hair": "#6b4a2f", "cut": "bald", "top": "#7a5236", "top2": "#c9a86a", "legs": "#5a3b22", "shoe": "#4a3428", "wear": "robe"}}
 # What makes no sense when it is true: things that hug, talk or chase somebody.
 SILLY = {"chases", "hits", "talks", "swallows", "climbs on", "opens the door", "knocks at the door", "grabs", "hides behind", "follows",
          "sits in your chair", "waves", "stinks"}
@@ -341,6 +354,24 @@ def whose(say, thing, verb):
     return not before or before[2] == thing or thing not in {q[2] for q in there}
 
 
+# What his own drawing may do to an animal when the line itself does not say it. He once let a pig float away and vanish from her trial.
+CALM = ("rolls", "falls", "shakes", "spins", "slides", "goes in", "comes out")
+
+
+def alive(thing):
+    """Whether it is an animal or a creature of the old stories."""
+    emoji = art.by_name(thing) if thing else ""
+    return bool(thing and (LEGEND.search(thing) or emoji and ord(emoji[0]) in art.ANIMALS and not built(thing)))
+
+
+def role(say):
+    """Who does what a line tells, if it names somebody: "She got a judge". A line that talks to "you" shows you, unless you are the king in it."""
+    found = sorted((m.start(), -len(m[0]), who) for who, words in ROLES.items() if (m := words.search(say)))
+    if re.search(r"\byou\b", say, re.I) and not (found and re.search(r"\byou(?: are|'re| were)$", say[:found[0][0]].rstrip(), re.I)):
+        return ""
+    return found[0][2] if found else ""
+
+
 def where(say, old=False):
     """The place that a line names, or "". old: whether the story happens long ago."""
     place = next((p for p, words in THERE if words.search(say)), "") or cartoon.place_of(say, HINTS)
@@ -500,7 +531,7 @@ def faithful(new, old, story, before=""):
 class Film(cartoon.Cartoon):
     """One film. The steps before the camera are those of any other short video."""
     role, rules, shown, people, acts, moves, places = ROLE, DIRECT, FILMS["making"]["lines"], PEOPLE, ACTS, MOVES, PLACES
-    sounds = {**cartoon.SOUNDS, **storyboard.SOUNDS}
+    sounds, crew_too = {**cartoon.SOUNDS, **storyboard.SOUNDS}, CREW
     ending, solid, together, question, steps, cover, by_heart, star, home, shape, scenes = cartoon.ENDING, True, 2, "", "", None, True, "", "", SHAPES["riddle"], ()
 
     def __init__(self, *args):
@@ -1002,7 +1033,7 @@ class Film(cartoon.Cartoon):
             events = storyboard.read(say, self.spans(say, cast), last)
             if not events and board.get("see"):  # The line leaves it open, and his picture says it: "it starts shooting" is corn that pops.
                 events = [e for e in storyboard.read(board["see"], self.spans(board["see"], cast), last) if e[2] in line["may"] and e[3] in ("", *line["may"])
-                          and not storyboard.WHOLE[e[1]].search(told)]  # What another line tells belongs there. His picture ran ahead.
+                          and not storyboard.WHOLE[e[1]].search(told) and not (e[1] not in CALM and alive(e[2]))]  # What another line tells belongs there. His picture ran ahead.
             if events:
                 # What goes dark was shining before, so that one picture shows both.
                 where, does, thing, other = next((e for e in events if e[1] == "goes dark" and events[0][1:3] == ("glows", e[2])), events[0])
@@ -1241,7 +1272,9 @@ class Film(cartoon.Cartoon):
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         stays = before["place"] if before and self.stays() and before["place"] not in INNER and (self.fabled() or not inner) else ""  # A story goes on where it was, until the next place is told.
         shot["place"] = where(say, self.old) or stays or (self.home if self.home and not inner else made["b_place"])
-        if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
+        if acts := role(say):  # Whom the line names is seen. There was a trial without a judge.
+            shot.update(who=acts, does="stands" if shot["who"] == "nobody" else shot["does"])
+        elif self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
         shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"]), "")
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.

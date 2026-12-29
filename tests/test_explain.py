@@ -9,7 +9,7 @@ import urllib.request
 from unittest import mock, skipUnless
 from urllib.parse import urlsplit
 
-from spedicus.agent import art, cartoon, explain, shorts, stage_worker, web
+from spedicus.agent import art, cartoon, explain, folk, shorts, stage_worker, web
 from tests.test_agent import Base
 
 LINES = [{"say": "Your chocolate begins on a tree.", "show": "cocoa tree"}, {"say": "A farmer dries the beans for 7 days.", "show": "beans"},
@@ -756,6 +756,21 @@ class ExplainTests(Base):
             self.assertEqual((explain.where(say), explain.where(say, True)), (now, then), say)
         for card in explain.BOOK["cards"].values():
             self.assertIn(card.get("home", "street"), explain.PLACES)
+
+    def test_whom_the_line_names_is_seen(self):
+        """There was a trial without a judge."""
+        for say, who in (("She got a judge, and witnesses were heard.", "judge"), ("The doctors said that they had to dance.", "doctor"), ("You are a king, and you are afraid.", "king"), ("In 1932 the army sent soldiers.", "soldier"),
+                         ("One woman began to dance in the street.", "mom"), ("The empress in Vienna heard of it.", "queen"), ("Thieves cut a thin bit off the edge.", "burglar"), ("You are sick in bed, and your doctor comes in.", ""),
+                         ("People cook the meat.", ""), ("Never judge a book by its cover.", ""), ("The water is hot.", "")):
+            self.assertEqual(explain.role(say), who, say)
+        ready = {*folk.ready(), *explain.CREW}
+        self.assertLessEqual(set(explain.ROLES), ready)
+        for look in explain.CREW.values():
+            self.assertTrue({"age", "build", "hair", "cut", "top", "wear"} <= set(look))
+
+    def test_an_animal_does_not_vanish_because_he_drew_it_so(self):
+        self.assertTrue(explain.alive("pig") and explain.alive("griffin"))
+        self.assertFalse(explain.alive("coin") or explain.alive(""))
 
     def test_things_are_found_by_what_people_call_them(self):
         for text, thing in (("The turbine turns in the wind.", "wind turbine"), ("It plugs up your nose.", ""), ("You watch it fall.", ""), ("You water your plant every day.", "potted plant"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
