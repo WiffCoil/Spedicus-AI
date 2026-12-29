@@ -41,9 +41,22 @@ const SCHEME = (() => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x), j = ((h - 1 - y) * w + x) * 4, q = a[j + 3] / 255; if (q < .06) continue; al[i] = q < .45 && a[j + 3] < 110 ? 120 + q * 135 : 255; const u = Math.max(q, .06); for (let e = 0; e < 3; e++) { const col = gam(cl(a[j + e] / 255 / (q < 1 ? u : 1))); rgb[i * 3 + e] = q < .8 ? col * .45 + [226, 238, 240][e] * .55 : col; no[i * 3 + e] = n[j + e] - 128; } }
     return {w, h, k, rgb, a: al, n: no, high: v.y, wide: v.x};
   }
+  // Hair, wool, leaves and the spots of a photo become a few flat patches, as a painter would lay them. Where a thing is plain, and at its borders, nothing changes.
+  // Of the four squares around a point, the calmest one gives the color and the direction.
+  function flat(s) {
+    const {w, h, a, n, rgb} = s, W1 = w + 1, N = 9, sums = Array.from({length: N}, () => new Float64Array(W1 * (h + 1))), busy = new Uint32Array(W1 * (h + 1)), row = new Float64Array(N), R = Math.max(3, Math.round(Math.max(w, h) / 90)), Q = R * 2;
+    for (let y = 0; y < h; y++) { row.fill(0); let b = 0; for (let x = 0; x < w; x++) { const i = y * w + x, o = (y + 1) * W1 + x + 1; if (a[i] > 200) { const r = rgb[i * 3], g = rgb[i * 3 + 1], u = rgb[i * 3 + 2], l = (r + g + u) / 3, m = (n[i * 3] + n[i * 3 + 1] * 1.3) * .8; row[0]++; row[1] += r; row[2] += g; row[3] += u; row[4] += n[i * 3]; row[5] += n[i * 3 + 1]; row[6] += n[i * 3 + 2]; row[7] += l; row[8] += l * l + m * m;
+      if (x + 2 < w && y + 2 < h && a[i + 2] > 200 && a[i + 2 * w] > 200) for (const j of [i + 2, i + 2 * w]) if (Math.abs(n[i * 3] - n[j * 3]) + Math.abs(n[i * 3 + 1] - n[j * 3 + 1]) > 38 || Math.abs(r - rgb[j * 3]) + Math.abs(g - rgb[j * 3 + 1]) + Math.abs(u - rgb[j * 3 + 2]) > 34) { b++; break; } }
+      for (let e = 0; e < N; e++) sums[e][o] = sums[e][o - W1] + row[e]; busy[o] = busy[o - W1] + b; } }
+    const area = (t, x0, y0, x1, y1) => t[y1 * W1 + x1] - t[y0 * W1 + x1] - t[y1 * W1 + x0] + t[y0 * W1 + x0], out = new Uint8ClampedArray(rgb), dir = new Int8Array(n), soft = s.soft = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (a[i] <= 200) continue; const q = area(busy, Math.max(0, x - Q), Math.max(0, y - Q), Math.min(w, x + Q + 1), Math.min(h, y + Q + 1)) / area(sums[0], Math.max(0, x - Q), Math.max(0, y - Q), Math.min(w, x + Q + 1), Math.min(h, y + Q + 1)); if (q < .3) continue;
+      let best = null, low = 1e18; for (const [X, Y] of [[x - R, y - R], [x, y - R], [x - R, y], [x, y]]) { const p = [Math.max(0, X), Math.max(0, Y), Math.min(w, X + R + 1), Math.min(h, Y + R + 1)], c = area(sums[0], ...p); if (c < R * R * .4) continue; const v = area(sums[8], ...p) / c - (area(sums[7], ...p) / c) ** 2 - ((area(sums[4], ...p) + 1.3 * area(sums[5], ...p)) * .8 / c) ** 2; if (v < low) { low = v; best = [...p, c]; } }
+      if (best) { const c = best[4]; soft[i] = 1; for (let e = 0; e < 3; e++) { out[i * 3 + e] = area(sums[1 + e], ...best) / c; dir[i * 3 + e] = area(sums[4 + e], ...best) / c; } } }
+    s.rgb = out; s.n = dir; return s;
+  }
   // The edges, once as a picture, once as strokes in the order in which a hand would draw them.
   function edges(s) {
-    const {w, h, a, n, rgb} = s, e = new Uint8Array(w * h), far = (i, j) => { const d = Math.abs(n[i * 3] - n[j * 3]) + Math.abs(n[i * 3 + 1] - n[j * 3 + 1]) + Math.abs(n[i * 3 + 2] - n[j * 3 + 2]); if (d > 74) return true; return Math.abs(rgb[i * 3] - rgb[j * 3]) + Math.abs(rgb[i * 3 + 1] - rgb[j * 3 + 1]) + Math.abs(rgb[i * 3 + 2] - rgb[j * 3 + 2]) > 96; };
+    const {w, h, a, n, rgb, soft} = s, e = new Uint8Array(w * h), far = (i, j) => { const d = soft && soft[i] && soft[j] ? 0 : Math.abs(n[i * 3] - n[j * 3]) + Math.abs(n[i * 3 + 1] - n[j * 3 + 1]) + Math.abs(n[i * 3 + 2] - n[j * 3 + 2]); if (d > 74) return true; return Math.abs(rgb[i * 3] - rgb[j * 3]) + Math.abs(rgb[i * 3 + 1] - rgb[j * 3 + 1]) + Math.abs(rgb[i * 3 + 2] - rgb[j * 3 + 2]) > 96; };
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!a[i]) continue; if (!a[i - 1] || !a[i + 1] || !a[i - w] || !a[i + w]) e[i] = 2; else if (far(i, i + 1) || far(i, i + w)) e[i] = 1; }
     // Single specks are no lines.
     for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const i = y * w + x; if (e[i] == 1) { let q = 0; for (let b = -2; b < 3; b++) for (let d = -2; d < 3; d++) q += e[i + b * w + d] ? 1 : 0; if (q < 5) e[i] = 0; } }
@@ -53,7 +66,7 @@ const SCHEME = (() => {
     for (let i = 0; i < w * h; i++) if (e[i] == 3) e[i] = 0;
     s.e = e; return s;
   }
-  S.shot = (key, build, o = {}) => keep(`shot${key}|${o.turn ?? ''}|${o.tilt ?? ''}|${o.open || 0}|${o.px || ''}`, () => { const g = build(); if (!g) return null; if (o.open && g.thing && g.thing.open) g.thing.open(o.open); if (g.live) g.live(o.T || 0, false); const s = shoot(g, o); return s && edges(s); });
+  S.shot = (key, build, o = {}) => keep(`shot${key}|${o.turn ?? ''}|${o.tilt ?? ''}|${o.open || 0}|${o.px || ''}`, () => { const g = build(); if (!g) return null; if (o.open && g.thing && g.thing.open) g.thing.open(o.open); if (g.live) g.live(o.T || 0, false); const s = shoot(g, o); return s && edges(flat(s)); });
   S.thing = (name, o = {}) => name ? S.shot('t:' + name, () => actThing(name), {...o, turn: Math.round((o.turn ?? -.45) * 5) / 5, open: Math.round((o.open || 0) * 6) / 6}) : null;
   S.piece = (p, set, o = {}) => S.shot(`p:${set.place}${p.seed}${p.part || p.thing || p.beast}${p.x}`, () => { const k = {...set.colours, night: false, place: set.place}; if (p.beast) { const b = actThing(p.beast); if (b) b.scale.setScalar(p.h / b.high); return b && group(b); } if (p.thing) return group(w_thing(p.thing, Math.max(p.w, p.h))); return PARTS[p.part] ? group(PARTS[p.part](p, k, b_seed(p.seed), set)) : null; }, {turn: (p.turn || 0) * .5 + .0001, tilt: .1, px: 460, ...o});
   // A picture of a cut-out. paint(r, g, b, light, x, y) gives the colour as [r, g, b] or null, o.ink the colour of the lines, o.w how thick they are in pixels of the cut-out.
