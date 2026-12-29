@@ -97,6 +97,7 @@ Something that lives only in old stories, such as a dragon or a mermaid, works t
 - "c_surprise": the one thing about it that most people do not know or have wrong.
 - "d_moment": what you do with it at home or outside, and the strange or bad thing that then happens: "You ..., and ...", in the present tense, at most 14 words. \
 It names the thing the film is about."""
+NO_THING = re.compile(r"\b(?:dirt|ground|floor|sky|air|wall|world|place|land|nature|inside|outside|side|top|bottom|middle|surface|space|area|spot|way|dark|darkness)$", re.I)  # It is around the things, and no thing that lies there.
 REFUTED = re.compile(r"\b(?:that|this|the) (?:(?:guess|idea|answer|story) )?(?:(?:is|was|'s) (?:just |totally |completely |all |quite )?(?:wrong|false|not (?:it|true|right))|(?:isn't|wasn't|cannot be|can't be) (?:it|true|right))\b|\bthat's (?:wrong|not (?:it|true|right))\b|^(?:nope|wrong|no)\b", re.I)
 STORY = """You explain things so well that nobody stops watching. You talk to one person, like a funny friend who knows a secret. A film shows what you say, one picture for \
 each line.
@@ -678,7 +679,7 @@ class Film(cartoon.Cartoon):
         def learned(word, say):
             """The name of a thing that was looked up and drawn, or "". Nothing is put in its place."""
             nonlocal room
-            if not word or not says(say, word):
+            if not word or not says(say, word) or NO_THING.search(word):
                 return ""
             try:
                 entry = self.words.learn(word, self.question or self.topic)

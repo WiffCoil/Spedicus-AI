@@ -203,6 +203,16 @@ class ExplainTests(Base):
         self.assertIn("- it is not so\n", told)  # What was wrong goes into the story the right way.
         self.assertNotIn("blue", told.split("Now another one")[1])
 
+    def test_the_ground_is_no_thing_to_draw(self):
+        """For a line about an egg in the dirt he painted "dirt", which took ten minutes and lay beside the egg."""
+        film, asked, ask = self.film(), [], None
+        film.words, ask = mock.Mock(learn=lambda word, about: asked.append(word)), film.ask
+        film.ask = lambda role, request, shape, **more: {"a_things": [["dirt", "shiny amulet"]], "lines": [[]]} if shape is explain.PROPS else ask(role, request, shape, **more)
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            film.props([{"say": "The egg lies in the dirt beside a shiny amulet.", "who": "narrator"}])
+        self.assertIn("shiny amulet", asked)
+        self.assertNotIn("dirt", asked)
+
     def test_a_guess_may_be_wrong_if_the_next_line_says_so(self):
         """"A baby lion with wings" was left out as not true, and then "that guess is wrong" meant nothing."""
         for say in ("But nobody has ever seen one, so that guess is wrong.", "Nope. It is the steam.", "But that isn't true.", "That's not it."):
