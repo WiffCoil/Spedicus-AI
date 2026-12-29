@@ -54,6 +54,13 @@ class WebTests(unittest.TestCase):
         self.assertIn("Wikipedia only", source)
         self.assertEqual(found, [("Oak tree", "https://en.wikipedia.org/wiki/Oak_tree", "An oak")])
 
+    def test_pages_about_the_word_why_are_not_results(self):
+        """They have half of the words of the question, so nobody else was asked."""
+        items = "".join(f"<item><title>When to use WHY, and when others do</title><link>https://word.test/{n}</link><description>Why: meaning and grammar</description></item>" for n in range(6))
+        wiki = json.dumps({"query": {"search": [{"title": "Yawn", "snippet": "People yawn when others yawn"}]}})
+        with mock.patch.object(web, "fetch", lambda url: (url, "", items if "bing" in url else wiki if "wikipedia" in url else "anomaly")):
+            self.assertEqual(web.search("why do we yawn when others yawn")[1][0][0], "Yawn")
+
     def test_waits_when_a_site_asks_and_says_why_search_failed(self):
         calls = []
 

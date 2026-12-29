@@ -80,7 +80,13 @@ CHOICES = {"type": "object", "required": ["pictures"], "properties": {
     "pictures": {"type": "array", "items": {"type": "integer"}}}}
 PAGES = {"type": "object", "required": ["about"], "properties": {
     "about": {"type": "array", "maxItems": 4, "items": {"type": "integer"}}}}
-FIND = {"type": "object", "required": ["search", "thing"], "properties": {"search": {"type": "string"}, "thing": {"type": "string"}}}
+FIND = {"type": "object", "required": ["search", "thing", "usual"], "properties": {"search": {"type": "string"}, "thing": {"type": "string"},
+                                                                                "usual": {"type": "string", "maxLength": 120}}}
+# What comes after one of these tells mostly where or when it happens: "off tables", "in the bath". Pages that answer the question often leave it out.
+WHERE = re.compile(r"\b(in|on|onto|off|at|under|over|into|from|when|whenever|while|during|after|before|than|near|with|without|if)\b", re.I)
+# Words that nearly every page has, so they do not show that it is about what is asked.
+EMPTY = set("thing things stuff something anything someone somebody people person other others else come comes came really actually always sometimes".split())
+REASON = re.compile(r"\b(because|so that|reasons?|due to|in order to|this is why|that is why|that's why)\b", re.I)
 VERDICT = {"type": "object", "required": ["yes"], "properties": {"yes": {"type": "boolean"}}}
 
 ROLE = "You help to make short videos that are true to their sources. You do each task by filling in a form."
@@ -223,11 +229,59 @@ def same_page(address):
     return f"{host}{unquote(parts.path).rstrip('/')}?{parts.query}"
 
 
+def root(word):
+    """What the forms of a word have in common: table and tables, fly and flies, wrinkly and wrinkles. stem() makes "th" of thing and "be" of bees."""
+    word = re.sub(r"(?<=[^aeiou])(ies|y)$", "i", re.sub(r"(?<=\w{5})y$", "", word))
+    word = re.sub(r"^(\w*?[aeiouy]\w+?)(?:ing|(?<!e)ed|es|(?<!s)s|e)$", r"\1", word)
+    return re.sub(r"([bdgmnprt])\1$", r"\1", word)[:6]  # Running and run.
+
+
+def roots(text):
+    return {root(w) for w in words(text) if w not in EMPTY and not WHERE.fullmatch(w)}
+
+
+def asked_in(topic):
+    """(what has to be spoken about, where or when it happens), each as a set of roots."""
+    core, every = roots(WHERE.split(topic, maxsplit=1)[0]), roots(topic)
+    if len(core) < 2:  # "Why do we yawn when others yawn" has only one word before that.
+        core = every if len(every) > 1 else {root(w) for w in words(topic)}
+    return core, every - core
+
+
+def covers(asked, there):
+    """How much of what is asked is there, 0 to 1. Only .8 if nothing says where or when, so that a page about exactly this comes first."""
+    core, place = asked
+    if len(core) < 2:
+        return 0
+    return len(core & there) / len(core) * (.8 + .2 * len(place & there) / len(place) if place else 1)
+
+
 def answering(topic, title, summary=""):
     """How much of what is asked a page seems to speak about, 0 to 1. "Cat - Wikipedia" is not about why cats knock things off tables."""
     whole = summary if re.match(r"[\W_]*[A-Z0-9]", summary) else ""  # "to the old apartment, where he knocks a knife off" is a piece out of a novel's page.
-    asked, there = {stem(w) for w in words(topic)}, {stem(w) for w in words(f"{title} {whole}")}
-    return len(asked & there) / len(asked) if len(asked) > 1 else 0
+    return covers(asked_in(topic), {root(w) for w in words(f"{title} {whole}")})
+
+
+def passage(topic, text):
+    """The three sentences of a text that best answer a question, "" if none do. A long page about cats has the words cat, thing and off
+    somewhere, but only an answer has what is asked in one place. One that also gives a reason is better than one that only mentions it."""
+    asked, best, found = asked_in(topic), (.6, False), ""
+    told = [(s, {root(w) for w in words(s)}) for s in split_script(text) if len(s) <= 600]
+    for n in range(len(told)):
+        near = told[n:n + 3]
+        full = covers(asked, set().union(*(r for _, r in near)))
+        if full >= best[0]:
+            piece = " ".join(s for s, _ in near)
+            if not found or (full, bool(REASON.search(piece))) > best:
+                best, found = (full, bool(REASON.search(piece))), piece
+    return found
+
+
+def same_question(topic, other):
+    """The model's wording of a question, "" if it is none. It has to share something with the user's and add a word of its own:
+    "why do cats sleep" leaves out what was asked about cats that sleep on keyboards."""
+    other, mine = " ".join(other.split())[:120], roots(topic)
+    return other if len(roots(other)) > 1 and roots(other) & mine and roots(other) - mine else ""
 
 
 def bare(text):
@@ -292,25 +346,35 @@ class Line:
             self.box.tell("1. Looking up the facts.")
             find = self.ask(ROLE, f"A video will be about: {topic}\n\nFill in: \"search\", what to type into an encyclopedia to "
                                   "find that out, 1 to 4 words; \"thing\", the noun that would be the title of the page about it: "
-                                  "the animal, person, place, object or event, never what it is like.", FIND)
+                                  "the animal, person, place, object or event, never what it is like; \"usual\", the same question in the "
+                                  "words that most people would use, with the same meaning. For \"how come my fingers go all pruney\" that is \"why do "
+                                  "fingers wrinkle in water\".", FIND)
+            usual = same_question(topic, find.get("usual", ""))
+            asks = [topic, usual] if usual else [topic, " ".join(words(topic))]  # The other wording takes the place of a search, so that there are not more of them.
+
+            def score(page):  # "Why cats knock things over" also answers why a cat pushes stuff off the counter.
+                return max(answering(topic, page[0], page[2]), .9 * answering(usual, page[0], page[2]))
             asked = {stem(w) for w in words(topic)}  # The model may guess a wrong name, so only the topic's own words count.
             names = [n for part in ("thing", "search") if (n := [stem(w) for w in words(find[part]) if stem(w) in asked])][:1]
             names = names[0] if names else []
             why, pages, answers = "No page about it was found.", {}, {}
             # The question itself comes first. He used to look up only "cat", and then made up why cats knock things off tables.
-            for query in dict.fromkeys((topic, " ".join(words(topic)), find["thing"], find["search"])):
+            for query in dict.fromkeys((*asks, find["thing"], find["search"])):
                 self._go_on()
-                if query in (topic, " ".join(words(topic))) and (len(words(topic)) < 2 or len(answers) > 2):
+                # Three pages that answer it are enough: more searches would only bring pages about cats in general. A film can have both words of "pink flamingos", so there he goes on.
+                if query in asks and len(words(topic)) < 2 or len(answers) > 2 and (query in asks or len(words(topic)) > 2):
                     continue
                 try:
                     for page in web.search(query)[1]:
-                        if (full := answering(topic, page[0], page[2])) >= .6:
-                            answers.setdefault(same_page(page[1]), page)
+                        if (full := score(page)) >= .6:
+                            answers[same_page(page[1])] = max(full, answers.get(same_page(page[1]), 0))
                         if full >= .6 or query in (find["thing"], find["search"]):  # A search for a whole question sometimes finds only what "why" means.
                             pages.setdefault(same_page(page[1]), page)
                 except web.WebError as exc:
                     why = str(exc).split(" Do not search")[0]
-            pages = self.fitting(topic, list(pages.values())) if pages else []
+            def best(page):
+                return -answers.get(same_page(page[1]), 0)
+            pages = sorted(self.fitting(topic, sorted(pages.values(), key=best)), key=best) if pages else []
             thing = " ".join(find["thing"].split())
             if thing and not any(address.startswith(web.ARTICLE) and title.lower() == thing.lower() for title, address, _ in pages):
                 # The encyclopedia tells a thing from start to end. It also answers where searching is refused, or the pages found do not open.
@@ -318,11 +382,12 @@ class Line:
             room = max(3000, 9000 // max(1, len(pages))) if seconds > 30 else 3000  # A longer video needs more to tell.
             # First the pages that answer the question, then the one that has just the name of the thing.
             named, read = find["thing"].lower().rstrip("s"), set()
-            for _, address, _ in sorted(pages, key=lambda page: (same_page(page[1]) not in answers, page[0].lower().rstrip("s") != named)):
+            for _, address, _ in sorted(pages, key=lambda page: (best(page), page[0].lower().rstrip("s") != named)):
                 self._go_on()
                 if same_page(address) in read:
                     continue
                 read.add(same_page(address))
+                hoped = same_page(address) in answers
                 try:
                     address, title, text = web.patiently(lambda: web.read(address))
                 except web.WebError as exc:
@@ -330,20 +395,29 @@ class Line:
                     continue
                 if address in {known.rsplit(", ", 1)[-1] for known, _ in self.sources}:  # Another way to the same page.
                     continue
-                # A page that hardly names the thing is about something else, whatever the model thinks.
-                if not names or any(n in title.lower() or text.lower().count(n) >= 5 for n in names):
-                    text = FOOTNOTE.sub("", text)
-                    told = "\n".join(line for line in text.splitlines() if len(line) > 60 and not NOTICE.search(line))  # Sentences, not menus.
-                    self.sources.append((f"{title}, {address}", relevant(told or text, topic, room)))
-                    self.whole.append((f"{title}, {address}", told or text))
+                text = FOOTNOTE.sub("", text)
+                told = "\n".join(line for line in text.splitlines() if len(line) > 60 and not NOTICE.search(line)) or text  # Sentences, not menus.
+                answer = passage(topic, told) or passage(usual, told)
+                # A page that hardly names the thing is about something else, whatever the model thinks. A short one that was found as an answer and is one may stay.
+                if not names or hoped and answer or any(n in title.lower() or text.lower().count(n) >= 5 for n in names):
+                    part = relevant(told, " ".join(sorted(roots(f"{topic} {usual}"))), room - len(answer))
+                    self.sources.append((f"{title}, {address}", part if answer in " ".join(part.split()) else f"{answer}\n...\n{part}"))
+                    self.whole.append((f"{title}, {address}", told))
                 if len(self.sources) >= 3:
                     break
             # Many pages do not open for a program. What the search shows of them often is the answer in two sentences.
             got = {same_page(name.rsplit(", ", 1)[-1]) for name, _ in self.sources}
             short = [(f"{title}, {address}", summary) for title, address, summary in pages if (key := same_page(address)) in answers and key not in got and len(summary) > 60][:4]
             self.sources, self.whole = short + self.sources, short + self.whole
-            if self.sources and len(words(topic)) > 1 and not any(answering(topic, "", text) >= .6 for _, text in self.whole):
-                self.notes.append("No page was found that answers this question, only pages about the subject. Check how it is explained.")
+            if self.sources and len(words(topic)) > 1:
+                if told := " ".join(text for _, text in self.whole if passage(topic, text)):
+                    there = {root(w) for w in words(told)}  # A page on why cats sleep so much does not say why they do that on keyboards.
+                    if missed := [w for w in words(topic) if root(w) in asked_in(topic)[1] - there]:
+                        self.notes.append(f"No page was found that answers all of this question. None that comes close mentions: {', '.join(missed)}. Check how it is explained.")
+                elif usual and any(passage(usual, text) for _, text in self.whole):  # Whether that is the same question only the model said.
+                    self.notes.append(f"No page was found that answers this question in these words. The facts answer \"{usual}\", which seemed to be the same. Check that it is.")
+                else:
+                    self.notes.append("No page was found that answers this question, only pages about the subject. Check how it is explained.")
         if not self.sources:
             self.notes.append(f"No sources could be reached, so the facts come from the model's memory. Check them. {why}")
             self.box.tell("No sources could be reached.")
@@ -353,7 +427,7 @@ class Line:
         """The pages that are about the topic, and not about a film or a ship with the same name."""
         listed = "\n".join(f"{n}. {title}: {summary[:200]}" for n, (title, _, summary) in enumerate(pages, 1))
         picked = self.ask(ROLE, f"A video will be about: {topic}\n\nWhich of these pages can explain that? Give the numbers of the "
-                                "best four at most. A page about the thing in general is better than one about a single kind. Leave out "
+                                "best four at most. Those that answer it are the best. After them, a page about the thing in general is better than one about a single kind. Leave out "
                                 f"films, music, places and products that only have a similar name.\n\n{listed}", PAGES)["about"]
         return [pages[n - 1] for n in dict.fromkeys(picked) if isinstance(n, int) and 0 < n <= len(pages)]
 
