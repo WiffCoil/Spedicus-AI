@@ -389,6 +389,30 @@
   [
    "Why does an elevator have a button to close the door that does nothing?",
    "invention"
+  ],
+  [
+   "How does somebody turn into a werewolf in the old stories?",
+   "legend"
+  ],
+  [
+   "Why did people dig up the dead to look for a vampire?",
+   "legend"
+  ],
+  [
+   "How do you fight Medusa when one look turns you to stone?",
+   "legend"
+  ],
+  [
+   "How do you get out of the maze of the Minotaur?",
+   "legend"
+  ],
+  [
+   "Who left the giant footprints of the yeti in the snow?",
+   "legend"
+  ],
+  [
+   "Who is on the most famous photo of the Loch Ness monster?",
+   "legend"
   ]
  ],
  "cards": {
@@ -1245,6 +1269,117 @@
     "It stays there because the panel already has it."
    ],
    "surprise": "The door closes by itself a moment later, so you believe that it was you."
+  },
+  "How does somebody turn into a werewolf in the old stories?": {
+   "about": [
+    "werewolf",
+    "werewolves"
+   ],
+   "also": "turn turns become becomes change changes somebody person people man moon full silver bullet belt skin legend real exist fear afraid work works kill",
+   "moment": "You walk through the forest at night, and the wolf behind you wears shoes.",
+   "thing": "wolf",
+   "steps": [
+    "In the old stories, a man owns a belt made of the skin of a wolf.",
+    "He puts the belt on, and fur grows all over him.",
+    "All night he runs through the forest as a wolf.",
+    "Before the sun comes up, he takes the belt off and hides it well.",
+    "Whoever finds the belt knows who the wolf is."
+   ],
+   "surprise": "The curse that comes back with every full moon was made famous by a film from 1943.",
+   "home": "forest"
+  },
+  "Why did people dig up the dead to look for a vampire?": {
+   "about": [
+    "vampire",
+    "vampires"
+   ],
+   "also": "dig dug digging up dead grave graves blood drink drinks bite bites garlic stake legend real exist fear afraid people believe look looks like dracula work",
+   "moment": "You live in a small village, somebody gets sick, and everybody whispers about the grave next to the church.",
+   "thing": "coffin",
+   "steps": [
+    "In the old stories, a vampire climbs out of the grave at night and drinks blood.",
+    "When many people got sick, the village dug up the one who had died first.",
+    "The body was fat and had red lips, so they were sure that it had drunk.",
+    "The empress in Vienna heard of it and sent her own doctor in 1755.",
+    "He found nothing that could not be explained, and she forbade the hunt for vampires."
+   ],
+   "surprise": "Every dead body can swell up like that, because gas gathers inside it.",
+   "home": "church"
+  },
+  "How do you fight Medusa when one look turns you to stone?": {
+   "about": [
+    "medusa",
+    "gorgon"
+   ],
+   "also": "fight beat kill look looks stone turn turns snake snakes hair head perseus shield mirror legend real exist die died work",
+   "moment": "You step into a cave full of stone people, and every one of them looks scared.",
+   "thing": "snake",
+   "steps": [
+    "In the old stories, Medusa has snakes on her head instead of hair.",
+    "Whoever looks into her face turns to stone.",
+    "A young man called Perseus has to bring back her head.",
+    "He walks backwards into her cave and looks only into his shining shield.",
+    "In the shield he sees her sleep, and a look in a mirror does not turn him to stone.",
+    "He cuts off her head with one blow and puts it into a bag."
+   ],
+   "surprise": "Out of her neck jumps a horse with wings, and that is how Pegasus was born.",
+   "home": "mountain"
+  },
+  "How do you get out of the maze of the Minotaur?": {
+   "about": [
+    "minotaur"
+   ],
+   "also": "maze labyrinth get out escape find way thread theseus bull king minos crete legend real exist fight beat kill work live lives",
+   "moment": "You stand in a maze without a map, and something in there is hungry.",
+   "thing": "yarn",
+   "steps": [
+    "In the old stories, the Minotaur has the body of a man and the head of a bull.",
+    "King Minos keeps it in a maze under his palace on the island of Crete.",
+    "Nobody who goes in ever finds the way out.",
+    "The daughter of the king gives the hero Theseus a ball of yarn.",
+    "He ties the yarn to the door and rolls it out behind him.",
+    "He beats the Minotaur and follows the yarn back to the door."
+   ],
+   "surprise": "The palace on Crete is real, and it has so many rooms that you can get lost in it without any monster.",
+   "home": "castle"
+  },
+  "Who left the giant footprints of the yeti in the snow?": {
+   "about": [
+    "yeti",
+    "snowman",
+    "bigfoot"
+   ],
+   "also": "abominable giant footprint footprints snow left leave track tracks hair legend real exist look looks like live lives mountain mountains himalaya find found",
+   "moment": "You climb the highest mountain in the world, and somebody without shoes was there before you.",
+   "thing": "footprints",
+   "steps": [
+    "In the old stories, a big hairy creature lives high up in the snow of the Himalayas.",
+    "In 1921, climbers near Mount Everest found giant footprints in the snow.",
+    "A reporter got the name wrong, and out of it came the abominable snowman.",
+    "For years, people kept hair and bones that were said to come from the yeti.",
+    "In 2017, scientists tested nine of those pieces in a lab."
+   ],
+   "surprise": "Eight came from bears, and the ninth came from a dog.",
+   "home": "mountain"
+  },
+  "Who is on the most famous photo of the Loch Ness monster?": {
+   "about": [
+    "nessie",
+    "loch",
+    "ness"
+   ],
+   "also": "monster lake photo picture famous legend real exist fake look looks like see saw live lives scotland",
+   "moment": "You stand at a dark lake, and a long neck comes out of the water.",
+   "thing": "camera",
+   "steps": [
+    "In the old stories, a monster lives deep down in a lake in Scotland.",
+    "In 1933, a hunter found its footprints on the shore, but somebody had made them with the foot of a hippo.",
+    "The newspaper laughed at him, and he wanted to get back at them.",
+    "In 1934, a photo came out with a long neck that rises from the water.",
+    "A doctor sent it in, so for sixty years people believed it."
+   ],
+   "surprise": "In 1994 it came out: the monster was a toy submarine with a head made by hand.",
+   "home": "sea"
   }
  }
 }
