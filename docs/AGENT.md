@@ -52,8 +52,8 @@ back by itself, with the same chat and what you were typing. Leave the black win
 colors, and its world with the 3D models, its lessons and its character. Use it as a backup, or to move to a
 new PC: install Spedicus there and press **Load a save file**.
 
-- **Not in it:** your YouTube sign-in and the guest code, add-ons that download again by themselves, and files
-  in `Spedicus-Workspace`, such as videos. Copy that folder yourself.
+- **Not in it:** your sign-ins at YouTube and TikTok, your posting schedule, the guest code, add-ons that
+  download again by themselves, and files in `Spedicus-Workspace`, such as videos. Copy that folder yourself.
 - Something damaged, such as a chat that can no longer be read, goes along in the folder `damaged` of the zip,
   but is not loaded.
 - **Loading replaces** what is on that PC. A copy of that is kept first, in `.spedicus/saves`. The file is
@@ -299,8 +299,54 @@ YouTube also has to be on at [admin.google.com](https://admin.google.com), under
 Google services**.
 
 Spedicus never sees your password and may only upload. **Disconnect** in Settings takes that back. The
-permission is in `.spedicus/youtube.json` in your home folder, so do not share that file. TikTok and
-Instagram are on the [task board](ROADMAP.md): for now, post the file there yourself.
+permission is in `.spedicus/youtube.json` in your home folder, so do not share that file.
+
+### Sending to TikTok
+
+Say *"Send it to TikTok"*. The video then lies in the **inbox of your TikTok app. It is not posted.** You finish it there:
+tap the message in the inbox, paste the text that Spedicus gives you, switch on the label for AI-generated content,
+and post it. TikTok takes no text along with a video, and lets apps that it has not checked post only privately, so
+this is the way to a public video. At most five videos a day can wait in the inbox.
+
+Connecting is free. TikTok changes these pages often, so names may differ a little:
+
+1. Go to [developers.tiktok.com](https://developers.tiktok.com), sign in, and make an app under **Manage apps**.
+2. Choose **Desktop** as the platform. TikTok wants the address of your official website there. Then add the products **Login Kit** and **Content Posting API**.
+3. As the redirect address for desktop, enter `http://127.0.0.1:7860/tiktok/`. Settings, **Posting** shows the exact
+   one. It is different if you start Spedicus with `--port`.
+4. Ask for the scope `video.upload`. Spedicus needs no other.
+5. TikTok wants to approve an app for that scope. A **Sandbox** of your app works for up to ten accounts of your own
+   without that. TikTok says a sandbox cannot post *public* videos through an app, and does not say whether
+   sending to the inbox works in one. If it does not, send the app in for review.
+6. Copy **Client key** and **Client secret** into Settings, **Posting**, press **Connect TikTok** and sign in.
+
+The two codes and the permission are in `.spedicus/tiktok.json` in your home folder. Do not share that file.
+**Disconnect** deletes it and takes the permission back.
+
+**This has not been tried with a real TikTok account yet.** It was built after TikTok's documentation and tested
+against a copy of its answers.
+
+### On a schedule
+
+In **Settings**, **Posting**, Spedicus can make a video by himself on the days you choose, for YouTube or for your
+TikTok inbox. It is off until you turn it on, and only you can: he has no tool for it, and guests and other bots are
+refused.
+
+- **The first ones wait for your yes**, three unless you choose another number. You watch the video there and press *Yes* or
+  *No*. After that he sends them without asking. If you change what they are about, where they go or who sees them, he
+  asks again. While as many wait as he still needs a yes for, he makes no new ones.
+- **Never with unconfirmed facts.** Such a video is made but not sent, and you see which fact it was.
+- **Never twice.** If Spedicus is closed or the line breaks while a video is on its way, he does not try again by himself.
+  He tells you to look there first.
+- **Days on which Spedicus was off are skipped**, not made up for. If you start him later on the same day, he
+  makes that day's video then.
+- **What goes wrong is told** in the same place, and a line on the left points to it. He tries nothing again until the next
+  day on the schedule. After three failures in a row the schedule turns itself off.
+- He begins two minutes after your last message at the earliest, and never during a private chat. While he makes a
+  video you cannot chat. **Stop this video** and **Turn the schedule off** are in the same place.
+- The PC has to be on, with Spedicus running. The schedule is in `.spedicus/schedule.json` and not in save files.
+
+Instagram does not work yet. The [task board](ROADMAP.md) says why.
 
 
 ## Stories

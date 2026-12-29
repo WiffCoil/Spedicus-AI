@@ -5,6 +5,7 @@ never sees the password, and may only upload: it cannot read or delete anything 
 """
 import base64
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -42,9 +43,12 @@ def read_post(folder):
     return title.strip()[:100], rest.strip().encode()[:4900].decode("utf-8", "ignore")
 
 
-class YouTube:
+class Account:
+    """What every site that Spedicus posts to needs: a sign-in in a file of its own, and a way to send. See also tiktok.py."""
+    file = company = ""  # Where the sign-in is kept, and who answers there.
+
     def __init__(self, home):
-        self.path = Path(home) / "youtube.json"
+        self.path = Path(home) / self.file
         self.waiting = {}  # Sign-ins that have begun: state -> (verifier, address to come back to).
 
     def _load(self):
@@ -62,6 +66,26 @@ class YouTube:
     @property
     def connected(self):
         return bool(self._load().get("refresh"))
+
+    def _send(self, method, url, body, headers):
+        """Return (status, headers, body). A 308 means: go on with the rest of the file."""
+        request = urllib.request.Request(url, body, headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=120) as reply:
+                return reply.status, reply.headers, reply.read()
+        except urllib.error.HTTPError as exc:
+            raw = exc.read()
+            if exc.code == 308:
+                return 308, exc.headers, raw
+            raise self._explain(exc.code, raw) from None
+        except (OSError, http.client.HTTPException) as exc:
+            problem = PostError(f"Could not reach {self.company}: {getattr(exc, 'reason', exc)}")
+            problem.again = True
+            raise problem from None
+
+
+class YouTube(Account):
+    file, company = "youtube.json", "Google"
 
     def begin(self, client, back):
         """Take the file from Google and return the address of Google's sign-in page."""
@@ -103,22 +127,6 @@ class YouTube:
     def _token(self, saved, **more):
         body = urlencode({"client_id": saved["id"], "client_secret": saved["secret"], **more}).encode()
         return json.loads(self._send("POST", TOKEN, body, {"Content-Type": "application/x-www-form-urlencoded"})[2])
-
-    def _send(self, method, url, body, headers):
-        """Return (status, headers, body). A 308 means: go on with the rest of the file."""
-        request = urllib.request.Request(url, body, headers, method=method)
-        try:
-            with urllib.request.urlopen(request, timeout=120) as reply:
-                return reply.status, reply.headers, reply.read()
-        except urllib.error.HTTPError as exc:
-            raw = exc.read()
-            if exc.code == 308:
-                return 308, exc.headers, raw
-            raise self._explain(exc.code, raw) from None
-        except OSError as exc:
-            problem = PostError(f"Could not reach Google: {getattr(exc, 'reason', exc)}")
-            problem.again = True
-            raise problem from None
 
     @staticmethod
     def _explain(status, raw):

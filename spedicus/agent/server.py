@@ -17,6 +17,7 @@ from .mouth import VOICES, Mouth
 from .guests import Desk
 from .llm import ModelError
 from .savefile import MAX_BYTES, SaveError
+from .schedule import Schedule
 from .transfers import Transfer
 from .update import UpdateError, Updates
 from .world import World
@@ -39,6 +40,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
     boss = Boss(agent, desk, agent.toolbox.home / "boss.json")
     world = World(agent, desk, agent.toolbox.home / "world")
     updates = Updates(agent, desk, world)
+    schedule = Schedule(agent, desk, agent.toolbox.home / "schedule.json")
     saves, ear = agent.toolbox.home / "saves", Ear(agent.toolbox)
     mouth = Mouth(agent.toolbox)
 
@@ -112,7 +114,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 "voices": {name: about[:2] for name, about in VOICES.items()}, "online": agent.toolbox.online, "busy": desk.lock.locked() and not desk.guest,
                 "suggestions": suggestions.list() if suggestions else [],
                 "speed": agent.llm.speed, "on_card": agent.llm.on_graphics_card(),
-                "chat": agent.chat, "private": agent.toolbox.private, "manner": agent.manner, "chat_folder": agent.folder, "messages": list(agent.shown), "leak": agent.leak, "youtube": agent.toolbox.youtube.connected,
+                "chat": agent.chat, "private": agent.toolbox.private, "manner": agent.manner, "chat_folder": agent.folder, "messages": list(agent.shown), "leak": agent.leak, "youtube": agent.toolbox.youtube.connected, "tiktok": agent.toolbox.tiktok.connected, "schedule": schedule.brief(),
                 "chats": agent.chats.list() if agent.chats else []})
 
         def do_GET(self):
@@ -156,19 +158,21 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 if which:  # A bot looks whether the owner has answered.
                     state = next((d for d in state["decisions"] if d["id"] == which), None)
                 self._send(200 if state else 404, state or {"error": "That decision is no longer there."})
-            elif url.path == "/youtube":  # Back from Google's sign-in page.
-                query = parse_qs(url.query)
+            elif url.path in ("/youtube", "/tiktok/"):  # Back from the sign-in page of Google or TikTok.
+                query, site = parse_qs(url.query), url.path.strip("/")
                 try:
-                    agent.toolbox.youtube.finish(query.get("state", [""])[0], query.get("code", [""])[0])
-                    text = "YouTube is connected. You can close this tab and go back to Spedicus."
+                    getattr(agent.toolbox, site).finish(query.get("state", [""])[0], query.get("code", [""])[0])
+                    text = f"{'YouTube' if site == 'youtube' else 'TikTok'} is connected. You can close this tab and go back to Spedicus."
                 except PostError as exc:
                     text = str(exc)
                 self._send(200, f"<!doctype html><title>Spedicus</title><p style='font:18px system-ui;margin:15vh auto;"
                                 f"max-width:34em;padding:0 20px'>{html.escape(text)}</p>".encode(), "text/html")
+            elif url.path == "/api/schedule":
+                self._send(200, schedule.view())
             elif url.path == "/file":
-                # Only files that Spedicus made and showed in a chat.
+                # Only files that Spedicus made and showed in a chat, or made for the schedule.
                 path = parse_qs(url.query).get("path", [""])[0]
-                if path in {m["path"] for m in list(agent.shown) if m["role"] == "file"} or (
+                if path in {m["path"] for m in list(agent.shown) if m["role"] == "file"} or schedule.shows(path) or (
                         agent.chats and any(m["path"] == path for m in agent.chats.made())):
                     # A page that it made gets no scripts, no internet and no way to use this server.
                     self._send_file(Path(path), **({"Content_Security_Policy": "sandbox allow-popups; default-src 'none'; img-src data:; "
@@ -221,10 +225,18 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 return self._update(data)
             if self.path == "/api/graphics" and graphics:
                 return self._graphics(data)
-            if self.path == "/api/youtube":
+            if self.path in ("/api/youtube", "/api/tiktok", "/api/schedule"):
                 if not self.headers.get("Origin"):  # Not from the page, so perhaps a bot with an account of its own.
                     return self._send(403, {"error": "Only the owner can do this, on Spedicus's own page."})
                 try:
+                    if self.path == "/api/schedule":
+                        return self._schedule(data)
+                    if self.path == "/api/tiktok":
+                        if data.get("key") or data.get("secret"):  # The slash at the end is there because TikTok's own examples have it.
+                            back = f"http://127.0.0.1:{self.server.server_address[1]}/tiktok/"
+                            return self._send(200, {"address": agent.toolbox.tiktok.begin(data.get("key", ""), data.get("secret", ""), back)})
+                        agent.toolbox.tiktok.disconnect()
+                        return self._send(200, {})
                     if data.get("client"):
                         back = f"http://127.0.0.1:{self.server.server_address[1]}/youtube"
                         return self._send(200, {"address": agent.toolbox.youtube.begin(data["client"], back)})
@@ -270,7 +282,8 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                     agent.chats and self.path in ("/api/open", "/api/edit", "/api/delete", "/api/delete-all")):
                 return self._send(404, {"error": "Not found"})
             if not desk.take():
-                return self._send(409, {"error": "Spedicus is still working. Stop it first."})
+                return self._send(409, {"error": "Spedicus is at your schedule right now. Wait until he is done, or stop him under Posting in Settings."
+                                        if schedule.busy else "Spedicus is still working. Stop it first."})
             try:
                 if self.path == "/api/chat":
                     # Never save what was typed as private, or the other way round.
@@ -308,6 +321,21 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 self._send(500, {"error": f"The saved chats could not be used: {exc}"})
             finally:
                 desk.leave()
+
+        def _schedule(self, data):
+            """What the owner sets and answers under Posting; see schedule.py."""
+            try:
+                if "set" in data:
+                    schedule.set(data["set"])
+                elif data.get("stop") is True:
+                    schedule.stop()
+                elif data.get("seen") is True:
+                    schedule.seen()
+                elif isinstance(data.get("yes"), bool):
+                    schedule.answer(data.get("id"), data["yes"])
+                self._send(200, schedule.view())
+            except ValueError as exc:
+                self._send(400, {"error": str(exc)})
 
         def _update(self, data):
             """New versions and the save file; see update.py and savefile.py."""
@@ -505,5 +533,5 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                     gone()
 
     server = Server(("127.0.0.1", port), Handler)
-    server.world, server.updates, updates.end = world, updates, server.shutdown
+    server.world, server.updates, server.schedule, updates.end = world, updates, schedule, server.shutdown
     return server
