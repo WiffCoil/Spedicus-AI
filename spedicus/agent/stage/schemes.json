@@ -1,4 +1,38 @@
 {
+"line": {
+ "idea": "One pen that is never lifted. The line comes in at the left edge, becomes the people and things of the scene and leaves at the right edge, where the next scene takes it up. White paper, black ink and one flat color a little beside its lines.",
+ "people": "long loose figures drawn in one go, with one flat color beside the line and a few strokes for the face",
+ "scenes": {
+  "oneline": {"acts": true, "is": "the pen runs along and becomes somebody and something", "needs": "", "marks": 0, "often": true, "both": true},
+  "journey": {"is": "the line winds through hills from somebody to the thing. For a way, a place, or where something comes from", "needs": "", "marks": 1},
+  "mobile": {"is": "the thing hangs on lines like a mobile, and at each end there is a word. For its parts", "needs": "thing", "marks": 4},
+  "loops": {"is": "the line loops from one step to the next. For first this, then that", "needs": "steps", "marks": 4},
+  "rise": {"is": "a curve that goes up, and the thing stands on it at every point. For what grows or changes with time", "needs": "change", "marks": 3},
+  "untangled": {"becomes": true, "is": "first the line is a knot, then it runs clear. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "strike": {"acts": true, "later": true, "is": "the wrong word is crossed out, and the same line goes on to the right one", "needs": "truth", "marks": 2},
+  "number": {"acts": true, "is": "the number in a circle, and the line goes under it twice", "needs": "number", "marks": 1},
+  "tangle": {"acts": true, "is": "the line gets into a knot around the thing. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "faces": {"is": "people drawn without lifting the pen, and each says something", "needs": "people", "marks": 3},
+  "thought": {"acts": true, "is": "from a head a line winds up into what somebody thinks", "needs": "belief", "marks": 1}
+ }
+},
+"watercolor": {
+ "idea": "A pencil looks for the shape, then wet paint runs into it and dries with a dark edge. Colours bleed into each other and drops run down the paper. To go on, a wet brush washes the sheet clean.",
+ "people": "light washes of colour with a pencil line that does not quite meet them, rosy cheeks and small dark eyes",
+ "scenes": {
+  "wash": {"acts": true, "is": "somebody and the thing, first in pencil, and then the paint runs into them", "needs": "", "marks": 0, "often": true, "both": true},
+  "postcard": {"acts": true, "is": "a painted postcard from a place, with a stamp on it. For where something is or comes from", "needs": "", "marks": 1},
+  "sketchbook": {"is": "the book of somebody who studies nature: the thing from all sides and cut open, with notes beside it", "needs": "thing", "marks": 4},
+  "paintbox": {"is": "a box of paints, a brush goes from pan to pan, and each has its word. For parts or kinds of the thing", "needs": "thing", "marks": 4},
+  "stroke": {"is": "one long brush stroke, and at every step a pool of colour. For first this, then that", "needs": "steps", "marks": 4},
+  "layers": {"is": "one layer of paint over the other, and with each the picture is further along. For what changes with time", "needs": "change", "marks": 3},
+  "taped": {"becomes": true, "is": "the tape is pulled off, and the sheet has two sides. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "washedout": {"acts": true, "later": true, "is": "water runs over the wrong word, and the right one is painted there", "needs": "truth", "marks": 2},
+  "number": {"acts": true, "is": "the number, painted so wet that it runs down the paper", "needs": "number", "marks": 1},
+  "spill": {"acts": true, "is": "a glass of water falls over, and the whole picture runs. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "blot": {"is": "a folded blot of ink, and everybody sees something else in it. For what people think", "needs": "people", "marks": 3}
+ }
+},
 "stitch": {
  "idea": "Everything is sewn. A needle runs ahead and the thread follows it, on linen, felt and jeans. To go on, somebody pulls a thread and the whole cloth gathers up to the side.",
  "people": "rag dolls with button eyes, hair of wool and stuffed arms and legs",
