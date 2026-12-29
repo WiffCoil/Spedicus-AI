@@ -207,10 +207,10 @@ class ExplainTests(Base):
         """For a line about an egg in the dirt he painted "dirt", which took ten minutes and lay beside the egg."""
         film, asked, ask = self.film(), [], None
         film.words, ask = mock.Mock(learn=lambda word, about: asked.append(word)), film.ask
-        film.ask = lambda role, request, shape, **more: {"a_things": [["dirt", "shiny amulet"]], "lines": [[]]} if shape is explain.PROPS else ask(role, request, shape, **more)
+        film.ask = lambda role, request, shape, **more: {"a_things": [["dirt", "rusty anvil"]], "lines": [[]]} if shape is explain.PROPS else ask(role, request, shape, **more)
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
-            film.props([{"say": "The egg lies in the dirt beside a shiny amulet.", "who": "narrator"}])
-        self.assertIn("shiny amulet", asked)
+            film.props([{"say": "The egg lies in the dirt beside a rusty anvil.", "who": "narrator"}])
+        self.assertIn("rusty anvil", asked)
         self.assertNotIn("dirt", asked)
 
     def test_a_guess_may_be_wrong_if_the_next_line_says_so(self):
