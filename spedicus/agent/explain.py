@@ -130,6 +130,13 @@ What most people do not know: {surprise}
 The moment it begins with: {moment}
 
 Only the {count} lines, each on its own line. The question is: {question}"""
+RETELL = """You are telling a friend a true story. A film shows what you say, one picture for each line. This is the story, line by line:
+{lines}
+
+Tell it line by line in your own voice, as if you had just heard it and could not wait to pass it on. Your line 1 says what line 1 says, your line 2 what line 2 says, and so on. \
+Each line follows from the one before, because of it or against it: But, So, Now, Because. Keep every name, number and thing of a line. Bring in nothing that is not in it: no other person, animal, \
+thing, joke or reason. Everyday words and short sentences, at most {most} words in a line."""
+NO = re.compile(r"\b(?:not|never|no|nobody|nothing|none|cannot|without|hardly)\b|n't\b", re.I)
 LINK = """A short film answers: {question}
 {lines}
 
@@ -469,6 +476,15 @@ MORNING = re.compile(r"\b(w[ao]ke up|next (day|morning)|sunrise|breakfast|lunch|
 EVENING = re.compile(r"\b((at|that|by|one|last) night|midnight|bedtime|gets? dark|got dark|go(es)? to (bed|sleep))\b", re.I)  # "All night" does not turn the day into a night.
 
 
+def faithful(new, old, story, before=""):
+    """Whether he told a line of the storybook in his own words and left it true. Of "the pig was found guilty", a small model made "the judge says the pig must wear a coat"."""
+    said, meant = stories.telling(new), stories.telling(old)
+    added = {w for w in re.findall(r"[a-z'-]+", new.lower()) if stories.telling(w) - stories.telling(story)}
+    return bool(meant and len(said & meant) >= .6 * len(meant) and len(added) < 2 and not any(art.by_name(w) or built(w) for w in added)
+                and sorted(re.findall(r"\d+", new)) == sorted(re.findall(r"\d+", old)) and len(NO.findall(new)) == len(NO.findall(old)) and ("?" in new) == ("?" in old)
+                and len(new.split()) <= 1.3 * len(old.split()) + 4 and not LOOK_THERE.match(new) and not re.search(r"\b(?:I|we|our|my)\b", new) and not (before and echoes(new, before)))
+
+
 class Film(cartoon.Cartoon):
     """One film. The steps before the camera are those of any other short video."""
     role, rules, shown, people, acts, moves, places = ROLE, DIRECT, FILMS["making"]["lines"], PEOPLE, ACTS, MOVES, PLACES
@@ -536,6 +552,8 @@ class Film(cartoon.Cartoon):
                 self.question = self.question.rstrip("?. ") + " in the old stories?"
         self.steps = "\n".join(f"- {s}" for s in steps)
         self.box.tell("3. Making a story of it.")
+        if self.card.get("end"):
+            return self.from_the_book(steps)
         says = self.told(count, steps, moment := " ".join(chain["d_moment"].split()))
         pack = self.ask(ROLE, PACK.format(lines="\n".join(f"{n}. {s}" for n, s in enumerate(says, 1)), count=len(says)), cartoon.form(
             a_shows={**cartoon.rows({"type": "string", "maxLength": 40}, len(says), len(says))}, d_title=text, e_post={"type": "string", "maxLength": 260}, f_hashtags=cartoon.rows(text, 3, 5)))
@@ -703,6 +721,39 @@ class Film(cartoon.Cartoon):
         self.checked, self.doubts, self.sure = checked, [], True
         if common := [say for say, proof in checked if proof["where"] == COMMON]:
             self.notes.append(f"{len(common)} of {len(checked)} lines are common knowledge that no source I read says in these words. facts.txt shows which.")
+        return script
+
+    def from_the_book(self, steps):
+        """A story of the storybook has its beginning, its turns and its end. He tells it line by line in his own words, and where he loses a fact or makes one up, the line stays as it was written."""
+        surprise, question = steps[-1], f"So {self.question[:1].lower()}{self.question[1:].rstrip('?.')}?"
+        lead = "" if LINKED.match(surprise) or re.match(r"\w+ (?:19|20)\d\d\b", surprise) else SECRETS[sum(map(ord, surprise)) % len(SECRETS)]
+        small = re.match(r"(?:an?|the|your|you|it|its|in|on|if|when|most|some|every|no|there|their|they|and|because|out|only|all|people|courts|bread|somebody|after|do|put|pressed|without|today)\b", surprise, re.I)
+        book = [self.card["moment"], question, *steps[:-1], lead + (surprise[:1].lower() + surprise[1:] if lead and small else surprise), self.card["end"]]
+        self.shape = SHAPES[kind := self.kind(steps)]
+        self.box.tell("3. Telling it in his own words.")
+        story, told = " ".join([self.topic, *book]), []
+        his = self.ask(ROLE.split(" You do each")[0], RETELL.format(lines="\n".join(f"{n}. {s}" for n, s in enumerate(book, 1)), most=max(len(s.split()) for s in book)),
+                       cartoon.form(lines=cartoon.rows({"type": "string", "maxLength": 190}, len(book), len(book))), steady=False)["lines"]
+        self.diary = [f"Kind of story: {kind}, from the storybook", ""]
+        for number, old in enumerate(book):
+            near = [" ".join(unpointed(" ".join(s.split())).split()) for s in his[max(0, number - 2):number + 3]]  # He sometimes slips by a line.
+            new = next((s for s in near if faithful(s, old, story, told[-1] if told else "")), his[number] if number < len(his) else "")
+            keeps = 1 < number < len(book) - 1 and faithful(new, old, story, told[-1])  # The first moment, the question and the end stay as they are: with them the story stands or falls.
+            say = new if keeps else old
+            begins = re.match(r"(so|but|now|then|and)\b,? ", say, re.I)
+            if begins and told and re.match(rf"{begins[1]}\b", told[-1], re.I) and number < len(book) - 1:
+                say = say[begins.end():][:1].upper() + say[begins.end():][1:]
+            told.append(say)
+            self.diary.append(f"{number + 1}. {say}" + ("" if keeps or new in ("", old) or not 1 < number < len(book) - 1 else f"\n   As it is written. He had said: {new}"))
+        text = {"type": "string", "maxLength": 130}
+        pack = self.ask(ROLE, PACK.format(lines="\n".join(f"{n}. {s}" for n, s in enumerate(told, 1)), count=len(told)), cartoon.form(
+            a_shows={**cartoon.rows({"type": "string", "maxLength": 40}, len(told), len(told))}, d_title=text, e_post={"type": "string", "maxLength": 260}, f_hashtags=cartoon.rows(text, 3, 5)))
+        shows = [*pack["a_shows"], *[""] * len(told)]
+        script = {"title": " ".join(pack["d_title"].split()).strip('."')[:100], "caption": pack["e_post"].strip(), "hashtags": pack["f_hashtags"], "lines": [{"show": show, "ok": True, "say": say} for say, show in zip(told, shows)]}
+        self.checked, self.doubts, self.sure = [(say, {"ok": True, "copied": old, "where": STORYBOOK}) for say, old in zip(told, book) if "?" not in say], [], True
+        for part, instead in (("title", self.question), ("caption", f"{told[0]} {self.question}")):
+            if not script[part] or stories.telling(script[part]) - stories.telling(story):  # Also here only what is in the story.
+                script[part] = instead
         return script
 
     def told(self, count, steps, moment):

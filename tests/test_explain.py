@@ -251,6 +251,37 @@ class ExplainTests(Base):
         self.assertTrue(explain.meets("When you flip the switch, the tube glows."))
         self.assertFalse(explain.meets("Electricity flows through the tube when you switch it on."))
 
+    def test_a_story_of_the_storybook_keeps_its_facts(self):
+        """The pig on trial wore a coat, was executed and walked free, all in one film."""
+        card = explain.CARDS["Why did a French court put a pig on trial?"]
+        story = " ".join([*card["steps"], card["surprise"], card["moment"]])
+        for new, old, good in (("The judge says the pig must wear a coat and carry a gavel.", card["steps"][3], False), ("And yes, the pig was found guilty.", card["steps"][3], True), ("The pig was not found guilty.", card["steps"][3], False),
+                               ("In 1475 a pig in a French village was charged with a killing.", card["steps"][0], False), ("So her six piglets were charged as well.", card["steps"][2], True), ("Watch her six piglets get charged too.", card["steps"][2], False),
+                               ("Her six piglets and a goat were charged too.", card["steps"][2], False)):
+            self.assertEqual(explain.faithful(new, old, story), good, new)
+        for question, card in explain.CARDS.items():
+            self.assertGreater(len(card.get("end", "").split()), 6, question)
+            self.assertRegex(card["end"], r"^(So|Case closed)\b")
+            self.assertNotIn(card["end"], card["steps"])
+        film = self.film()
+        film.topic, film.card, asked = "a pig on trial", explain.CARDS["Why did a French court put a pig on trial?"], []
+
+        def ask(role, request, form, *_, **__):
+            asked.append(request)
+            if "lines" in form["properties"]:
+                return {"lines": ["You wear a wig.", "Why?", "In 1457 somebody charged a pig in a French village with a killing.", "She got a coat.", "Her six piglets were charged too."]}
+            return {"a_shows": ["pig"], "d_title": "The dragon in court", "e_post": "A pig in court.", "f_hashtags": ["#pig"]}
+        film.ask, film.question = ask, "Why did a French court put a pig on trial?"
+        script = film.from_the_book([*film.card["steps"], film.card["surprise"]])
+        says = [l["say"] for l in script["lines"]]
+        self.assertEqual(says[0], film.card["moment"])
+        self.assertEqual(says[1], "So why did a French court put a pig on trial?")
+        self.assertEqual(says[2], "In 1457 somebody charged a pig in a French village with a killing.")
+        self.assertEqual(says[3], film.card["steps"][1])  # The coat stays out of it.
+        self.assertEqual(says[-1], film.card["end"])
+        self.assertEqual(script["title"], film.question)  # There was no dragon.
+        self.assertIn("As it is written. He had said: She got a coat.", "\n".join(film.diary))
+
     def test_a_creature_of_legend_is_told_as_the_stories_tell_it(self):
         """The griffin broke its egg and flew off, and in the next line the egg was "just a drawing"."""
         for topic, about in (("how a griffin egg hatches", "griffin"), ("how does a griffin egg work", "griffin"), ("dragons", "dragon"), ("a video about mermaids", "mermaid"), ("is the kraken real", "kraken")):
