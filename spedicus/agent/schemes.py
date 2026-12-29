@@ -86,7 +86,7 @@ def pair(shot, say, words, named):
     return (shot["thing"], found[0]) if found and shot["thing"] and found[0] != shot["thing"] else None
 
 
-def choices(scheme, shot, say, seen, named=None, new=False):
+def choices(scheme, shot, say, seen, named=None, new=False, acts=False):
     """The kinds of scenes for this line: those that fit, without the two just seen and without those that were seen often enough."""
     words = words_of(say)
     can = [name for name, scene in scheme["scenes"].items() if fits(scene, shot, say, words) and (seen or not scene.get("later"))]  # Where the title would lie over its words.
@@ -96,6 +96,8 @@ def choices(scheme, shot, say, seen, named=None, new=False):
         can = [n for n, scene in scheme["scenes"].items() if scene.get("becomes") and (not named or scene["needs"] != "contrast" or pair(shot, say, words, named))] or can
     if new:  # "Look at the big nest where an ostrich lays her egg": both have to be there, and most scenes have room for one.
         can = [n for n in can if scheme["scenes"][n].get("both") or scheme["scenes"][n]["needs"] == "contrast"] or can
+    if acts:  # Something happens to the thing. A scene that only shows it, or its name, would leave that out.
+        can = [n for n in scheme["scenes"] if scheme["scenes"][n].get("acts") and (seen or not scheme["scenes"][n].get("later")) and (not new or scheme["scenes"][n].get("both"))] or can
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
 
@@ -106,7 +108,7 @@ def request(scheme, shot, say, number, count, can, seen):
 Its people: {scheme["people"]}.
 
 Line {number} of {count}: "{say}"
-In it: {shot["thing"] or "no thing"}{f' and {shot["also"]}' if shot["also"] else ""}; {f'{shot["who"]}, who {shot["does"]}' if shot["who"] != "nobody" else "nobody"}; the place is {shot["place"]}.
+In it: {shot["thing"] or "no thing"}{f' and {shot["also"]}' if shot["also"] else ""}; {f'{shot["who"]}, who {shot["does"]}' if shot["who"] != "nobody" else "nobody"}; {f'the {shot["thing"]} {shot["thing_does"]}; ' if shot["thing"] and shot["thing_does"] != "sits" else ""}the place is {shot["place"]}.
 
 The scenes that can show it:
 {scenes}
@@ -123,7 +125,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
     scheme, seen, told, known = of(style), [], [], set()
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
-        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and shot["also"] in line.get("named", ()) and shot["also"] not in known)
+        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
         known |= {shot["thing"], shot["also"]}
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
         made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}

@@ -166,6 +166,8 @@ class ExplainTests(Base):
             asked.append(request)
             if shape is None:
                 return "\n".join(f"{n}. {say}" for n, say in enumerate(says, 1))
+            if "scenes" in shape["properties"]:
+                return {"scenes": [{"a_who": "You", "b_does": "bite.", "c_new": "It is bitter."}] * 6}  # Six times the same is no plan.
             if "kind" in shape["properties"]:
                 return {"kind": "invention"}
             if "b_steps" in shape["properties"]:

@@ -462,6 +462,7 @@ class Cartoon(shorts.Line):
     style = None  # An art style from styles.py. None is the usual look.
     sets = {}  # The places that were designed for this film, see places.py.
     toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
+    sounds = SOUNDS
 
     # 1. The story
 
@@ -991,7 +992,7 @@ class Cartoon(shorts.Line):
             long = part["end"] - part["start"]
             said = next((a - part["start"] for w, a, _ in part["words"] if shot["when"] and shorts.bare(w).startswith(shot["when"])), long * 0.35)
             at = part["start"] + (0.12 if number == 0 else max(0.12, min(said, long * 0.75)))
-            kind = SOUNDS.get(shot["thing_does"]) if shot["thing"] else None
+            kind = self.sounds.get(shot["thing_does"]) if shot["thing"] else None
             if number:
                 cues.append(("cut", part["start"]))
             if kind := kind or ACT_SOUNDS.get(shot["does"]):

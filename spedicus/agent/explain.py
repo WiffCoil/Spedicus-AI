@@ -11,7 +11,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import addons, art, cartoon, likeness, paint, places, realistic, schemes, shorts, sound, stories, web, wordbook
+from . import addons, art, cartoon, likeness, paint, places, realistic, schemes, shorts, sound, stories, storyboard, web, wordbook
 
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
@@ -21,6 +21,7 @@ SILLY = {"chases", "hits", "talks", "swallows", "climbs on", "opens the door", "
 MOVES = [m for m in cartoon.MOVES if m not in SILLY]
 CUT = "is cut open"
 MOVES.append(CUT)
+MOVES += storyboard.NEW
 COMMON = "COMMON KNOWLEDGE"
 JOKE = "Only a joke or a figure of the story talking"
 BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
@@ -54,7 +55,7 @@ it goes somewhere else. "nowhere" is a bright background, for a number or an ide
 - "f_feels": their face.
 - "g_thing": the thing that the line is about.
 - "h_thing_does": what happens to the thing: falls (from above), flies in, grows, shrinks, shakes, spins, floats away, melts, multiplies, explodes, \
-burns, splashes, jumps, runs, breaks, glows or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
+burns, splashes, jumps, runs, breaks, cracks open, rolls, slides, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
 - "i_thing_feels": calm.
 - "j_size": how big the thing is: small, big or giant.
 - "k_camera": "close on thing" to look at it, "close on face" for a feeling, "zoom out" to show how many or how big, "zoom in" for a surprise, \
@@ -298,7 +299,8 @@ EVENING = re.compile(r"\b((at|that|by|one|last) night|midnight|bedtime|gets? dar
 class Film(cartoon.Cartoon):
     """One film. The steps before the camera are those of any other short video."""
     role, rules, shown, people, acts, moves, places = ROLE, DIRECT, FILMS["making"]["lines"], PEOPLE, ACTS, MOVES, PLACES
-    ending, solid, together, question, steps, cover, by_heart, star, home, shape = cartoon.ENDING, True, 2, "", "", None, True, "", "", SHAPES["riddle"]
+    sounds = {**cartoon.SOUNDS, **storyboard.SOUNDS}
+    ending, solid, together, question, steps, cover, by_heart, star, home, shape, scenes = cartoon.ENDING, True, 2, "", "", None, True, "", "", SHAPES["riddle"], ()
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -429,13 +431,20 @@ class Film(cartoon.Cartoon):
         request = STORY.format(count=count, beats="\n".join(f"{n}. {b}" for n, b in enumerate(self.shape["beats"], 1)), asked=self.shape["question"], example="\n".join(self.shape["lines"]),
                                steps="\n".join(f"- {s}" for s in steps[:-1]), surprise=steps[-1], moment=moment, question=self.question)
         tries = []
+        self.box.tell("3. Planning the scenes.")
+        self.scenes = storyboard.planned(self, count, steps, moment)
+        only = f"Only the {count} lines"
         for number in range(1, DRAFTS + 1):
             self._go_on()
             self.box.tell(f"3. Telling the story, try {number} of {DRAFTS}.")
-            tries.append(self.spoken_lines(self.ask(ROLE.split(" You do each")[0], request, None, steady=False), count + 3))
+            # Once he tells it freely, and otherwise along his plan. Now this is better, now that.
+            along = request.replace(only, storyboard.told(self.scenes) + only) if self.scenes and number > 1 else request
+            tries.append(self.spoken_lines(self.ask(ROLE.split(" You do each")[0], along, None, steady=False), count + 3))
         grips = [self.grip(says) for says in tries]
         best = grips.index(max(grips))
         self.diary = [f"Kind of story: {next(name for name, shape in SHAPES.items() if shape is self.shape)}"]
+        if self.scenes:
+            self.diary += ["\nWhat he planned to show:", *(f"{n}. {does} ({new})" for n, (_, does, new) in enumerate(self.scenes, 1))]
         for number, (says, grip) in enumerate(zip(tries, grips), 1):
             self.diary += [f"\nTry {number}, hangs together {grip:.2f}{', TAKEN' if number - 1 == best else ''}:", *says]
         self.diary.append("\nWhat the checks changed:")
@@ -467,9 +476,11 @@ class Film(cartoon.Cartoon):
         copied = sum(shorts.bare(s) in shown for l in says for s in {l, *shorts.split_script(l)})
         hard = len(HARD.findall(" ".join(says)))
         seen = sum(bool(built(plain(s)[0]) or art.subjects(plain(s)[0])) for s in says) / len(says)  # What nobody can draw is dull to look at.
+        parts = [stories.telling(s) for s in self.steps.splitlines()]  # It has to tell how it goes, and not whatever else comes to mind.
+        told = sum(any(len(p & stories.telling(s)) > 1 for s in says) for p in parts) / max(1, len(parts))
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
         return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .2 * any("?" in s for s in says[1:len(says) // 2 + 1])
-                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
+                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen + .4 * told - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
                 - .15 * sum(any(n < len(says) - 1 and self.same(s, o) or echoes(s, o) for o in says[:n]) for n, s in enumerate(says)) - .15 * sum(bool(EMPTY.fullmatch(s)) for l in says for s in shorts.split_script(l)))
 
     def same(self, say, other):
@@ -575,6 +586,50 @@ class Film(cartoon.Cartoon):
         halves = [[" ".join(asked[:n]), " ".join(asked[n:])] for n in range(1, len(asked))]
         return min((h for h in halves if max(map(len, h)) <= 18), key=lambda h: abs(len(h[0]) - len(h[1])), default=None)
 
+    def board(self, lines):
+        """His storyboard of the finished lines. A film is not lost without one: then the words of each line have to do."""
+        self.box.tell("4. Drawing the storyboard.")
+        try:
+            pictures = storyboard.drawn(self, lines)
+        except (RuntimeError, shorts.ShortError):
+            self._go_on()
+            return
+        for line, picture in zip(lines, pictures):
+            line["board"] = picture
+        self.diary += ["\nHis storyboard:", *(f"{n}. {p['see'] or '-'}" for n, p in enumerate(pictures, 1))]
+
+    def spans(self, say, cast):
+        """[(from, to, thing)] counted in words: everything in a line that can be shown, what he drew for this film included."""
+        row, there = [one(w) for w in shorts.bare(say).split()], [q for q in standing(say) if q[2] in cast]
+        for name in self.drawn:
+            words = [one(w) for w in shorts.bare(name).split()]
+            for n in range(len(row) - len(words) + 1):
+                if words and row[n:n + len(words)] == words and not any(n < b and a < n + len(words) for a, b, _ in there):
+                    there.append((n, n + len(words), name))
+        return sorted(there)
+
+    def happens(self, lines, cast):
+        """What every line talks about, and what happens there to which thing. "It" is what the line before was about."""
+        last = ""
+        told = " ".join(plain(l["say"])[0] for l in lines)
+        for line in lines:
+            say, board = plain(line["say"])[0], line.get("board") or {}
+            line["may"] = {*line.get("named", ()), *line.get("props", ())}
+            # Who "it" is, his storyboard says, or the word he wrote down for the line. Otherwise it is what the line before was about.
+            meant = [thing for text in (board.get("about", ""), line.get("show", "")) if (thing := next((q[2] for q in reversed(self.spans(text, cast))), "")) and not says(say, thing)]
+            last = next(iter(meant), last)
+            events = storyboard.read(say, self.spans(say, cast), last)
+            if not events and board.get("see"):  # The line leaves it open, and his picture says it: "it starts shooting" is corn that pops.
+                events = [e for e in storyboard.read(board["see"], self.spans(board["see"], cast), last) if e[2] in line["may"] and e[3] in ("", *line["may"])
+                          and not storyboard.WHOLE[e[1]].search(told)]  # What another line tells belongs there. His picture ran ahead.
+            if events:
+                where, does, thing, other = events[0]
+                line["plan"] = (does, thing, other)
+                line["when"] = next(iter(shorts.bare(say[where:]).split()), "") if storyboard.WHOLE[does].match(say[where:]) else ""
+                line["may"] |= {thing, other} - {""}
+            named = [q[2] for q in self.spans(say, cast)]
+            last = events[-1][2] if events else built(say) if built(say) in cast else named[-1] if named else last
+
     def props(self, lines):
         """{name: {"alive", "looks"}} and their pictures in self.drawn. Only what could be fetched is in it."""
         self.box.tell("5. Choosing the props.")
@@ -646,7 +701,13 @@ class Film(cartoon.Cartoon):
         names = [[w for w in row if isinstance(w, str)] for row in made.get("a_things", [])[:len(lines)]]
         names += [[] for _ in lines[len(names):]]
         often = [wordbook.tidy(w) for row in names for w in row]
+        # What stands in his storyboard belongs there as well, if the film has talked about it by then. That is how "it" gets a picture.
+        boards = [[w for w in (b.get("about", ""), *b.get("also", ())) if w] for b in (l.get("board") or {} for l in lines)]
+        so_far = [" ".join(say for say, _ in told[:n + 1]) for n in range(len(told))]
+        often += [wordbook.tidy(w) for row in boards for w in row]
         there = {(n, w): seen(w, told[n][0]) for n, w in sorted(((n, w) for n, row in enumerate(names) for w in row), key=lambda q: -often.count(wordbook.tidy(q[1])))}
+
+        drew = {(n, w): seen(w, so_far[n]) for n, row in enumerate(boards) for w in row}
 
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
             own = [thing for a, b, thing in sorted(standing(say)) if shorts.bare(say).split()[a:b] != ["heat"]]
@@ -667,13 +728,24 @@ class Film(cartoon.Cartoon):
             found = dict.fromkeys(name for name, emoji in pairs if fetched(name, emoji))
             # The one that the film is about comes first where it is named, or where nothing is. Otherwise the picture shows what is told, and not the same egg again.
             named = own or any(says(say, name) for name in found)
+            mine = [n for n in dict.fromkeys(drew[number, w] for w in boards[number]) if n and n not in own and fetched(n)]
+            if not named and mine and not say.endswith("?"):  # "It pushes them until they get hot" names nothing, and his storyboard knows what "it" is.
+                line["props"] = list(dict.fromkeys([*mine, *([self.star] if self.star else [])]))
+                continue
             lead = [self.star] if self.star and (not named or self.star in own or say.endswith("?")) else []
-            line["props"] = list(dict.fromkeys([*lead, *first, *own, *found])) or ([self.star] if self.star else [])
+            line["props"] = list(dict.fromkeys([*lead, *first, *own, *found, *mine])) or ([self.star] if self.star else [])
+        self.happens(lines, cast)
         return cast
 
     def direct(self, lines, cast):
         self.taken = []  # The shots so far, so that he knows what was seen already.
-        return self.steady(super().direct(lines, cast), lines)
+        shots = super().direct(lines, cast)
+        self.box.tell("5. Comparing every picture with its line.")
+        put_right = storyboard.check(shots, lines, bool(schemes.of(self.style)), schemes.HUGE)
+        shots = self.steady(shots, lines)
+        if put_right := put_right + storyboard.fresh(shots, schemes.HUGE):
+            self.diary += ["\nHe compared every picture with its line, and put right:", *put_right]
+        return shots
 
     def steady(self, shots, lines):
         """Every place looks the same whenever it is seen: the same time of day, everything as big as before, and what has come stays there."""
@@ -779,6 +851,8 @@ class Film(cartoon.Cartoon):
             shot["thing_does"] = "sits"  # A house stays where it is.
         if shot["thing_does"] in LOUD and not re.search(LOUD[shot["thing_does"]], line["say"], re.I):
             shot["thing_does"] = "sits"  # Warm gas does not set a fridge on fire.
+        if shot["thing_does"] in storyboard.NEW and not storyboard.WHOLE[shot["thing_does"]].search(say):
+            shot["thing_does"] = "sits"
         if shot["thing_does"] in LOUD and not whose(say, shot["thing"], LOUD[shot["thing_does"]]) or shot["thing_does"] in ("runs", "jumps", "falls") and not whose(
                 say, shot["thing"], r"\b(run|ran|roll|rac|rush|jump|hop|leap|fall|fell|drop)"):
             shot["thing_does"] = "sits"
@@ -811,6 +885,7 @@ class Film(cartoon.Cartoon):
             self._addon(part)
         script = self.script(topic, seconds, words)
         lines = [{**l, "who": "narrator"} for l in script["lines"]]
+        self.board(lines)
         cast = self.props(lines)
         if not cast:
             self.notes.append("The artwork could not be reached, so there are only people in it.")
