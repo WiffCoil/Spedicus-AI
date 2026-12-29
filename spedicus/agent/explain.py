@@ -444,7 +444,7 @@ def people(shot, say, own=()):
     elif does:
         shot.update(does=does, folk_does=does if shot["folk"] != ["you"] else "stands")
     if (acts or shot["folk"]) and not own:  # A line about people shows people, and nothing that only came to his mind.
-        shot.update(thing="", thing_does="sits")
+        shot.update(thing="", thing_does="sits", only_people=True)
     return bool(acts or shot["folk"])
 
 

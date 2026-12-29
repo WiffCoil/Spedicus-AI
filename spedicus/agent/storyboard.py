@@ -181,7 +181,7 @@ def check(shots, lines, flat=False, huge=()):
                 shot["does"] = "points"
             if other and flat:
                 shot["who"] = "nobody"  # Both are needed, and the way between them.
-        elif not shot["thing"] and (new := next(iter(named), "") or next((p for p in line.get("props", ())), "")):
+        elif not shot["thing"] and (new := next(iter(named), "") or not shot.get("only_people") and next((p for p in line.get("props", ())), "")):
             shot["thing"] = new
             told.append(f"put in the {new}")
         if shot["also"] == shot["thing"]:
