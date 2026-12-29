@@ -227,7 +227,7 @@ folder.
   That is what somebody needs who wants to help him to get better.
 - **Animation:** solid 3D people act out every line, drawn like a cartoon with ink lines and lit like a film, with soft
   shadows, shine and a background that is out of focus: a farmer digs, a cook stirs, a worker pushes,
-  in 26 places, from a kitchen to the inside of the body, a machine or the ground. Things are cut open to show what is inside and get
+  in 38 places, from a kitchen to an old town, a courtroom, the deck of a ship, the inside of the body or a machine. Things are cut open to show what is inside and get
   their name written on them, and the camera moves and changes its view. The first picture shows what the video is about in a few
   large words. What the video is about
   has the leading part, the film stays in one place unless the story travels, and every place looks the same whenever it is seen: the same time of day, the same things in it, and everything as big as before. What something is only compared with is not shown. It uses your graphics card if there is one, and draws without it if not, only slower.

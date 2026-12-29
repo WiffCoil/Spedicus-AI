@@ -222,7 +222,24 @@
   "suit of armour": {"at": "corner", "w": [0.55, 0.65], "h": [1.65, 1.8], "d": [0.4, 0.45], "is": "empty, and holds a spear"},
   "banner": {"at": "up", "w": [0.5, 0.65], "h": [1.1, 1.4], "y": [1.85, 2.0], "is": "long cloth with a sign on it"},
   "shield": {"at": "up", "w": [0.45, 0.55], "h": [0.55, 0.65], "y": [1.85, 2.05], "is": "with two crossed swords behind it"},
-  "torch": {"at": "up", "w": [0.14, 0.18], "h": [0.4, 0.5], "y": [1.8, 1.95], "is": "burns on the wall"}
+  "torch": {"at": "up", "w": [0.14, 0.18], "h": [0.4, 0.5], "y": [1.8, 1.95], "is": "burns on the wall"},
+  "judge's bench": {"at": "wall", "w": [1.8, 2.1], "h": [1.15, 1.25], "d": [0.7, 0.75], "tall": 1, "is": "high up, with the big chair of the judge and a hammer"},
+  "witness box": {"at": "corner", "w": [0.75, 0.85], "h": [0.95, 1.02], "d": [0.65, 0.7], "is": "a small stand with walls of wood, where one has to tell the truth"},
+  "timber house": {"at": "row", "w": [2.6, 3.4], "h": [4.4, 5.8], "is": "beams of dark wood in a pale wall, crooked"},
+  "church tower": {"at": "far", "w": [2.2, 2.8], "h": [10.5, 12.5], "is": "looks over all the roofs"},
+  "well": {"at": "back", "w": [1.2, 1.4], "h": [1.9, 2.1], "near": 1, "is": "of stone, with a small roof and a bucket"},
+  "market stall": {"at": "back", "w": [1.7, 2.0], "h": [2.0, 2.2], "near": 1, "is": "a table with fruit under a striped cloth"},
+  "barrels": {"at": "side", "w": [0.8, 1.0], "h": [0.75, 0.9], "is": "of wood, with iron rings"},
+  "mast": {"at": "back", "w": [2.6, 3.2], "h": [5.6, 6.4], "near": 1, "is": "tall, with a big sail and ropes"},
+  "ship's rail": {"at": "line", "w": [11, 11.5], "h": [0.85, 0.95], "is": "so that nobody falls into the sea"},
+  "ship's wheel": {"at": "side", "w": [0.85, 0.95], "h": [1.3, 1.4], "is": "steers the ship"},
+  "anchor": {"at": "side", "w": [0.75, 0.9], "h": [1.05, 1.2], "is": "heavy, of iron"},
+  "rope coil": {"at": "side", "w": [0.55, 0.65], "h": [0.25, 0.3]},
+  "cannon": {"at": "side", "w": [0.9, 1.0], "h": [0.6, 0.7]},
+  "plane window": {"at": "up", "w": [0.36, 0.4], "h": [0.5, 0.54], "y": [1.52, 1.52], "low": 1, "is": "small and round at the corners, with the sky behind it"},
+  "plane seats": {"at": "wall", "w": [1.15, 1.25], "h": [1.12, 1.18], "d": [0.6, 0.65], "is": "two next to each other"},
+  "overhead bin": {"at": "up", "w": [1.7, 1.85], "h": [0.4, 0.42], "y": [2.24, 2.24], "is": "for the bags"},
+  "drinks trolley": {"at": "corner", "w": [0.42, 0.46], "h": [1.0, 1.05], "d": [0.5, 0.55], "is": "narrow, with bottles and cups on it"}
  },
  "places": {
   "kitchen": {"is": "where food is cooked and kept", "row": 1, "must": ["stove|old range", "sink", "fridge|larder", "worktop"], "usual": ["window", "wall cupboards", "hood", "shelf", "clock", "ceiling lamp", "hanging pans", "dresser"], "sometimes": ["table", "round table", "island", "plant", "rug", "menu board", "picture", "chair", "string lights", "radiator"], "on": ["coffee machine", "bowl of fruit", "bread", "jars", "microwave", "bottles", "small plant", "radio"]},
@@ -252,6 +269,10 @@
   "roof": {"is": "high above the town", "outside": 1, "ground": ["roof tar", "roof slabs"], "must": ["chimneys|water tank", "vents|aerial"], "usual": ["aerial", "vents", "crate"], "sometimes": ["roof garden", "water tank", "chimneys", "deck chair"], "far": ["skyline"], "air": ["pigeons", "clouds"]},
   "mountain": {"is": "high up between the peaks", "outside": 1, "ground": ["earth", "grass"], "path": 0.6, "must": ["snowy peak", "cliff|rocks", "cave|snowy peak"], "usual": ["rocks", "fir", "flat rock", "cliff"], "sometimes": ["bare tree", "high grass", "campfire", "tent", "stone wall", "sheep", "fallen log"], "far": ["peaks"], "air": ["clouds", "birds"]},
   "church": {"is": "a high hall of stone with coloured windows", "must": ["altar", "church window", "church window|candle stand"], "usual": ["candle stand", "church window", "pew", "font"], "sometimes": ["picture", "rug", "trunk", "bench", "banner"], "on": ["candle", "books", "vase"], "looks": ["old stone"]},
-  "castle": {"is": "the hall of a king or a knight", "must": ["throne|fireplace", "banner|shield", "torch"], "usual": ["banner", "suit of armour", "shield", "torch", "table|trunk"], "sometimes": ["fireplace", "throne", "tall window", "trunk", "rug", "bookcase", "bench"], "on": ["candle", "books", "jars"], "looks": ["old stone"]}
+  "castle": {"is": "the hall of a king or a knight", "must": ["throne|fireplace", "banner|shield", "torch"], "usual": ["banner", "suit of armour", "shield", "torch", "table|trunk"], "sometimes": ["fireplace", "throne", "tall window", "trunk", "rug", "bookcase", "bench"], "on": ["candle", "books", "jars"], "looks": ["old stone"]},
+  "courtroom": {"is": "where a judge decides who is guilty", "must": ["judge's bench", "tall window", "witness box"], "usual": ["picture", "tall window", "clock", "witness box"], "sometimes": ["bookcase", "banner", "door", "pew", "radiator"], "on": ["books"], "looks": ["grand", "faded", "farmhouse"]},
+  "old town": {"is": "narrow streets of long ago, with crooked houses", "outside": 1, "ground": ["cobbles"], "must": ["timber house", "timber house|gable house", "timber house", "well|market stall"], "usual": ["barrels", "market stall", "well", "church tower"], "sometimes": ["hen", "crate", "hay bales", "wheelbarrow", "bush"], "far": ["hills"], "air": ["clouds", "pigeons"]},
+  "ship deck": {"is": "the deck of an old sailing ship, out on the sea", "outside": 1, "ground": ["deck"], "water": 2, "must": ["mast", "ship's rail", "ship's wheel|anchor"], "usual": ["barrels", "rope coil", "crate", "ship's wheel"], "sometimes": ["cannon", "anchor"], "far": ["sea", "island"], "air": ["clouds", "gulls"]},
+  "plane cabin": {"is": "inside an airplane, high above the clouds", "must": ["plane window", "plane window", "plane window", "plane seats"], "usual": ["overhead bin", "overhead bin", "plane seats"], "sometimes": ["drinks trolley", "plane window"], "looks": ["modern", "tidy"], "walls": ["paint", "two tones"], "floors": ["carpet"]}
  }
 }

@@ -747,6 +747,16 @@ class ExplainTests(Base):
         self.assertEqual((list(cast), film.drawn), (["chocolate bar"], {}))  # That one needs no picture.
         self.assertEqual([s["thing"] for s in film.direct(lines, cast)], ["", "", "chocolate bar"])  # No line says pretzel.
 
+    def test_a_line_tells_where_it_happens(self):
+        """A ship is a thing, but on a ship is a place. And in 1518 there are no cars in the street."""
+        for say, now, then in (("You have been on a ship for months.", "ship deck", "ship deck"), ("A ship is wide and hollow.", "", ""), ("The sailors steer toward her.", "ship deck", "ship deck"),
+                               ("You sit in court, and a pig sits beside you.", "courtroom", "courtroom"), ("He plays on the tennis court.", "", ""), ("The pig was found guilty.", "courtroom", "courtroom"),
+                               ("You look out of the plane.", "plane cabin", "plane cabin"), ("An airplane flies over the sea.", "sea", "sea"), ("One woman began to dance in the street.", "street", "old town"),
+                               ("The old village was afraid.", "old town", "old town"), ("You cross the street today.", "street", "street")):
+            self.assertEqual((explain.where(say), explain.where(say, True)), (now, then), say)
+        for card in explain.BOOK["cards"].values():
+            self.assertIn(card.get("home", "street"), explain.PLACES)
+
     def test_things_are_found_by_what_people_call_them(self):
         for text, thing in (("The turbine turns in the wind.", "wind turbine"), ("It plugs up your nose.", ""), ("You watch it fall.", ""), ("You water your plant every day.", "potted plant"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
                             ("copper wires", "electric plug"), ("It melts.", "")):

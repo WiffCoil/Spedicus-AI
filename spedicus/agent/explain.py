@@ -27,12 +27,17 @@ JOKE = "Only a joke or a figure of the story talking"
 BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
 SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
-DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic", "mountain", "church", "castle"]  # Only a blueprint knows these, see places.py.
+DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic", "mountain", "church", "castle", "courtroom", "old town", "ship deck", "plane cabin"]  # Only a blueprint knows these, see places.py.
 PLACES = [*cartoon.PLACES, "under the ground", "inside a machine", *DESIGNED]
 HINTS = {"library": "library librarian bookshelf bookshelves", "laboratory": "laboratory lab chemist", "garage": "garage mechanic workbench", "bakery": "bakery baker dough",
-         "museum": "museum", "attic": "attic loft", "mountain": "mountain mountains peak peaks cliff cliffs cave caves", "church": "church churches cathedral chapel", "castle": "castle castles throne palace", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
+         "museum": "museum", "attic": "attic loft", "mountain": "mountain mountains peak peaks cliff cliffs cave caves", "church": "church churches cathedral chapel", "castle": "castle castles throne palace", "courtroom": "courtroom judge jury", "old town": "village villages villagers townspeople marketplace", "ship deck": "deck sailors crew aboard", "plane cabin": "", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
          **{place: " ".join(w for w in words.split() if w not in ("outside", "work", "wheel", "drives", "driving", "driver", "store", "living")) for place, words in cartoon.HINTS.items()}}
 # (A motor that drives a wheel is no car, and what works is no office.)
+THERE = [(place, re.compile(rf"\b(?:{words})\b", re.I)) for place, words in (  # What one word alone does not tell: a ship is a thing, but on a ship is a place.
+    ("ship deck", r"on (?:a|an|the|his|her|their|your|this) (?:\w+ )?ship|on board"),
+    ("plane cabin", r"(?:on|in|inside|out of|sit in|board) (?:a|an|the|your|this) (?:\w+ )?(?:air)?plane|flight attendants?|(?:air)?plane windows?"),
+    ("courtroom", r"in court|(?:on|put on|stands?) trial|found (?:not )?guilty|witness(?:es)?"))]
+AGE = re.compile(r"\b1[0-8]\d\d\b|\b[4-9]00 years ago|\bMiddle Ages\b", re.I)  # So long ago, a street has no cars.
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")]
@@ -47,7 +52,7 @@ Everything in the film is drawn in one art style: people, things and places belo
 - "a_picture": in one short sentence, what we see somebody do or what we see happen. It has to show exactly what the line says, so that someone \
 without sound understands it too.
 - "b_place": where that is: forest, farm, garden, beach, sea (under water), space, street, park, shop, kitchen, restaurant, office, school, hospital, \
-roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine, library, laboratory, garage, bakery, museum, attic, mountain (caves too), church, castle or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
+roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine, library, laboratory, garage, bakery, museum, attic, mountain (caves too), church, castle, courtroom, old town (streets of long ago), ship deck, plane cabin (inside an airplane) or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
 it goes somewhere else. "nowhere" is a bright background, for a number or an idea.
 - "c_night": true if it is dark.
 - "d_who": who does it: farmer, worker, scientist, cook, king, you (who is watching), mom, dad, grandma, kid, friend, boss or nobody. "nobody" if only the thing matters.
@@ -93,7 +98,8 @@ LOOK_THERE = re.compile(r"^\W*(?:(?:but|so|now|then|and|here),? )*(?:look at|loo
 POINTS = re.compile(r"^((?:(?:but|so|now|then|and),? )*)(?:look (?:closely )?at|see|watch|picture) ((?:the|a|an|this|that|your) [^,]{2,40}), (where|and (?:it|he|she|they)) (.+)$", re.I)
 TORN = re.compile(r"\btears?(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
 MIXED = re.compile(r"\b(?:half|part)[- ](?:an? )?\w+\W+(?:and |with )?(?:half|part)[- ](?:an? )?\w+", re.I)
-BACKDROP = {"mountain": ("snow-capped mountain", "mountain"), "church": ("church",), "castle": ("castle", "european castle")}
+BACKDROP = {"mountain": ("snow-capped mountain", "mountain"), "church": ("church",), "castle": ("castle", "european castle"),
+            "old town": ("house", "houses", "derelict house"), "ship deck": ("ship", "sailboat", "passenger ship"), "plane cabin": ("airplane",)}
 FABLED = ["mountain", "castle", "church", "forest", "sea"]  # Where the old stories happen. He once put a griffin's egg in a car.
 LIVED = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=FABLED)
 NEW = 5  # Things to look up and draw from scratch for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
@@ -333,6 +339,12 @@ def whose(say, thing, verb):
     at, there = len(shorts.bare(say[:hit.start()]).split()), standing(say)
     before = max((q for q in there if q[1] <= at), default=None)
     return not before or before[2] == thing or thing not in {q[2] for q in there}
+
+
+def where(say, old=False):
+    """The place that a line names, or "". old: whether the story happens long ago."""
+    place = next((p for p, words in THERE if words.search(say)), "") or cartoon.place_of(say, HINTS)
+    return "old town" if old and place == "street" and not re.search(r"\b(today|now|these days|your)\b", say, re.I) else place
 
 
 def plain(say):
@@ -787,9 +799,15 @@ class Film(cartoon.Cartoon):
         self.diary.append("\nWhat the checks changed:")
         return tries[best]
 
+    old = False  # Whether the story happens long ago.
+
     def fabled(self):
         """Whether it is about a creature that lives only in old stories."""
         return bool(LEGEND.search(f"{self.topic} {self.question}"))
+
+    def stays(self):
+        """Whether it happens in one place until another one is told: a legend does, and a story whose card knows its place."""
+        return self.fabled() or bool(self.card.get("home"))
 
     def kind(self, steps):
         """Which shape suits the question. What a program can see is not asked: a small model told "nobody knows why" about an onion."""
@@ -1004,7 +1022,7 @@ class Film(cartoon.Cartoon):
         # A film about a fridge shows a fridge. It plays where that stands, unless the lines themselves go to several places.
         named = [built(say) for say, _ in told]
         star = self.card.get("thing") and (self.card["thing"] if self.card["thing"] in BUILT else art.by_name(self.card["thing"])) or built(self.topic) or next((e for e in animals), "") or built(self.question) or next((n for n in named if n and named.count(n) > 1), "")
-        moves = len({p for say, _ in told if (p := cartoon.place_of(say, HINTS)) and p not in INNER}) > 1
+        moves = len({p for say, _ in told if (p := where(say)) and p not in INNER}) > 1
 
         def fetched(name, emoji=""):
             """Whether it can be shown. If so, it is in the cast."""
@@ -1025,7 +1043,8 @@ class Film(cartoon.Cartoon):
         self.star = (star if star in BUILT else called(star)) if star else ""
         if not fetched(self.star, star):
             self.star = ""
-        self.home = "" if moves and not self.fabled() else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
+        self.old = bool(AGE.search(whole))
+        self.home = "" if moves and not self.stays() else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
         room = 1 if self.box.card_room() == 0 else NEW
 
         def learned(word, say):
@@ -1198,7 +1217,7 @@ class Film(cartoon.Cartoon):
     def shot(self, made, line, cast, before):
         """As in a cartoon, but the thing is one that belongs to the line, and the story may go somewhere else at any time."""
         mine, (say, _) = line.get("props") or [], plain(line["say"])
-        there = BACKDROP.get(cartoon.place_of(say, HINTS) or (before["place"] if before and self.fabled() else ""), ())
+        there = BACKDROP.get(where(say, self.old) or (before["place"] if before and self.stays() else ""), ())
         if there and (kept := [n for n in mine if n not in there]):  # Up in the mountains, no small mountain stands in front of the big ones.
             mine, line["props"], line["named"] = kept, kept, [n for n in line.get("named", ()) if n not in there]
         if made["g_thing"] not in mine and mine:
@@ -1220,8 +1239,8 @@ class Film(cartoon.Cartoon):
         if (head := headed(self.spans(say, cast)).get(shot["thing"])) and head in own:  # "Real ostrich eggs" are eggs. The ostrich stands beside them.
             shot["thing"] = head
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
-        stays = before["place"] if before and self.fabled() else ""  # A legend goes on where it was, until the next place is told.
-        shot["place"] = cartoon.place_of(say, HINTS) or stays or (self.home if self.home and not inner else made["b_place"])
+        stays = before["place"] if before and self.stays() and before["place"] not in INNER and (self.fabled() or not inner) else ""  # A story goes on where it was, until the next place is told.
+        shot["place"] = where(say, self.old) or stays or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
         shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"]), "")

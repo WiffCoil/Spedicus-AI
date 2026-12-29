@@ -567,7 +567,8 @@
     "It works best with a steady deep hum, so you still hear a baby cry."
    ],
    "surprise": "The headphones make things quiet by playing even more sound.",
-   "end": "So the quiet in your headphones is really two noises that cancel each other out."
+   "end": "So the quiet in your headphones is really two noises that cancel each other out.",
+   "home": "plane cabin"
   },
   "How can a heavy steel ship float?": {
    "moment": "You drop a spoon in the water, and it sinks, but a giant steel ship does not.",
@@ -689,7 +690,8 @@
     "The hole lets damp air out from between the panes, so the window does not fog up."
    ],
    "surprise": "The hole is there to keep you safe, and it keeps the window clear as well.",
-   "end": "So that hole in your window is no mistake. It is the smallest bodyguard on the plane."
+   "end": "So that hole in your window is no mistake. It is the smallest bodyguard on the plane.",
+   "home": "plane cabin"
   },
   "Why do pen caps have a hole in the top?": {
    "moment": "You chew on your pen cap, and there is a hole in the top of it.",
@@ -801,7 +803,8 @@
     "Some say it was bad bread, but many think it was fear and hunger. Nobody knows for certain."
    ],
    "surprise": "The town hired musicians to help, and that made it worse.",
-   "end": "So if your neighbour starts to dance and will not stop, please do not call a band."
+   "end": "So if your neighbour starts to dance and will not stop, please do not call a band.",
+   "home": "old town"
   },
   "Who built the stone heads of Easter Island, and how did they move?": {
    "moment": "You land on a tiny island, and giant stone faces look at you.",
@@ -829,7 +832,8 @@
     "Fleas could hardly bite through the coat with the wax."
    ],
    "surprise": "The beak was no use, but the long coat may have helped by accident.",
-   "end": "So the giant bird at your bed could not save you, but at least he wore the right coat."
+   "end": "So the giant bird at your bed could not save you, but at least he wore the right coat.",
+   "home": "bedroom"
   },
   "Why can nobody read the Voynich manuscript?": {
    "moment": "You open a book that is 600 years old, and nobody on earth can read it.",
@@ -1215,7 +1219,8 @@
     "The people did not know that they did it."
    ],
    "surprise": "Hans could not count, but he could read people better than they could read themselves.",
-   "end": "So the horse got the right answer from the one who asked him."
+   "end": "So the horse got the right answer from the one who asked him.",
+   "home": "old town"
   },
   "How could a machine beat people at chess in 1770?": {
    "moment": "You sit down across from a wooden man, and he beats you at chess.",
@@ -1230,7 +1235,8 @@
     "Magnets under the board showed him which piece had moved."
    ],
    "surprise": "The hidden player saw by the light of a candle, and other candles stood on the box, so that nobody noticed the smoke.",
-   "end": "So you did not lose against a machine. You lost against a man in a box."
+   "end": "So you did not lose against a machine. You lost against a man in a box.",
+   "home": "castle"
   },
   "Why did London close its curtains against a smell in 1858?": {
    "moment": "You live in London, and the river smells so bad that nobody can work.",
@@ -1245,7 +1251,8 @@
     "An engineer called Bazalgette built many miles of pipes under the city."
    ],
    "surprise": "He made the pipes much bigger than was needed, and that is why they still work today.",
-   "end": "So the worst summer for every nose in London gave the city its sewers."
+   "end": "So the worst summer for every nose in London gave the city its sewers.",
+   "home": "old town"
   },
   "Why did Russia once tax beards?": {
    "moment": "A guard stops you at the gate of the city, points at your chin and wants money.",
@@ -1259,7 +1266,8 @@
     "The one who paid got a coin with a nose, a mustache and a beard on it."
    ],
    "surprise": "The coin was the receipt: with it in your pocket, the beard was allowed to stay.",
-   "end": "So pay the guard, keep the coin, and keep your beard."
+   "end": "So pay the guard, keep the coin, and keep your beard.",
+   "home": "old town"
   },
   "Why did Australia send machine guns against birds?": {
    "moment": "You are a farmer, and twenty thousand big birds walk into your wheat.",
@@ -1274,7 +1282,8 @@
     "After some weeks the army gave up."
    ],
    "surprise": "People still call it the Emu War, and the emus won it.",
-   "end": "So if big birds walk into your wheat, do not call the army. Build a fence."
+   "end": "So if big birds walk into your wheat, do not call the army. Build a fence.",
+   "home": "farm"
   },
   "Why did people in Britain believe that spaghetti grows on trees?": {
    "moment": "You turn on the TV, and a family picks spaghetti from a tree.",
@@ -1317,7 +1326,8 @@
     "Nobody could prove that the piglets had helped, so they were let go."
    ],
    "surprise": "Courts in Europe judged animals for hundreds of years, and some of them even got a lawyer.",
-   "end": "So if you ever sit in court with a pig, be careful: it may have the better lawyer."
+   "end": "So if you ever sit in court with a pig, be careful: it may have the better lawyer.",
+   "home": "courtroom"
   },
   "Why does an elevator have a button to close the door that does nothing?": {
    "moment": "You are late, and you push the button with the two arrows again and again.",
