@@ -49,6 +49,7 @@ DEEDS = {
     "breaks": (r"break(?:s|ing)?|broken?|shatter(?:s|ed|ing)?|smash(?:es|ed|ing)?|snap(?:s|ped)?|crumbl(?:es?|ed|ing)|(?:falls?|comes?|tears?) apart", True),
     "explodes": (r"explod(?:es?|ed|ing)|burst(?:s|ing)?|blow(?:s|ing)? up|blew up|pop(?:s|ped|ping)?", True),
     "freezes": (r"fr(?:eez(?:es?|ing)|oze|ozen)|turns? (?:in)?to ice", True),
+    "heats up": (r"heats|heated|heating|warms|warmed|warming|boils|boiled|boiling|cooks|cooked|cooking|bakes|baked|baking|(?:gets?|got|getting|becomes?|became|turns?|grows?|glows?) (?:\w+ )?(?:hot|hotter|warm|warmer|red-hot)", True),
     "melts": (r"melt(?:s|ed|ing)?|thaw(?:s|ed|ing)?|dissolv(?:es?|ed|ing)", True),
     "burns": (r"burn(?:s|ed|t|ing)?|catch(?:es)? fire|on fire|ignit(?:es?|ed|ing)", True),
     "goes dark": (r"go(?:es)? (?:dark|out|black)|went (?:dark|out)|stops? (?:glowing|shining)|dims?|turns? (?:it )?off|switch(?:es)? off", False),
@@ -74,10 +75,10 @@ OBJECT = re.compile(r"\W*(?:(?:open|up|down|out|apart|off|on|away|against|into) 
 PASSIVE = re.compile(r"\b(?:is|are|was|were|gets?|got|been|being|be)(?: \w+)? $", re.I)
 IT = {"it", "they", "them", "this", "that", "he", "she", "one"}
 WHOLE = {name: re.compile(rf"\b(?:{words})\b", re.I) for name, (words, _) in DEEDS.items()} | {"goes in": re.compile(rf"\b{INTO}\b", re.I), "comes out": re.compile(rf"\b{OUT}\b", re.I)}
-NEW = ["cracks open", "rolls", "freezes", "goes dark", "is built", "slides", "goes in", "comes out"]  # What a film that explains can show and a cartoon could not.
-SOUNDS = {"cracks open": "snap", "rolls": "whoosh", "freezes": "stop", "goes dark": "stop", "is built": "pop", "slides": "whoosh", "goes in": "pop", "comes out": "pop"}
+NEW = ["cracks open", "rolls", "heats up", "freezes", "goes dark", "is built", "slides", "goes in", "comes out"]  # What a film that explains can show and a cartoon could not.
+SOUNDS = {"cracks open": "snap", "rolls": "whoosh", "heats up": "whoosh", "freezes": "stop", "goes dark": "stop", "is built": "pop", "slides": "whoosh", "goes in": "pop", "comes out": "pop"}
 HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")
-HANDY = ("cracks open", "goes dark", "glows", "freezes", "shakes", "melts", "grows", "shrinks", "breaks")  # What can happen to a thing in a hand.
+HANDY = ("cracks open", "goes dark", "glows", "heats up", "freezes", "shakes", "melts", "grows", "shrinks", "breaks")  # What can happen to a thing in a hand.
 
 
 def read(say, there, last=""):
@@ -137,6 +138,7 @@ def planned(film, count, steps, moment):
     scenes, names = [], {w for s in steps for w in re.findall(r"(?<=[\w,] )[A-Z]\w+", s)}  # "The Book shows": only what the facts write that way is a name.
     for row in made.get("scenes") or []:
         who, does, new = (" ".join(str(row.get(k, "")).split()) for k in ("a_who", "b_does", "c_new"))
+        does = re.sub(r"^(?:they|it|he|she)\b\s+(?=\w)", "", does, flags=re.I) if who else does  # "Old storytellers" and "they paint it" are "Old storytellers paint it".
         if who and not set(shorts.bare(who).split()) & set(shorts.bare(does).split()[:4]):  # "Griffin" and "The griffin sits on it" are one.
             does = f"{who} {does}"
         does = re.sub(r"(?<=\w )[A-Z][a-z]+", lambda m: m[0] if m[0] in names else m[0].lower(), does)

@@ -23,7 +23,7 @@ LONG, RATE, MOMENTS = 3.0, 30, (.5, 1.4, 2.7)
 SHOT = {"place": "kitchen", "night": False, "who": "nobody", "does": "points", "feels": "happy", "thing": "egg", "also": "nest", "thing_does": "sits", "thing_feels": "calm",
         "size": "big", "camera": "still", "when": "", "shout": "", "alive": False, "speaker": "narrator", "near": False, "label": "", "wears": [], "scene": "", "marks": []}
 MARKS = ["warm egg", "thin shell", "nest", "chick"]
-DEEDS = (("cracks open", "egg", "nest"), ("rolls", "egg", ""), ("slides", "refrigerator", ""), ("freezes", "bread", ""), ("goes dark", "electric light bulb", ""), ("is built", "nest", ""),
+DEEDS = (("cracks open", "egg", "nest"), ("rolls", "egg", ""), ("slides", "refrigerator", ""), ("freezes", "bread", ""), ("heats up", "cooking", ""), ("goes dark", "electric light bulb", ""), ("is built", "nest", ""),
          ("goes in", "bread", "basket"), ("comes out", "egg", "nest"))
 
 

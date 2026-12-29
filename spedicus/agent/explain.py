@@ -55,7 +55,7 @@ it goes somewhere else. "nowhere" is a bright background, for a number or an ide
 - "f_feels": their face.
 - "g_thing": the thing that the line is about.
 - "h_thing_does": what happens to the thing: falls (from above), flies in, grows, shrinks, shakes, spins, floats away, melts, multiplies, explodes, \
-burns, splashes, jumps, runs, breaks, cracks open, rolls, slides, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
+burns, splashes, jumps, runs, breaks, cracks open, rolls, slides, heats up, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
 - "i_thing_feels": calm.
 - "j_size": how big the thing is: small, big or giant.
 - "k_camera": "close on thing" to look at it, "close on face" for a feeling, "zoom out" to show how many or how big, "zoom in" for a surprise, \
