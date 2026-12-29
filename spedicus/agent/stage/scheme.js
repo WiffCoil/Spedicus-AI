@@ -140,7 +140,9 @@ const SCHEME = (() => {
   // The same for a thing that is held in two hands: it cannot roll away there, but it can crack, glow or shake.
   S.held = (q, t, T, cut, tall, f) => { const d = S.deed(q.s, t, T, q.E, q.long); if (!cut || !['cracks open', 'goes dark', 'freezes', 'is built', 'grows', 'shrinks', 'shakes', 'melts'].includes(q.s.thing_does)) return f(); at(d.x * .4, 0, () => S.effect(c, d, cut.w / cut.h * tall, tall, f), {r: d.r, sx: d.sx, sy: d.sy}); };
   S.fit = (cut, tall, wide) => cut ? Math.min(tall, wide * cut.h / cut.w) : tall;
-  S.zoom = (q, t) => { const u = cl(t / q.long), k = q.s.camera, e = ss(t, q.E - .1, q.E + .3); return k == 'zoom in' ? lerp(1, 1.3, e) : k == 'zoom out' ? lerp(1.35, 1, e) : k == 'close on face' || k == 'close on thing' ? lerp(1.15, 1.32, u) : lerp(1, 1.07, u); };
+  // Two things beside each other, or somebody with a thing, fill the picture. Closer than this, one of them would be cut off at the edge.
+  S.near = q => { const s = q.s, two = s.thing && s.also && s.also != s.thing; return two ? 1.06 : s.thing && s.who != 'nobody' ? 1.13 : 9; };
+  S.zoom = (q, t) => { const u = cl(t / q.long), k = q.s.camera, e = ss(t, q.E - .1, q.E + .3), z = Math.min(1.32, S.near(q)), far = 1 + (z - 1) * .4; return k == 'zoom in' ? lerp(1, z, e) : k == 'zoom out' ? lerp(z, 1, e) : k == 'close on face' || k == 'close on thing' ? lerp(far, z, u) : lerp(1, Math.min(1.07, z), u); };
   S.title = q => (q.s.thing || '').replace(/^(personal|automobile)\b ?/, m => m.trim() == 'personal' ? '' : 'car').trim();
   return S;
 })();
