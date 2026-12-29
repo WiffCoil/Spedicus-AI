@@ -19,6 +19,7 @@ WIKIPEDIA = ("https://en.wikipedia.org/w/api.php?action=query&list=search&format
              "&srlimit=6&srsearch=")
 ARTICLE = "https://en.wikipedia.org/wiki/"
 BING = "https://www.bing.com/search?format=rss&q="  # Meant for programs, unlike the page.
+ASKING = set("why how what when where which who whose does did can could should would are was were the and get gets you your our its for".split())
 # The user wants the internet to be used, whatever the model thinks that it knows.
 WANTED = re.compile(r"\b(look|search|find|check|use|using|browse|get|see|go|from|with|read)\b[^.?!\n]{0,60}\b(online|internet|the web|google|wikipedia)\b"
                     r"|\bgoogle (it|this|that|him|her|them|for|what|who|how)\b|\blook (\S+ ){1,5}up\b|\blook up\b|\bsearch (it|this|that) up\b", re.I)
@@ -234,7 +235,9 @@ def search(query, limit=6):
     # DuckDuckGo sometimes turns programs away. Take the no, and ask somebody else.
     try:
         found = parse_feed(fetch(BING + quote_plus(query))[2])
+        # A page about what "why" means has half of the words of "why do we yawn when others yawn", so those that only ask do not count.
         wanted = set(re.findall(r"\w{3,}", query.lower()))
+        wanted = wanted - ASKING or wanted
 
         def fits(result):
             return len(wanted & set(re.findall(r"\w{3,}", f"{result[0]} {result[2]}".lower())))

@@ -414,6 +414,74 @@ Honey production has beginnings in prehistoric times. Short one."""
             line.research(ask)
         self.assertTrue([n for n in line.notes if "answers this question" in n])  # He says so when he found only pages about cats.
 
+    CAT = ("The cat is a small animal that people have kept in the house for thousands of years.\n" + "Cats sleep for most of the day, and some other things about them are hard to explain.\n" * 9
+           + "They like high places, and will jump off a shelf or a wall without any harm to themselves.\nSome tables of breeds list more than seventy kinds of cat in the whole world.\n")
+
+    def looked_up(self, ask, usual, results, texts, thing="cat"):
+        """(the line, the facts, what was searched for)"""
+        self.box.online, asked = True, []
+
+        def search(query):
+            asked.append(query)
+            return "", results.get(query, [])
+        with mock.patch.object(web, "search", search), mock.patch.object(web, "read", lambda a: (a, a.rsplit("/", 1)[-1], texts.get(a, self.CAT))):
+            line = self.line({"search": f"{thing} behavior", "thing": thing, "usual": usual}, {"about": [1, 2, 3, 4]})
+            return line, line.research(ask), asked
+
+    def test_a_page_answers_only_if_it_has_the_heart_of_the_question(self):
+        """Titles as a search really gives them. Words such as "things" and "off" made shops and lists look like answers."""
+        for ask, title, yes in (("why do cats knock things off tables", "Why Do Cats Knock Things Over?", True), ("why do cats knock things off tables", "Cat - Wikipedia", False),
+                                ("why do cats knock things off tables", "Best cat tables, and other things to keep hair off", False),
+                                ("how come my fingers get wrinkly in the bath", "Why Do Fingers Wrinkle When They Get Wet?", True),
+                                ("why does bread go stale faster in the fridge", "Why storing bread in the fridge makes it go stale faster", True),
+                                ("why does bread go stale faster in the fridge", "Why does bread go stale?", False),
+                                ("why do we yawn when others yawn", "This Is the Reason Why You Yawn When Other People Yawn", True), ("why do we yawn when others yawn", "Yawn - Wikipedia", False)):
+            self.assertEqual(shorts.answering(ask, title) >= .6, yes, (ask, title))
+        exact, near = (shorts.answering("why do cats sleep on keyboards", t) for t in ("Why Does My Cat Sleep On My Keyboard", "Why do cats sleep so much?"))
+        self.assertGreater(exact, near)
+        for one, other in (("table", "tables"), ("fly", "flies"), ("bee", "bees"), ("nose", "noses"), ("wrinkly", "wrinkles"), ("pop", "popping"), ("thing", "things"), ("day", "days")):
+            self.assertEqual(shorts.root(one), shorts.root(other))
+        self.assertEqual(len({shorts.root(w) for w in ("army", "arm", "party", "part", "story", "store")}), 6)
+
+    def test_words_all_over_a_long_page_are_no_answer(self):
+        """The page about cats has "cat", "things" and "off" somewhere, so he said nothing of it that no page told why they knock things off tables."""
+        line, _, _ = self.looked_up("why do cats knock things off tables", "", {}, {})
+        self.assertEqual(len(line.sources), 1)
+        self.assertIn("No page was found that answers this question, only", " ".join(line.notes))
+
+    def test_the_same_question_in_the_words_of_most_people(self):
+        ask, usual = "Why does my cat push stuff off the counter", "why do cats knock things over"
+        page = ("Why Do Cats Knock Things Over?", "https://vet.test/knock", "")
+        told = "Your cat may knock a cup over because it wants you to come running, and you always do."
+        line, facts, asked = self.looked_up(ask, usual, {usual: [page]}, {page[1]: "All about pets, food and toys, and everything else that you need for them.\n" + told})
+        self.assertEqual(asked, [ask, usual, "cat", "cat behavior"])  # As many searches as before.
+        self.assertEqual(line.sources[0][0], "knock, https://vet.test/knock")
+        self.assertIn(told, facts)
+        self.assertIn(f'The facts answer "{usual}"', " ".join(line.notes))  # Only the model says that it is the same, so the user hears of it.
+        line, _, _ = self.looked_up(ask, usual, {}, {})
+        self.assertIn("No page was found that answers this question, only", " ".join(line.notes))
+        for other in ("why do cats sleep", "why do dogs bark", "cat", ""):  # Less than what was asked, or something else.
+            self.assertEqual(shorts.same_question("why do cats sleep on keyboards", other), "")
+
+    def test_he_stops_searching_when_three_pages_answer(self):
+        ask = "why do cats knock things off tables"
+        found = [("Why Do Cats Knock Things Over?", f"https://{n}.test/a", "") for n in "abc"]
+        line, _, asked = self.looked_up(ask, "", {ask: found}, {a: "Cats knock things off tables because something that falls is a toy to them." for _, a, _ in found})
+        self.assertEqual((asked, len(line.sources), line.notes), ([ask], 3, []))
+
+    def test_he_says_which_part_of_the_question_is_not_answered(self):
+        ask, page = "why do cats sleep on keyboards", ("Why do cats sleep so much?", "https://a.test/a", "")
+        line, _, _ = self.looked_up(ask, "", {ask: [page]}, {page[1]: "Cats sleep so much because a hunter has to save its strength for the night."})
+        self.assertIn("mentions: keyboards.", " ".join(line.notes))
+
+    def test_the_part_that_explains_is_kept(self):
+        """A shop's page names it on every line. The one place that says why was cut away."""
+        ask, page = "why is my cat knocking things off tables", ("Why cats knock things off tables", "https://a.test/a", "")
+        shop = "Does your cat knock things off tables? Then a mat for cats on tables is what you need, as a cat that knocks a cup off tables is a cat with no mat.\n" * 60
+        why = "A cat will knock a cup down because its paw is made to test whether small things are alive."
+        _, facts, _ = self.looked_up(ask, "", {ask: [page]}, {page[1]: shop + why + "\n" + shop})
+        self.assertIn(why, facts)
+
     def test_pages_have_to_be_about_the_topic(self):
         pages = [("Pink Flamingos", "a", "A film."), ("Flamingo", "b", "A bird."), ("FP-5 Flamingo", "c", "A missile.")]
         self.assertEqual(self.line({"about": [2, 9, 2]}).fitting("why flamingos are pink", pages), [pages[1]])

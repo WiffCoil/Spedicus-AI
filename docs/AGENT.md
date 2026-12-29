@@ -248,6 +248,7 @@ folder.
   or left out. Some steps are so well known that no source spells them out. Spedicus asks itself about those a second time, and
   `facts.txt` marks them COMMON KNOWLEDGE, so look at them before you post. It also shows what every other line rests on.
   Spedicus does not post a video with unconfirmed facts unless you say so.
+  When no page answers your question, or only a part of it, or only the same question in other words, the notes about the video say so.
 - **Your own words:** give it the exact script and it will not change them. It does tell you which
   lines it could not confirm.
 - **Your own pictures or clips:** say which folder. It looks at the photos and matches them to the
