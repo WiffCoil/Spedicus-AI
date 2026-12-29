@@ -10,7 +10,7 @@ from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
 CAST = {"star": "octopus", "place": "beach", "friend": "mouse", "wish": "cookie", "next": "birthday cake", "thrown": "teddy bear", "step": "balloon", "ride": "rocket", "treat": "banana", "toy": "guitar", "baby": "duck",
-        "monster": "ghost", "gift": "umbrella", "hiding": "pumpkin", "scare": "snail", "hat": "top hat", "shade": "umbrella", "radio": "radio"}
+        "monster": "ghost", "gift": "umbrella", "hiding": "pumpkin", "scare": "snail", "hat": "top hat", "shade": "umbrella", "radio": "radio", "noise": "drum", "weight": "rock"}
 
 
 class SilentTests(Base):
@@ -51,8 +51,45 @@ class SilentTests(Base):
         self.assertEqual({does["throws"]["what"], does["gives"]["what"]}, {"teddy bear"})
         self.assertEqual(does["gets it with"]["what"], does["jumps for"]["what"])
 
+    def test_every_story_can_be_built_with_every_choice_and_every_length(self):
+        said = {"the long swap": "a goat swaps things", "the noisy neighbour": "a goat with a loud neighbour", "the clumsy helper": "a clumsy friend"}
+        for shape, _ in silent.SHAPES.items():
+            if shape in said:
+                self.assertEqual(self.film().outline(said[shape])["shape"], shape)
+            film = self.film({"b_shape": shape})
+            film.box.private = True
+            for turn in range(7):  # Every place of every menu.
+                ask, big = film.ask, []
+
+                def chosen(role, request, form, **more):
+                    made = ask(role, request, form, **more)
+                    big.extend(form["properties"].get("a_friend", {}).get("enum", []))
+                    return {k: v["enum"][turn % len(v["enum"])] if k != "b_shape" and "enum" in (v := form["properties"][k]) else made[k] for k in made}
+                with mock.patch.object(silent, "SHAPES", {shape: silent.SHAPES[shape]}), mock.patch.object(film, "ask", chosen):
+                    c = film.outline("")
+                cast = [v for k, v in c.items() if k not in ("radio", "wish", "shape", "place", "shade") and v]
+                self.assertEqual(len(cast), len(set(cast)), c)
+                if shape == "the clumsy helper":
+                    self.assertLessEqual(set(big), set(silent.LARGE))
+                for seconds in range(25, 71):
+                    beats = film.beats(c, seconds)
+                    self.assertGreater(len(beats), 9)
+                    self.assertTrue(all(b["does"] in silent.ACTS and b["who"] for b in beats), c)
+                    self.assertEqual(len(film.telling(beats)), len(beats))
+                    self.assertEqual(beats[-1], silent.SHAPES[shape][0](c)[-1])  # Whatever is left out, it has its end.
+                    if shape in said:
+                        self.assertLessEqual(sum(silent.ACTS[b["does"]][0] for b in beats), max(seconds + 6, 44.5))
+            film.box.private = False
+
+    def test_what_failed_comes_back_as_the_answer(self):
+        swap, noise, help_ = (silent.SHAPES[name][0](CAST) for name in ("the long swap", "the noisy neighbour", "the clumsy helper"))
+        self.assertEqual([(b["who"], b["what"], b["to"]) for b in swap if b["does"] == "gives"], [("octopus", "teddy bear", "mouse"), ("octopus", "teddy bear", "duck"), ("duck", "umbrella", "octopus"), ("octopus", "umbrella", "mouse")])
+        self.assertEqual([b["who"] for b in noise if b["what"] == "drum" and b["does"] in ("steals", "gives")], ["octopus", "octopus"])  # It takes the noise away, and brings it back itself.
+        self.assertEqual([(b["who"], b["what"], b["happens"]) for b in help_ if b["does"] == "pushes"], [("mouse", "castle", "breaks"), ("octopus", "rock", ""), ("mouse", "rock", "rolls")])
+        self.assertIn("The mouse dances around a drum.", " ".join(self.film().telling([silent.Beat("mouse", "sleeps"), silent.Beat("mouse", "dances", "drum")])))
+
     def test_all_that_can_be_chosen_can_be_shown(self):
-        for names in (silent.BABIES, silent.SCARY, silent.TREATS, silent.GIFTS, silent.STEPS, silent.RIDES, silent.WEIGHTS, silent.HIDING, silent.TINY_SCARE, silent.GROUNDS.values()):
+        for names in (silent.BABIES, silent.SCARY, silent.TREATS, silent.GIFTS, silent.STEPS, silent.RIDES, silent.WEIGHTS, silent.NOISY, ["bed"], silent.HIDING, silent.TINY_SCARE, silent.GROUNDS.values()):
             for name in names:
                 self.assertTrue((realistic.READY / f"{name.replace(' ', '_')}.webp").is_file(), name)
         for who in (*silent.ACTORS, *silent.SCARY, *silent.BABIES):  # Everybody who acts has eyes to do it with.

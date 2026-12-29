@@ -1,4 +1,5 @@
 import json
+import random
 import re
 import threading
 import unittest
@@ -6,7 +7,7 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, realistic, shorts, stage_worker, town
+from spedicus.agent import addons, cartoon, folk, realistic, shorts, stage_worker, town
 from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
@@ -308,6 +309,80 @@ class CartoonTests(Base):
         self.assertEqual((shot["does"], shot["thing"]), ("throws", "sock"))
         film.remember()
         self.assertEqual(film.towns(), [{"thing": "worm", "fake": "sock"}])
+
+    def town(self, told, answer=lambda request, shape: SHOT):
+        film = self.cartoon(answer)
+        film.__class__ = town.Town
+        film.turn, film.thing, film.fake, film.where, film.leader = (told[k] for k in ("turn", "thing", "fake", "where", "leader"))
+        film.players = (film.leader,)
+        return film
+
+    def test_the_examples_obey_every_rule_themselves(self):
+        parts = [("town", "", ""), *town.BEATS]
+        self.assertGreaterEqual(min(sum(e["turn"] == turn for e in town.TOLD) for turn in town.TURNS), 2)
+        for key in ("thing", "fake"):
+            self.assertEqual(len({e[key] for e in town.TOLD}), len(town.TOLD))
+        for told in town.TOLD:
+            film, says = self.town(told), told["lines"]
+            film.crowd = tuple(n for n in folk.ready() if n not in ("you", film.leader)) + (film.leader,)
+            self.assertIn(film.leader, folk.ready())
+            self.assertIn(told["fake"], town.FAKES)
+            self.assertIn(told["where"], town.WHERE[:2])
+            self.assertEqual((len(says), says[0], says[4], says[-1]), (len(parts), f"In this town, everybody {film.having(told['thing'])}.", town.EXCEPT, film.close()))
+            for number, (say, (part, task, begins)) in enumerate(zip(says, parts)):
+                self.assertEqual(cartoon.line_fault(say), "", say)
+                if part not in ("me", "last") and number:
+                    self.assertEqual(film.wrong(say, says[:number], part, begins), "", say)
+            self.assertTrue(says[2].startswith(tuple(town.WHEN)), says[2])
+
+    def test_the_examples_can_be_shown(self):
+        parts = ["town", *(part for part, *_ in town.BEATS)]
+        for told in town.TOLD:
+            film, before, shots = self.town(told), None, []
+            film.crowd = ("mom", "dad", "kid", "doctor", "cook", "pirate")
+            cast = {name: {"alive": False, "looks": name} for name in (film.thing, film.fake)}
+            self.assertTrue(all(realistic.find(name, loose=False) for name in cast), told)
+            for say, part in zip(told["lines"], parts):
+                before = film.shot({**SHOT, "g_thing": film.thing}, {"say": say, "who": film.leader if part == "says" else "narrator", "part": part}, cast, before)
+                shots.append(before)
+                self.assertLessEqual({before["thing"], before.get("crowd", {}).get("thing", ""), before.get("crowd", {}).get("lead", "")} - {""}, set(cast))
+            turn, last = shots[-2:]
+            worn = lambda shot: shot["crowd"]["lead"] or shot["thing"]
+            self.assertEqual({"better": (last["crowd"]["thing"], worn(turn), last["who"]), "everyone": (turn["crowd"]["thing"], worn(last), turn["who"]),
+                              "alone": (last["crowd"]["thing"], worn(last), last["who"]), "crowned": (last["crowd"]["thing"], last["thing"], last["who"])}[told["turn"]],
+                             {"better": (film.fake, film.fake, "you"), "everyone": (film.fake, film.fake, "nobody"), "alone": ("", film.thing, "you"), "crowned": (film.thing, film.fake, "nobody")}[told["turn"]])
+            self.assertEqual(turn["place"], "street")
+
+    def test_the_example_shares_nothing_with_the_idea(self):
+        for told in town.TOLD:
+            idea = f"In this town, everybody wears a {told['thing']} on their head and hides a {told['fake']}"
+            for number in range(20):
+                chosen = town.example(idea, (), random.Random(number))
+                self.assertFalse(town.telling(idea) & town.telling(" ".join(chosen["lines"])), (idea, chosen["thing"]))
+        seen = []
+        for number in range(8):  # Every kind of end comes before one comes again.
+            seen.append(town.example("In this town, everybody has a strange rule", seen, random.Random(number))["turn"])
+        self.assertEqual([set(seen[:4]), set(seen[4:])], [set(town.TURNS)] * 2)
+
+    def test_a_town_is_told_to_its_end(self):
+        """Even by a model that never finds a surprise, and in every length."""
+        for told in town.TOLD:
+            for seconds in (20, 40):
+                def answer(request, shape):
+                    fields = shape["properties"]
+                    if "a_thing" in fields:
+                        return {"a_thing": "worm", "b_where": told["where"], "c_way": "walks", "d_fake": fields["d_fake"]["enum"][0], "e_leader": fields["e_leader"]["enum"][0]}
+                    return {"a_because": "", "b_say": ["Rain falls upward.", "Cows sing loudly.", "Seven doors open.", "Dad eats soup.", "Nobody sleeps tonight.", "Trains leave early.", "Moss grows quickly.", "Clocks stop ticking.", "Bells ring twice.", "Snow covers roofs."][int(re.search(r"Now line (\d+)", request)[1]) - 2]}
+                film = self.town(told, answer)
+                with mock.patch.object(town, "example", lambda *more: told):
+                    lines = film.story("In this town, everybody has a strange rule", seconds)
+                self.assertNotEqual(film.fake, told["fake"])
+                self.assertNotIn(told["thing"], " ".join(line["say"] for line in lines))
+                self.assertEqual([line["part"] for line in lines[-2:]], ["turn", "last"])
+                self.assertEqual(lines[-2]["say"], film.filled(town.TURNS[told["turn"]][2]))
+                self.assertEqual(lines[-1]["say"], film.close())
+                self.assertEqual(film.wrong(lines[-2]["say"], [line["say"] for line in lines[:-2]], "turn", town.BEATS[-2][2]), "")
+                self.assertEqual(film.towns()[-1]["turn"], told["turn"])
 
     def test_a_browser_that_draws_nothing_does_not_hang_forever(self):
         """There is no fixed limit for a long film, so this is what ends one that is stuck."""
