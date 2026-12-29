@@ -457,6 +457,7 @@ class Cartoon(shorts.Line):
 
     book, drawn, ending, kept_wishes, trouble, wants = None, None, ENDING, "", "", ""
     fresh = 4  # So many things are painted from scratch for one film. A graphics card needs a while for each.
+    crew_too = {}  # People that come with this kind of film.
     can_paint, folk = None, None  # Not known yet; and who can be in it, see folk.py.
     players = ()  # Who of the story is a person and no thing: a pirate, a chef.
     style = None  # An art style from styles.py. None is the usual look.
@@ -1022,7 +1023,7 @@ class Cartoon(shorts.Line):
         self.box.tell(f"8. Filming {round(length * shorts.RATE)} pictures.")
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
-        self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": self.folk.own if self.folk else {},
+        self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
                     "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), **({"tale": self.tale} if self.tale else {})}, self.temp)
         if lettering := styles.job(self.style):
             shutil.copy(styles.FONTS / lettering["font"], self.temp)

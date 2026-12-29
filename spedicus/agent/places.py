@@ -148,7 +148,7 @@ def room(place, r, look, wants, avoid):
             pieces.append({**new, "x": round(x + new["w"] / 2, 3), "y": top["top"], "z": round(top["z"] - (.08 if top["at"] == "wall" else -.02), 3), "turn": round(r.uniform(-.35, .35), 2)})
             x += new["w"] + r.uniform(.03, .3)
     lie = next((p for p in pieces if PARTS[p["part"]].get("lie")), None)
-    made = {"place": place, "look": look, "wall": r.choice(style["walls"]), "floor": r.choice(style["floors"]), "high": round(r.uniform(2.8, 3.35), 2), "beams": r.random() < style["beams"],
+    made = {"place": place, "look": look, "wall": r.choice(b.get("walls", style["walls"])), "floor": r.choice(b.get("floors", style["floors"])), "high": round(r.uniform(2.8, 3.35), 2), "beams": "walls" not in b and r.random() < style["beams"],
             "low": r.random() < .3, "view": r.choice(["hills", "city", "hills", "wood"]), "colours": colours, "pieces": pieces, "stand": [round(r.uniform(-.56, -.44), 2), round(r.uniform(-.12, .08), 2)], "thing": thing}
     if lie:
         made["lie"] = [lie["x"], round(lie["top"] + (.0 if PARTS[lie["part"]].get("front") else .1), 2), round(WALL + 1.28, 2) if PARTS[lie["part"]].get("front") else round(lie["z"] + .15, 2), 0 if PARTS[lie["part"]].get("front") else 1.5708]
