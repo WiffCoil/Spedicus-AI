@@ -14,12 +14,12 @@ from . import cartoon, explain, places, realistic, shorts, sound, styles
 # What the user says who wants one.
 ASKED = re.compile(r"\b(without|with no|no|not (really )?any) (any )?(words?|talking|voice ?over|voice|narrat\w+|speech|dialogue?)\b|\bword ?less|\bsilent (film|movie|story|cartoon|video|short)|\b(just|only|music[- ]only)( some| the| with)* music\b|\bmusic[- ]only\b", re.I)
 SMALL = "mouse rat hamster hedgehog squirrel frog chick bird duck rabbit cat snail turtle crab dove pigeon chicken otter penguin raccoon skunk".split()
-MIDDLE = "octopus dog fox pig sheep goat monkey koala sloth capybara beaver badger goose rooster owl swan flamingo seal turkey boar wolf panda robot snowman kangaroo lobster eagle parrot".split()
+MIDDLE = "octopus dog fox pig sheep goat monkey koala sloth capybara beaver badger goose rooster owl swan flamingo seal turkey boar wolf panda robot snowman kangaroo eagle parrot".split()
 LARGE = "elephant giraffe bear lion tiger cow horse camel dinosaur dragon crocodile shark whale zebra deer ox griffin gorilla ostrich leopard".split()
 ACTORS = [n for n in [*SMALL, *MIDDLE, *LARGE] if (realistic.READY / f"{n}.webp").is_file()]
 LEFT = "crab crocodile dolphin fish goldfish tropical_fish blowfish whale shark snail kangaroo turtle lobster honeybee lady_beetle ant".replace("_", " ").split()  # They look to the left in their pictures.
 BABIES = ["chick", "duck", "turtle", "penguin", "crocodile", "dinosaur", "dragon", "owl", "snail", "ostrich"]
-SCARY = ["ghost", "dragon", "monster", "robot", "alien", "dinosaur", "zombie", "slime", "bear", "shark"]
+SCARY = ["ghost", "dragon", "monster", "robot", "dinosaur", "wolf", "slime", "bear", "shark"]
 TREATS = ["cookie", "birthday cake", "honey pot", "slice of pizza", "doughnut", "ice cream", "banana", "red apple", "cheese wedge", "strawberry", "watermelon", "hamburger", "pear", "cherries", "pineapple", "peach", "hot dog", "carrot", "chocolate bar"]
 GIFTS = ["teddy bear", "umbrella", "soccer ball", "basketball", "running shoe", "top hat", "drum", "guitar", "broom", "sock", "crown", "radio", "balloon", "flower", "wrapped present", "candle"]
 STEPS = {"soccer ball": "rolls", "watermelon": "rolls", "package": "breaks", "pumpkin": "breaks", "snowman": "melts", "balloon": "explodes", "chair": "breaks", "mushroom": "breaks", "basketball": "rolls", "bucket": "breaks", "wastebasket": "breaks", "birthday cake": "splashes", "drum": "breaks"}
@@ -44,6 +44,7 @@ ACTS = {
     "fights over": (3.7, [("creak", .7), ("*", 2.1), ("thud", 2.4)], "{a} and {c} pull at {b}, and it {h}."), "laughs": (2.6, [], "{a} laughs."), "is scared of": (3.0, [("shake", .5)], "{a} is scared of {o}."),
 }
 MADE_BY = cartoon.MADE_BY
+EYES = json.loads((Path(__file__).with_name("stage") / "eyes.json").read_text(encoding="utf-8"))  # {who: [[x, y, how large] of each eye]}, as parts of the picture.
 
 
 def bare(idea):
@@ -200,13 +201,13 @@ class Film(explain.Film):
                   "beat": {k: v for k, v in b.items() if k not in ("tune", "place")}} for b in beats]
         shown = list(dict.fromkeys(n for b in beats for n in (b["who"], b["what"], b["to"], b["perch"]) if n))
         for name in shown:
-            self.drawn[name] = realistic.art(realistic.find(name, self.box.home, loose=False))
+            self.drawn[name] = {**realistic.art(realistic.find(name, self.box.home, loose=False)), **({"own": True} if name in EYES else {})}  # Their picture, and not the solid animal of that name.
         lines = [{"say": "", "who": "narrator"} for _ in beats]
-        self.sets = places.Rooms(self.box.home).design({s["place"]: [t for t, x in zip(told, shots) if x["place"] == s["place"]] for s in shots}, self.topic, {s["place"]: [] for s in shots}, {s["place"]: set(shown) for s in shots})
+        self.sets = places.Rooms(self.box.home).design({s["place"]: [t for t, x in zip(told, shots) if x["place"] == s["place"]] for s in shots}, self.topic, {s["place"]: [] for s in shots}, {s["place"]: {*shown, *EYES} for s in shots})  # No animal stands about that has no part.
         friend = c.get("friend") or c.get("baby") or c.get("monster") or ""
         self.tale = {"star": c["star"], "friend": friend, "stay": [n for n in (c["star"], friend, c.get("wish"), c.get("thrown"), c.get("hiding"), GROUNDS[c["place"]] if c["shape"] == "the kind one" else "") if n], "perch": GROUNDS[c["place"]],
                      "tall": {**{n: TALL.get(n, 240) for n in shown}, **{n: size(n, n == c["star"]) for n in shown if n in ACTORS or n in SCARY}, **({c["baby"]: 270} if c.get("baby") else {}), **({c["scare"]: 200} if c.get("scare") else {})},
-                     "alive": [n for n in shown if n in ACTORS or n in SCARY], "left": [n for n in shown if n in LEFT], "aim": [770, 860]}
+                     "alive": [n for n in shown if n in EYES], "left": [n for n in shown if n in LEFT], "aim": [770, 860], "eyes": {n: EYES[n] for n in shown if n in EYES}}
         shots.append(self.goodbye(channel))
         lines.append({"say": self.ending, "who": "narrator"})
         self.acted = beats

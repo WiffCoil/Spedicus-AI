@@ -194,6 +194,9 @@ class Studio:
         slow = mood in ("sad", "calm")
         for again in range(int((length or self.job["length"]) / bar / 4) + 1 if tune else 0):
             for at, step, lasts in tune:
+                if at % 4 == 0:  # On the strong beats it sings a note of the chord. Between them it may wander.
+                    chord = [(order[(again * 4 + at // 8) % len(order)] + k) % 7 for k in (0, 2, 4)]
+                    step = min(range(-1, 9), key=lambda s: (s % 7 not in chord, abs(s - step)))
                 pitch = root + 12 + scale[step % 7] + 12 * (step // 7)
                 self.put(song, (again * 32 + at) * beat / 2, self.note("bell" if slow else "whistle", pitch, max(0.3, lasts * beat / 2 * (1.6 if slow else 0.95))), 0.30 if slow else 0.17)
         return self.room(song, 1.6, 0.35) + dry

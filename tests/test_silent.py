@@ -55,6 +55,9 @@ class SilentTests(Base):
         for names in (silent.BABIES, silent.SCARY, silent.TREATS, silent.GIFTS, silent.STEPS, silent.RIDES, silent.WEIGHTS, silent.HIDING, silent.TINY_SCARE, silent.GROUNDS.values()):
             for name in names:
                 self.assertTrue((realistic.READY / f"{name.replace(' ', '_')}.webp").is_file(), name)
+        for who in (*silent.ACTORS, *silent.SCARY, *silent.BABIES):  # Everybody who acts has eyes to do it with.
+            self.assertTrue(1 <= len(silent.EYES.get(who, ())) <= 2, who)
+            self.assertTrue(all(0 <= x <= 1 and 0 <= y <= .65 and .005 < r < .2 for x, y, r in silent.EYES[who]), who)
         self.assertLessEqual(set(silent.GROUNDS), set(places.PLACES))
         code = (STAGE / "tale.js").read_text(encoding="utf-8")
         shown = {a or b for a, b in re.findall(r"^    (?:'([\w ]+)'|(\w+))\(t, A", code, re.M)}
