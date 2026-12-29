@@ -1,4 +1,38 @@
 {
+"stitch": {
+ "idea": "Everything is sewn. A needle runs ahead and the thread follows it, on linen, felt and jeans. To go on, somebody pulls a thread and the whole cloth gathers up to the side.",
+ "people": "rag dolls with button eyes, hair of wool and stuffed arms and legs",
+ "scenes": {
+  "stitched": {"acts": true, "is": "somebody and the thing are sewn onto the cloth, stitch after stitch", "needs": "", "marks": 0, "often": true, "both": true},
+  "hoop": {"acts": true, "is": "a wooden hoop holds the cloth tight, and the thing alone grows inside it", "needs": "thing", "marks": 1},
+  "tapestry": {"acts": true, "is": "a long old tapestry goes by, with hills, trees and somebody walking. For what was long ago, or a way that somebody goes", "needs": "", "marks": 2, "both": false},
+  "patches": {"is": "patches are sewn on a pair of jeans one after another, each with its word. For parts or kinds of the thing", "needs": "thing", "marks": 4},
+  "wrongside": {"is": "the neat picture is turned round, and one sees the mess of threads that makes it. For what nobody sees", "needs": "thing", "marks": 2},
+  "thread": {"is": "one thread runs from the spool to station after station. For first this, then that", "needs": "steps", "marks": 4},
+  "machine": {"is": "a sewing machine runs, and the cloth with everything on it goes by under its needle. For what changes with time", "needs": "change", "marks": 3},
+  "zip": {"becomes": true, "is": "a zip opens, and behind the one cloth is the other one. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "unpicked": {"acts": true, "later": true, "is": "the wrong word is unpicked thread by thread, and the right one is sewn in its place", "needs": "truth", "marks": 2},
+  "sampler": {"acts": true, "is": "the number in small crosses, with a border that grows around it", "needs": "number", "marks": 1},
+  "rip": {"acts": true, "is": "the cloth rips right through the picture. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "quilt": {"is": "a quilt, and in every field sits somebody with another idea. For what people think", "needs": "people", "marks": 3}
+ }
+},
+"xray": {
+ "idea": "The dark room of an x-ray doctor. A scanner goes over everything, and under its line it turns to glass, so that one sees what is inside. To go on, a bar of light scans the picture away.",
+ "people": "skeletons in the shape of a body, with a beating heart, and still they look happy, scared or angry",
+ "scenes": {
+  "scan": {"acts": true, "is": "the scanner goes over somebody and the thing, and both can be seen through", "needs": "", "marks": 0, "often": true, "both": true},
+  "parts": {"acts": true, "is": "the thing seen through, and its parts light up one after another with their names. For what is inside", "needs": "thing", "marks": 4},
+  "slices": {"is": "slice after slice through the thing, as in a big scanner. For what it is like deep inside", "needs": "thing", "marks": 1},
+  "target": {"is": "a target closes in on one spot of the thing, very near. For something small that matters", "needs": "thing", "marks": 1},
+  "tracer": {"is": "something bright runs through a tube, and station after station lights up. For first this, then that", "needs": "steps", "marks": 4},
+  "lightbox": {"becomes": true, "is": "two films beside each other on a light box. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "diagnosis": {"later": true, "is": "the first film is stamped wrong and falls off, and the second one shows what is true", "needs": "truth", "marks": 2},
+  "reading": {"is": "a gauge runs up to the number", "needs": "number", "marks": 1},
+  "alarm": {"acts": true, "is": "red light, and the line on the monitor goes wild. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "waiting": {"is": "skeletons in the waiting room, and each has another idea. For what people think", "needs": "people", "marks": 3}
+ }
+},
 "woodblock": {
  "idea": "Old Japanese woodblock prints. A picture is printed: first the black lines, then one color after another from its own block. To go on, the print is peeled off and the next one lies under it.",
  "people": "people in patterned robes with topknots and hairpins, who stop in a pose like actors on a print",
