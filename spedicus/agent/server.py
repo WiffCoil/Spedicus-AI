@@ -112,7 +112,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 "voices": {name: about[:2] for name, about in VOICES.items()}, "online": agent.toolbox.online, "busy": desk.lock.locked() and not desk.guest,
                 "suggestions": suggestions.list() if suggestions else [],
                 "speed": agent.llm.speed, "on_card": agent.llm.on_graphics_card(),
-                "chat": agent.chat, "private": agent.toolbox.private, "manner": agent.manner, "chat_folder": agent.folder, "messages": list(agent.shown), "leak": agent.leak, "youtube": agent.toolbox.youtube.connected,
+                "chat": agent.chat, "private": agent.toolbox.private, "manner": agent.manner, "chat_folder": agent.folder, "messages": list(agent.shown), "leak": agent.leak, "youtube": agent.toolbox.youtube.connected, "tiktok": agent.toolbox.tiktok.connected,
                 "chats": agent.chats.list() if agent.chats else []})
 
         def do_GET(self):
@@ -156,11 +156,11 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 if which:  # A bot looks whether the owner has answered.
                     state = next((d for d in state["decisions"] if d["id"] == which), None)
                 self._send(200 if state else 404, state or {"error": "That decision is no longer there."})
-            elif url.path == "/youtube":  # Back from Google's sign-in page.
-                query = parse_qs(url.query)
+            elif url.path in ("/youtube", "/tiktok/"):  # Back from the sign-in page of Google or TikTok.
+                query, site = parse_qs(url.query), url.path.strip("/")
                 try:
-                    agent.toolbox.youtube.finish(query.get("state", [""])[0], query.get("code", [""])[0])
-                    text = "YouTube is connected. You can close this tab and go back to Spedicus."
+                    getattr(agent.toolbox, site).finish(query.get("state", [""])[0], query.get("code", [""])[0])
+                    text = f"{'YouTube' if site == 'youtube' else 'TikTok'} is connected. You can close this tab and go back to Spedicus."
                 except PostError as exc:
                     text = str(exc)
                 self._send(200, f"<!doctype html><title>Spedicus</title><p style='font:18px system-ui;margin:15vh auto;"
@@ -221,10 +221,16 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 return self._update(data)
             if self.path == "/api/graphics" and graphics:
                 return self._graphics(data)
-            if self.path == "/api/youtube":
+            if self.path in ("/api/youtube", "/api/tiktok"):
                 if not self.headers.get("Origin"):  # Not from the page, so perhaps a bot with an account of its own.
                     return self._send(403, {"error": "Only the owner can do this, on Spedicus's own page."})
                 try:
+                    if self.path == "/api/tiktok":
+                        if data.get("key") or data.get("secret"):  # The slash at the end is there because TikTok's own examples have it.
+                            back = f"http://127.0.0.1:{self.server.server_address[1]}/tiktok/"
+                            return self._send(200, {"address": agent.toolbox.tiktok.begin(data.get("key", ""), data.get("secret", ""), back)})
+                        agent.toolbox.tiktok.disconnect()
+                        return self._send(200, {})
                     if data.get("client"):
                         back = f"http://127.0.0.1:{self.server.server_address[1]}/youtube"
                         return self._send(200, {"address": agent.toolbox.youtube.begin(data["client"], back)})

@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, silent, stories, styles, town, web, youtube, wordbook
+from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -140,7 +140,12 @@ SPECS = [
           "plan, planning a game or improving a website. Gives steps and mistakes to avoid.", ["task"], task=("string", "The task, in a few exact words.")),
     _spec("check_code", "Check the user's own program code for security holes, and save a report. Reads one file or a whole folder. Changes nothing.",
           ["path"], path=("string", "File or folder.")),
-    _spec("post_video", "Post a finished video to the user's YouTube channel. Only when the user asked for it to "
+    _spec("send_to_tiktok", "Put a finished video in the inbox of the user's TikTok account, where they finish it and post it themselves. This does "
+          "not post it. Only when the user asked for a video to go to TikTok.", ["video"],
+          video=("string", "The video file, such as Shorts/Title/video.mp4."),
+          again=("boolean", "Only if the user wants a video sent a second time."),
+          unconfirmed=("boolean", "Only if the user was told which facts are not confirmed and still wants it sent.")),
+    _spec("post_video", "Post a finished video to the user's YouTube channel, not to TikTok. Only when the user asked for it to "
           "be posted. The title and text come from post.txt next to the video.", ["video", "visibility"],
           video=("string", "The video file, such as Shorts/Title/video.mp4."),
           visibility=("string", "public, unless the user said private or unlisted."),
@@ -227,8 +232,9 @@ class Toolbox:
         self.approve = approve
         self.library = Library(library or self.home / "library", self.home / "library-index.db")
         self.online = online
-        self.youtube = youtube.YouTube(self.home)
+        self.youtube, self.tiktok = youtube.YouTube(self.home), tiktok.TikTok(self.home)
         self.made = []  # Finished files for the page to show.
+        self.went = []  # Videos that were posted, but could not be written down as such.
         self.said = []  # Finished texts for the page to show, word for word.
         self.asked, self.turn = "", 0  # The user's last message, and its number.
         self.refused, self.wished = {}, {}  # What waits for their word, and who may see each video.
@@ -632,37 +638,65 @@ class Toolbox:
         """Whether the user has spoken since this was refused. The model cannot agree for them."""
         return self.refused.setdefault(what, self.turn) < self.turn
 
-    def post_video(self, video, visibility, again=False, unconfirmed=False):
+    def _video(self, video):
         path = self._path(video)
         path = path / "video.mp4" if path.is_dir() else path
         if not path.is_file():
             raise FileNotFoundError(f"There is no video at {path}")
         if not self.online:
             raise ValueError("Spedicus was started offline.")
+        return path
+
+    def post_video(self, video, visibility, again=False, unconfirmed=False):
+        path = self._video(video)
         if visibility not in youtube.WHO:
             raise ValueError(f"Visibility is one of: {', '.join(youtube.WHO)}")
         # The user's word counts, not the model's. It also holds when they answer a question about the video.
         named = re.findall(r"\b(public|private|unlisted)", self.asked.lower()) or [self.wished.get(path, visibility)]
         visibility = self.wished[path] = visibility if visibility in named else named[-1]
-        record = path.with_name(f"{path.stem} posted.txt")
-        if record.exists() and not (again is True and (
-                re.search(r"\b(again|twice|re-?post|second time)\b", self.asked, re.I) or self._agreed(("again", path)))):
-            self._agreed(("again", path))
-            raise ValueError(f"Already posted: {record.read_text(encoding='utf-8').strip()}")
-        facts = path.with_name("facts.txt")
-        if facts.is_file() and not (unconfirmed is True and self._agreed(("facts", path))):
-            found = facts.read_text(encoding="utf-8")
-            if found.startswith(shorts.UNCONFIRMED):
-                self._agreed(("facts", path))
-                bad = [l for l in found.splitlines() if l.startswith("NOT CONFIRMED: ")][1:]
-                raise ValueError("Not posted, because these facts could not be confirmed. Show them to the user and ask "
-                                 "whether to post it anyway:\n" + ("\n".join(bad) or "All of them: no source could be reached."))
+        self._may_go(path, "YouTube", again, unconfirmed)
         title, text = youtube.read_post(path.parent)
         address = self.youtube.post(path, title, text, visibility, self.stopping)
         self.wished.pop(path)
-        with open(record, "a", encoding="utf-8") as file:
-            file.write(f"YouTube, {visibility}, {datetime.datetime.now():%Y-%m-%d %H:%M}: {address}\n")
+        self._went(path, f"YouTube, {visibility}", address)
         return f"Posted to YouTube as {visibility}: {address}\nYouTube may need some minutes to get it ready."
+
+    def send_to_tiktok(self, video, again=False, unconfirmed=False):
+        path = self._video(video)
+        self._may_go(path, "TikTok", again, unconfirmed)
+        title, text = youtube.read_post(path.parent)
+        there = self.tiktok.post(path, self.stopping)
+        self._went(path, "TikTok", "in the inbox, not posted")
+        return ("The video is in the user's TikTok inbox. It is NOT posted yet. " if there else
+                "The video was sent to TikTok, which is still working on it. It should be in the user's TikTok inbox in some minutes. It is NOT posted yet. ") + (
+            "Tell the user exactly that, and what is left for them to do: open TikTok on the phone, tap the message in the inbox, paste the text, "
+            f"switch on the label for AI-generated content, and post it. TikTok takes no text from here, so give them this one to copy:\n{title}\n\n{text}").strip()
+
+    def _went(self, path, where, how):
+        line = f"{where}, {datetime.datetime.now():%Y-%m-%d %H:%M}: {how}\n"
+        try:
+            with open(path.with_name(f"{path.stem} posted.txt"), "a", encoding="utf-8") as file:
+                file.write(line)
+        except OSError:  # It did go out. Saying that it failed would send it a second time.
+            self.went.append((path, line))
+
+    def _may_go(self, path, site, again, unconfirmed):
+        """Refuse a video that went to this site before, or has facts that are not confirmed, unless the user agreed."""
+        record = path.with_name(f"{path.stem} posted.txt")
+        before = (record.read_text(encoding="utf-8") if record.exists() else "") + "".join(line for sent, line in self.went if sent == path)
+        before = [l for l in before.splitlines() if l.strip() and l.startswith("TikTok") == (site == "TikTok")]  # Old ones are all from YouTube.
+        if before and not (again is True and (
+                re.search(r"\b(again|twice|re-?post|second time)\b", self.asked, re.I) or self._agreed(("again", site, path)))):
+            self._agreed(("again", site, path))
+            raise ValueError("Already " + ("posted: " if site == "YouTube" else "sent: ") + "\n".join(before))
+        facts = path.with_name("facts.txt")
+        if facts.is_file() and not (unconfirmed is True and self._agreed(("facts", site, path))):
+            found = facts.read_text(encoding="utf-8")
+            if found.startswith(shorts.UNCONFIRMED):
+                self._agreed(("facts", site, path))
+                bad = [l for l in found.splitlines() if l.startswith("NOT CONFIRMED: ")][1:]
+                raise ValueError("Not posted, because these facts could not be confirmed. Show them to the user and ask "
+                                 "whether to post it anyway:\n" + ("\n".join(bad) or "All of them: no source could be reached."))
 
     def write_file(self, path, content):
         target = self._path(path)

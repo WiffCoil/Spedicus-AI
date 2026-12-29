@@ -67,8 +67,9 @@ def _patiently(change):
             time.sleep(0.5)
 
 
-# What may be in a save file, and what it has to look like. Sign-ins and codes (youtube.json,
-# guest-code.txt) and what can be downloaded or made again (addons, indexes) are left out on purpose.
+# What may be in a save file, and what it has to look like. Sign-ins and codes (youtube.json, tiktok.json,
+# guest-code.txt), and what can be
+# downloaded or made again (addons, indexes) are left out on purpose.
 
 def _texts(what, *names):
     return isinstance(what, dict) and all(isinstance(what.get(name), str) for name in names)

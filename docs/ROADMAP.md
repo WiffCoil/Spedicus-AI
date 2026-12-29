@@ -8,6 +8,7 @@
 - Short videos from a topic or script, with voiceover, music, sounds, captions, animation and a fact check
 - Cartoons that it invents, draws, directs and films by itself
 - Posting finished videos to YouTube
+- Sending finished videos to your TikTok inbox, where you post them yourself. Not tried with a real account yet
 - In charge of other bots: they ask for a yes or no, and it learns from your corrections
 - Safety protocol 10: it turns itself off when data or memory is leaking
 - Reading pictures, photos of text and PDFs, scanned ones too
@@ -26,7 +27,7 @@
 - Guest access on your own network, with suggestions you approve
 
 ## Next
-1. **Posting to TikTok and Instagram**, and on a schedule. See the plan below
+1. **Posting to Instagram**. See below what is in the way
 2. **Training the model itself**: see [LEARNING.md](LEARNING.md) for what is still needed
 
 ## Looked at and left out
@@ -36,15 +37,25 @@
 ## Paused
 - **Guest access from the internet**: for now, friends download their own copy instead
 
-## Plan for posting to TikTok and Instagram
+## What is in the way of posting to Instagram
 
-Checked in December 2026. Both need your own account and a free developer app, and change their rules often.
+Checked in December 2026 in Meta's documentation. Your own account does not need Meta's review, but there are two ways in,
+and neither fits a program on your PC yet:
 
-- **TikTok:** an app that TikTok has not reviewed can only post privately. The other way is to send the
-  video to your TikTok inbox, where you finish and post it yourself in the app.
-- **Instagram:** needs a professional account and a Meta developer app. Reels go through Meta's upload
-  service. Whether your own account works without Meta's review still has to be tried.
-- **Schedule:** let Spedicus make and post on fixed days, after you have approved the first few.
+- **Instagram Login**, the simple one, only takes a video from a public web address. Yours is on your PC, and Spedicus
+  does not put your files on the internet. Uploading a file is ["only for apps that have implemented Facebook Login for
+  Business"](https://developers.facebook.com/docs/instagram-platform/content-publishing/).
+- **Facebook Login for Business** can upload a file. It needs a professional account that is linked to a Facebook Page, more
+  permissions, and a way back from the sign-in to your PC. Meta wants a secure address (https) for that, and
+  [allowed `http://localhost` only for apps in development mode](https://developers.facebook.com/blog/post/2018/06/08/enforce-https-facebook-login/).
+  Whether that still holds has to be tried with a real Meta app.
+
+**Next step:** somebody with a professional account, a linked Page and a Meta app tries that sign-in. If it works, the
+upload can be built like the one for TikTok.
+
+## To try with a real account
+
+- **TikTok:** the sign-in, and whether an app in TikTok's Sandbox may send to the inbox before TikTok has approved it.
 
 ## Housekeeping
 - Protect the `main` branch on GitHub
