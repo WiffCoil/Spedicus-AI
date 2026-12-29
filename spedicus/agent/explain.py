@@ -486,10 +486,11 @@ class Film(cartoon.Cartoon):
         hard = len(HARD.findall(" ".join(says)))
         seen = sum(bool(built(plain(s)[0]) or art.subjects(plain(s)[0])) for s in says) / len(says)  # What nobody can draw is dull to look at.
         parts = [stories.telling(s) for s in self.steps.splitlines()]  # It has to tell how it goes, and not whatever else comes to mind.
-        told = sum(any(len(p & stories.telling(s)) > 1 for s in says) for p in parts) / max(1, len(parts))
+        fits = [max(range(len(says)), key=lambda n: len(p & stories.telling(says[n]))) for p in parts]  # Each step in a line of its own. One line that mixes three of them tells none.
+        told = len({n for n, p in zip(fits, parts) if len(p & stories.telling(says[n])) > 1}) / max(1, min(len(parts), len(says)))
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
-        return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .2 * any("?" in s for s in says[1:len(says) // 2 + 1])
-                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen + .4 * told - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
+        return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .1 * any("?" in s for s in says[1:len(says) // 2 + 1])
+                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen + .6 * told - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
                 - .15 * sum(any(n < len(says) - 1 and self.same(s, o) or echoes(s, o) for o in says[:n]) for n, s in enumerate(says)) - .15 * sum(bool(EMPTY.fullmatch(s)) for l in says for s in shorts.split_script(l)))
 
     def same(self, say, other):
