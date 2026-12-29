@@ -28,7 +28,7 @@ class ExplainTests(Base):
                 return {"lines": [list(p) for p in props]}
             if shape is explain.KIND:
                 return {"kind": explain.FILMS["body"]["kind"]}
-            if shape is explain.LIVES:
+            if shape in (explain.LIVES, explain.LIVED):
                 return {"b_home": "kitchen"}
             self.assertNotIn("hugs", shape["properties"]["e_does"]["enum"])
             self.assertNotIn("talks", shape["properties"]["h_thing_does"]["enum"])
@@ -251,12 +251,107 @@ class ExplainTests(Base):
         self.assertTrue(explain.meets("When you flip the switch, the tube glows."))
         self.assertFalse(explain.meets("Electricity flows through the tube when you switch it on."))
 
+    def test_a_story_of_the_storybook_keeps_its_facts(self):
+        """The pig on trial wore a coat, was executed and walked free, all in one film."""
+        card = explain.CARDS["Why did a French court put a pig on trial?"]
+        story = " ".join([*card["steps"], card["surprise"], card["moment"]])
+        for new, old, good in (("The judge says the pig must wear a coat and carry a gavel.", card["steps"][3], False), ("And yes, the pig was found guilty.", card["steps"][3], True), ("The pig was not found guilty.", card["steps"][3], False),
+                               ("In 1475 a pig in a French village was charged with a killing.", card["steps"][0], False), ("So her six piglets were charged as well.", card["steps"][2], True), ("Watch her six piglets get charged too.", card["steps"][2], False),
+                               ("Her six piglets and a goat were charged too.", card["steps"][2], False)):
+            self.assertEqual(explain.faithful(new, old, story), good, new)
+        for question, card in explain.CARDS.items():
+            self.assertGreater(len(card.get("end", "").split()), 6, question)
+            self.assertRegex(card["end"], r"^(So|Case closed)\b")
+            self.assertNotIn(card["end"], card["steps"])
+        film = self.film()
+        film.topic, film.card, asked = "a pig on trial", explain.CARDS["Why did a French court put a pig on trial?"], []
+
+        def ask(role, request, form, *_, **__):
+            asked.append(request)
+            if "lines" in form["properties"]:
+                return {"lines": ["You wear a wig.", "Why?", "In 1457 somebody charged a pig in a French village with a killing.", "She got a coat.", "Her six piglets were charged too."]}
+            return {"a_shows": ["pig"], "d_title": "The dragon in court", "e_post": "A pig in court.", "f_hashtags": ["#pig"]}
+        film.ask, film.question = ask, "Why did a French court put a pig on trial?"
+        script = film.from_the_book([*film.card["steps"], film.card["surprise"]])
+        says = [l["say"] for l in script["lines"]]
+        self.assertEqual(says[0], film.card["moment"])
+        self.assertEqual(says[1], "So why did a French court put a pig on trial?")
+        self.assertEqual(says[2], "In 1457 somebody charged a pig in a French village with a killing.")
+        self.assertEqual(says[3], film.card["steps"][1])  # The coat stays out of it.
+        self.assertEqual(says[-1], film.card["end"])
+        self.assertEqual(script["title"], film.question)  # There was no dragon.
+        self.assertIn("As it is written. He had said: She got a coat.", "\n".join(film.diary))
+
+    def test_a_creature_of_legend_is_told_as_the_stories_tell_it(self):
+        """The griffin broke its egg and flew off, and in the next line the egg was "just a drawing"."""
+        for topic, about in (("how a griffin egg hatches", "griffin"), ("how does a griffin egg work", "griffin"), ("dragons", "dragon"), ("a video about mermaids", "mermaid"), ("is the kraken real", "kraken")):
+            self.assertIn(about, explain.card_of(topic).lower(), topic)
+        for topic in ("how dragons fly", "why dragonflies are so fast", "how a griffin sleeps"):
+            self.assertEqual(explain.card_of(topic), "", topic)
+        for said, is_one in (("how dragons fly", True), ("dragonflies", False), ("the komodo dragon", False), ("dragon fruit", False), ("vampire bats", False), ("a werewolf", True), ("cats", False)):
+            self.assertEqual(bool(explain.LEGEND.search(said)), is_one, said)
+        for topic, about in (("why do I hate my own voice on recordings", "voice"), ("why are mosquitoes biting me", "mosquito"), ("why do bees die when they sting", "honeybee"), ("the great emu war", "australia"), ("why does time fly when you get older", "years")):
+            self.assertIn(about, explain.card_of(topic).lower(), topic)
+        for topic in ("how phones work", "a video about pigs", "how bees make honey", "why do cats bite", "why does the sky turn black at night", "how chess was invented"):
+            self.assertEqual(explain.card_of(topic), "", topic)
+        for say in ("It's just a drawing.", "Griffins do not exist.", "The shell is just flat paper.", "The old stories were made up.", "So now you know dragons are fake and never flew."):
+            self.assertTrue(explain.NOT_REAL.search(say), say)
+        for card in explain.CARDS.values():
+            for step in (*card["steps"], card["surprise"], card["moment"]):
+                self.assertFalse(card.get("about") and explain.NOT_REAL.search(step), step)
+            self.assertTrue(not card.get("about") or card["home"] in explain.FABLED)
+        self.assertEqual(explain.built("But the griffin tears the thief to pieces."), "griffin")  # Nobody cries there.
+        self.assertEqual([explain.cartoon.place_of(say, explain.HINTS) for say in ("You walk into a church.", "Up on the mountain peak, it builds a nest.", "Far away, in a cave.")], ["church", "mountain", "mountain"])
+        film = self.film()
+        film.topic, film.question = "how dragons fly", "How do dragons fly?"
+        self.assertEqual(film.kind(["They flap."]), "legend")
+        lines = [{"say": say, "who": "narrator"} for say in ("You walk into a church, and a griffin egg hangs there.", "So how did people get hold of a griffin egg?", "Up in the mountains, a griffin guards its gold.", "Then a thief wants the gold.")]
+        film = self.film()
+        film.topic, film.question = "griffin eggs", "How did people get hold of a griffin egg?"
+        film.card = explain.CARDS[film.question]
+        shots = film.direct(lines, film.props(lines))
+        self.assertEqual([s["place"] for s in shots], ["church", "church", "mountain", "mountain"])
+        lines = [{"say": say, "who": "narrator"} for say in ("A griffin egg hangs there.", "The old book shows a half-eagle, half-lion creature.")]
+        film.props(lines)
+        self.assertEqual([n for n in lines[1]["named"] if n in ("griffin", "eagle", "lion")], ["griffin"])
+        self.assertTrue(explain.MIXED.search("It is a half-eagle, half-lion creature.") and explain.MIXED.search("A griffin is half eagle and half lion.") and not explain.MIXED.search("Half of the eagles left."))
+        self.assertNotIn("snow-capped mountain", [s[k] for s in shots for k in ("thing", "also")])
+        self.assertEqual(explain.built("It lines the nest with shiny gold."), "nest")
+        self.assertEqual(explain.built("shiny gold"), "pile of gold")
+
+    def test_he_tells_what_happens_and_not_where_to_look(self):
+        """Three lines of the griffin film began with "But look at", "Now see" and "Then watch"."""
+        for say, better in (("But look at the old book, and it shows a griffin in the mountains.", "But the old book shows a griffin in the mountains."),
+                            ("Now see the mountain peak, where the griffin builds a nest.", "Now, at the mountain peak, the griffin builds a nest."), ("Watch the pot, and it boils over.", "The pot boils over."),
+                            ("You see a church, and it is dark.", "You see a church, and it is dark."), ("The gas glows.", "The gas glows.")):
+            self.assertEqual(explain.unpointed(say), better)
+        self.assertTrue(explain.LOOK_THERE.match("Then watch the thief climb up at night."))
+        self.assertFalse(explain.LOOK_THERE.match("The thief looks at the gold."))
+
+    def test_a_film_does_not_take_back_its_question(self):
+        """"How do dragons fly in the old stories?" was answered with: "So they cannot fly." """
+        for question, say, is_so in (("How do dragons fly in the old stories?", "So they cannot fly.", True), ("Why does bread go stale?", "Bread does not go stale.", True),
+                                     ("Why does bread go stale?", "It is not the bread.", False), ("Why do owls turn their heads?", "Owls cannot move their eyes.", False), ("How do penguins sleep?", "They never sleep for more than ten seconds.", False),
+                                     ("Why don't birds on a wire get a shock?", "The birds do not get a shock.", False), ("Why does bread go stale?", "Then why doesn't it go stale?", False)):
+            self.assertEqual(explain.takes_back(question, say), is_so, say)
+
+    def test_a_line_is_not_wrong_because_it_is_right(self):
+        """Not right: "But the dragon breathes fire to warm its big body." Because: "The dragon breathes fire to warm its big body." And out it went."""
+        for say, how, same in (("But the dragon breathes fire to warm its big body.", "The dragon breathes fire to warm its big body.", True),
+                               ("This gas gets hot.", "This gas gets hot when electricity runs through it.", True),
+                               ("The beans are green inside.", "The beans are brown inside.", False), ("The glass gets hot.", "The glass does not get hot.", False),
+                               ("The dog bites the man.", "The man bites the dog.", False), ("It has 3 legs.", "It has 4 legs.", False)):
+            self.assertEqual(explain.agrees(say, how), same, say)
+
     def test_the_twist_is_told_once(self):
         """The gas gets hot in one line, and so the twist that it is the gas and not the glass counted as told."""
-        steps = "- A tube holds a gas.\n- The gas gets hot and glows.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
+        steps = "- A glass tube holds a gas inside.\n- The gas gets hot and glows.\n- The light shines through the glass.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
         says = ["You see a neon sign.", "The gas inside gets so hot it starts to glow.", "Now the light shines through the glass wall."]
         self.assertTrue(explain.untold(says, steps, "why neon signs glow").startswith("Most people think"))
         self.assertEqual(explain.untold([*says, "But the glass itself is not glowing."], steps, "why neon signs glow"), "")
+        card = explain.CARDS["How did people get hold of a griffin egg?"]
+        legend = "\n".join(f"- {s}" for s in [*card["steps"], card["surprise"]])
+        self.assertEqual(explain.untold([card["moment"], "So the egg in the church is just an ostrich egg."], legend, "griffin egg"), "")
 
     def test_nothing_comes_out_of_nowhere(self):
         steps = "\n".join(["- In every corn there is a tiny drop of water.", "- Around it is a hard shell that lets nothing out.", "- In the heat the water turns to steam.",

@@ -110,6 +110,31 @@
     "And the truth is, nobody knows. Everyone who got the joke has been gone for centuries.",
     "But he's still in there. Still losing."
    ]
+  },
+  "legend": {
+   "when": "a creature that lives only in old stories, such as a dragon, and what the stories tell about it",
+   "beats": [
+    "\"you\" live in the old days, and the creature is close to you",
+    "the question, with a question mark, asked the way the old stories would answer it",
+    "what it looks like, in the old stories",
+    "what it does or guards, one step in each line, and each step leads to the next",
+    "what people did because of it",
+    "how it ends in the stories",
+    "And here's the twist: what was really behind it, which one can still see today",
+    "back to the first moment: So, and now it looks different and a little funny"
+   ],
+   "question": "How did you get past a basilisk?",
+   "lines": [
+    "You're crossing a desert, a long time ago. And you've got a rooster under your arm.",
+    "So why on earth would you carry a rooster?",
+    "Because of the basilisk. In the old stories, that's the king of the snakes. It even wears a little crown.",
+    "It only has to look at you, and you drop dead.",
+    "The grass burns where it crawls. Even stones crack.",
+    "But the king is afraid of one thing. A rooster that crows!",
+    "So travelers took one along, and at the first cock-a-doodle-doo, the monster ran.",
+    "And here's the twist. Rich people really had dried basilisks at home. Somebody had cut them out of a flat fish.",
+    "So nobody ever met the king of the snakes. But the rooster got a very nice trip."
+   ]
   }
  },
  "ideas": [
@@ -130,6 +155,10 @@
    "riddle"
   ],
   [
+   "How did people get hold of a griffin egg?",
+   "legend"
+  ],
+  [
    "Why does metal feel colder than wood in the same room?",
    "riddle"
   ],
@@ -140,6 +169,10 @@
   [
    "How does a chameleon change its color?",
    "riddle"
+  ],
+  [
+   "How does a dragon breathe fire in the old stories?",
+   "legend"
   ],
   [
    "Why do onions make you cry?",
@@ -154,6 +187,10 @@
    "riddle"
   ],
   [
+   "Why did kings pay a fortune for the horn of a unicorn?",
+   "legend"
+  ],
+  [
    "How does noise-cancelling make a loud plane quiet?",
    "riddle"
   ],
@@ -164,6 +201,10 @@
   [
    "Who ruined your battery overnight?",
    "case"
+  ],
+  [
+   "Why did sailors see mermaids in the sea?",
+   "legend"
   ],
   [
    "Who made your bread go hard?",
@@ -178,6 +219,10 @@
    "case"
   ],
   [
+   "How does a phoenix come back from its own ashes?",
+   "legend"
+  ],
+  [
    "Why did your houseplant die?",
    "case"
   ],
@@ -190,6 +235,10 @@
    "case"
   ],
   [
+   "What was the kraken that sailors were afraid of?",
+   "legend"
+  ],
+  [
    "Why do airplane windows have a tiny hole?",
    "invention"
   ],
@@ -200,6 +249,10 @@
   [
    "Why do jeans have tiny metal rivets?",
    "invention"
+  ],
+  [
+   "Why does a cyclops have only one eye?",
+   "legend"
   ],
   [
    "Why does a zipper hold so tight?",
@@ -240,6 +293,126 @@
   [
    "How did the stones of Stonehenge get there?",
    "mystery"
+  ],
+  [
+   "Why does your own voice sound wrong in a recording?",
+   "riddle"
+  ],
+  [
+   "Why is a microwave burrito hot at the ends and frozen in the middle?",
+   "riddle"
+  ],
+  [
+   "Why does a honeybee die after she stings you?",
+   "riddle"
+  ],
+  [
+   "Why does a pile of clothes look like a person at night?",
+   "riddle"
+  ],
+  [
+   "Why do the years go by faster when you get older?",
+   "riddle"
+  ],
+  [
+   "Why does your phone die in the cold?",
+   "riddle"
+  ],
+  [
+   "Why does your foot fall asleep?",
+   "riddle"
+  ],
+  [
+   "Why does everything go black when you stand up too fast?",
+   "riddle"
+  ],
+  [
+   "Why do you suddenly fall just before you fall asleep?",
+   "riddle"
+  ],
+  [
+   "Why do you forget what you wanted when you walk into another room?",
+   "riddle"
+  ],
+  [
+   "Why does your tongue stick to a frozen pole?",
+   "riddle"
+  ],
+  [
+   "Why does rain smell so good?",
+   "riddle"
+  ],
+  [
+   "How does a frog freeze all winter and hop away in spring?",
+   "riddle"
+  ],
+  [
+   "Why do mosquitoes bite you and not your friends?",
+   "riddle"
+  ],
+  [
+   "Why should you never throw water on burning oil?",
+   "riddle"
+  ],
+  [
+   "How could a horse do math in front of a crowd?",
+   "mystery"
+  ],
+  [
+   "How could a machine beat people at chess in 1770?",
+   "mystery"
+  ],
+  [
+   "Why did London close its curtains against a smell in 1858?",
+   "mystery"
+  ],
+  [
+   "Why did Russia once tax beards?",
+   "mystery"
+  ],
+  [
+   "Why did Australia send machine guns against birds?",
+   "mystery"
+  ],
+  [
+   "Why did people in Britain believe that spaghetti grows on trees?",
+   "mystery"
+  ],
+  [
+   "How can syrup destroy a street?",
+   "mystery"
+  ],
+  [
+   "Why did a French court put a pig on trial?",
+   "mystery"
+  ],
+  [
+   "Why does an elevator have a button to close the door that does nothing?",
+   "invention"
+  ],
+  [
+   "How does somebody turn into a werewolf in the old stories?",
+   "legend"
+  ],
+  [
+   "Why did people dig up the dead to look for a vampire?",
+   "legend"
+  ],
+  [
+   "How do you fight Medusa when one look turns you to stone?",
+   "legend"
+  ],
+  [
+   "How do you get out of the maze of the Minotaur?",
+   "legend"
+  ],
+  [
+   "Who left the giant footprints of the yeti in the snow?",
+   "legend"
+  ],
+  [
+   "Who is on the most famous photo of the Loch Ness monster?",
+   "legend"
   ]
  ],
  "cards": {
@@ -254,7 +427,8 @@
     "So it is free to notice a new smell that matters, like smoke or bad milk.",
     "When you are away for a week, your nose forgets, and you smell your house again for a moment."
    ],
-   "surprise": "Your house has a smell all the time, and every guest can smell it but you."
+   "surprise": "Your house has a smell all the time, and every guest can smell it but you.",
+   "end": "So your house does have a smell. Your nose is just too polite to mention it."
   },
   "Why do your fingers wrinkle in the bathtub?": {
    "moment": "You sit in the bathtub, and your fingers turn into old raisins.",
@@ -267,7 +441,8 @@
     "The folds work like the grooves of a tire: water runs away through them.",
     "So wet fingers can hold wet things better."
    ],
-   "surprise": "The skin does not just soak up water: your nerves do it on purpose."
+   "surprise": "The skin does not just soak up water: your nerves do it on purpose.",
+   "end": "So the next time you turn into a raisin, say thank you: you just got a better grip."
   },
   "Why can a cat fall and land on its feet?": {
    "moment": "You see a cat slip off the shelf upside down, and it lands on its feet.",
@@ -280,7 +455,8 @@
     "Its back is so bendy that both halves can turn one after the other.",
     "It stretches out its legs, and they fold like springs when it lands."
    ],
-   "surprise": "The cat turns in the air with nothing to push against."
+   "surprise": "The cat turns in the air with nothing to push against.",
+   "end": "So when your cat slips off the shelf again, it is already turning for the landing."
   },
   "How does a woodpecker hit a tree all day without a headache?": {
    "moment": "You hear a loud knocking in the park, and it is a bird hitting a tree with its face.",
@@ -293,7 +469,8 @@
     "What saves the bird is its size: its brain is tiny and very light.",
     "A tiny, light brain is hardly squeezed when it stops."
    ],
-   "surprise": "Its head is no cushion at all: it is as stiff as a hammer."
+   "surprise": "Its head is no cushion at all: it is as stiff as a hammer.",
+   "end": "So the bird in the park is fine. Only the tree has a headache."
   },
   "Why does metal feel colder than wood in the same room?": {
    "moment": "You touch the metal door handle in the morning, and it feels like ice.",
@@ -305,7 +482,8 @@
     "Wood carries warmth away slowly, so your hand stays warm.",
     "Your skin does not feel how cold a thing is, it feels how fast it loses warmth."
    ],
-   "surprise": "Metal and wood in one room are exactly equally warm."
+   "surprise": "Metal and wood in one room are exactly equally warm.",
+   "end": "So the door handle was never cold. It was just stealing your warmth."
   },
   "Why does popcorn pop?": {
    "moment": "You put a bag of corn in the microwave, and it starts shooting.",
@@ -318,7 +496,8 @@
     "The soft white part inside gets hot and turns to jelly.",
     "The shell bursts, and the white part blows up like foam and gets hard at once."
    ],
-   "surprise": "A corn with a tiny crack never pops, because its steam gets out."
+   "surprise": "A corn with a tiny crack never pops, because its steam gets out.",
+   "end": "So the bag in your microwave is full of tiny steam engines, and they all blow up for you."
   },
   "How does a chameleon change its color?": {
    "moment": "You look at a green lizard, and a minute later it is yellow and red.",
@@ -331,7 +510,8 @@
     "Now they throw back yellow and red light.",
     "So other chameleons see from far away that it is angry or in love."
    ],
-   "surprise": "It mostly does it to show its mood, and not to hide."
+   "surprise": "It mostly does it to show its mood, and not to hide.",
+   "end": "So if that lizard turns yellow and red in front of you, you have just been told off."
   },
   "Why do onions make you cry?": {
    "moment": "You cut an onion for dinner, and suddenly you are crying.",
@@ -344,7 +524,8 @@
     "Your eyes feel the sting, and your brain orders tears to wash it away.",
     "A cold onion lets out less of the gas, so it makes you cry less."
    ],
-   "surprise": "It is not the smell: the onion is defending itself against being eaten."
+   "surprise": "It is not the smell: the onion is defending itself against being eaten.",
+   "end": "So you are not sad about the onion. The onion just won."
   },
   "How do bees tell each other where the flowers are?": {
    "moment": "You leave your juice outside, and ten minutes later all the bees know.",
@@ -357,7 +538,8 @@
     "The longer she wiggles, the farther away the flowers are.",
     "The other bees feel the dance with their feelers and fly there."
    ],
-   "surprise": "The bee dances a map, in the dark."
+   "surprise": "The bee dances a map, in the dark.",
+   "end": "So when a bee finds your juice, remember: she is about to go home and dance about it."
   },
   "Why does your stomach growl in a quiet room?": {
    "moment": "You sit in a silent classroom, and your stomach roars like a bear.",
@@ -370,7 +552,8 @@
     "The air makes bubbles in the juice, and that is the noise.",
     "A full stomach makes it quieter, like a pillow, but an empty one is like a drum."
    ],
-   "surprise": "It growls after a meal as well, but then the food makes it quieter."
+   "surprise": "It growls after a meal as well, but then the food makes it quieter.",
+   "end": "So when it roars in class again, just say that the drum is empty."
   },
   "How does noise-cancelling make a loud plane quiet?": {
    "moment": "You sit in a roaring plane, press one button, and the roar is gone.",
@@ -383,7 +566,8 @@
     "The two meet at your ear and cancel each other out.",
     "It works best with a steady deep hum, so you still hear a baby cry."
    ],
-   "surprise": "The headphones make things quiet by playing even more sound."
+   "surprise": "The headphones make things quiet by playing even more sound.",
+   "end": "So the quiet in your headphones is really two noises that cancel each other out."
   },
   "How can a heavy steel ship float?": {
    "moment": "You drop a spoon in the water, and it sinks, but a giant steel ship does not.",
@@ -396,7 +580,8 @@
     "So it pushes a giant heap of water aside, and that water is as heavy as the whole ship.",
     "If water gets in through a hole, the air goes out, and the ship sinks."
    ],
-   "surprise": "Pressed into one solid block, the same ship would sink like a stone."
+   "surprise": "Pressed into one solid block, the same ship would sink like a stone.",
+   "end": "So the spoon sinks and the ship floats, because the ship brings its own air along."
   },
   "Who ruined your battery overnight?": {
    "moment": "You put your phone down almost full, and in the morning it is nearly dead.",
@@ -408,7 +593,8 @@
     "It sends louder and louder to reach the tower, and that eats the battery.",
     "In flight mode it stops searching, and the battery stays almost full."
    ],
-   "surprise": "The bad signal is the worst one: the phone was shouting all night."
+   "surprise": "The bad signal is the worst one: the phone was shouting all night.",
+   "end": "Case closed: put your phone in flight mode tonight, and it can stop shouting."
   },
   "Who made your bread go hard?": {
    "moment": "You left the bread out for two days, and now you could hammer a nail with it.",
@@ -421,7 +607,8 @@
     "When the bread is cold, the starch slowly goes back into stiff rows and holds the water tight.",
     "Heat loosens the rows again, so old bread gets soft for a while when you toast it."
    ],
-   "surprise": "Bread goes hard even in a closed bag, and in the fridge it happens faster."
+   "surprise": "Bread goes hard even in a closed bag, and in the fridge it happens faster.",
+   "end": "Case closed: put down the hammer, and give your bread to the toaster."
   },
   "Why is your room full of dust again?": {
    "moment": "You cleaned the shelf on Monday, and on Friday it is gray again.",
@@ -433,7 +620,8 @@
     "All of it is so light that it floats in the air.",
     "Whenever you walk by, it flies up again, and at night it sinks down on your shelf."
    ],
-   "surprise": "Most of it is not your skin, and a lot of it walked in on your shoes."
+   "surprise": "Most of it is not your skin, and a lot of it walked in on your shoes.",
+   "end": "Case closed: clean the shelf on Monday, and by Friday you have carried in the next load yourself."
   },
   "Who stole your other sock?": {
    "moment": "You wash ten socks, and nine come back.",
@@ -444,7 +632,8 @@
     "The third suspect is the dryer: dry clothes rub together and stick, so the sock rides away inside a sweater.",
     "The last suspect is you: one sock never got into the wash and lies under the bed."
    ],
-   "surprise": "The sock is mostly still at home, stuck where nobody looks."
+   "surprise": "The sock is mostly still at home, stuck where nobody looks.",
+   "end": "Case closed: before you buy new socks, look where nobody looks."
   },
   "Why did your houseplant die?": {
    "moment": "You water your plant every single day, and it still hangs its head.",
@@ -457,7 +646,8 @@
     "They rot, and rotten roots cannot drink.",
     "So the leaves hang down as if it was thirsty, and you give it even more water."
    ],
-   "surprise": "Most of them do not die of thirst: they drown."
+   "surprise": "Most of them do not die of thirst: they drown.",
+   "end": "Case closed: put the watering can down, and let your plant breathe."
   },
   "Why are you tired after lunch?": {
    "moment": "You eat your lunch, and an hour later your head falls on the desk.",
@@ -470,7 +660,8 @@
     "It makes you awake and sleepy at fixed times, and in the early afternoon it always has a small dip.",
     "A short walk in the light helps you through it."
    ],
-   "surprise": "You get tired in the early afternoon even if you skip lunch."
+   "surprise": "You get tired in the early afternoon even if you skip lunch.",
+   "end": "So do not blame the lunch. Your desk just looks like a pillow at two o'clock."
   },
   "Why does the mirror fog up after a shower?": {
    "moment": "You step out of the shower, and your face is gone from the mirror.",
@@ -483,7 +674,8 @@
     "Every drop sends the light another way, so you see only white.",
     "A warm mirror stays clear, because no drops form on it."
    ],
-   "surprise": "The fog is not steam: it is thousands of tiny drops of water."
+   "surprise": "The fog is not steam: it is thousands of tiny drops of water.",
+   "end": "So your face was never gone. It was only behind a thousand tiny drops."
   },
   "Why do airplane windows have a tiny hole?": {
    "moment": "You look out of the plane, and there is a hole in your window.",
@@ -496,7 +688,8 @@
     "So the outer pane carries the push, and the middle one is the spare.",
     "The hole lets damp air out from between the panes, so the window does not fog up."
    ],
-   "surprise": "The hole is there to keep you safe, and it keeps the window clear as well."
+   "surprise": "The hole is there to keep you safe, and it keeps the window clear as well.",
+   "end": "So that hole in your window is no mistake. It is the smallest bodyguard on the plane."
   },
   "Why do pen caps have a hole in the top?": {
    "moment": "You chew on your pen cap, and there is a hole in the top of it.",
@@ -508,7 +701,8 @@
     "Through the hole some air still gets by.",
     "That gives a doctor time to get the cap out."
    ],
-   "surprise": "The hole is not for the ink: it is there in case you swallow the cap."
+   "surprise": "The hole is not for the ink: it is there in case you swallow the cap.",
+   "end": "So the little hole is the best part of the pen, and you hopefully never need it."
   },
   "Why do jeans have tiny metal rivets?": {
    "moment": "You look at the pockets of your jeans, and there are tiny metal dots on them.",
@@ -521,7 +715,8 @@
     "A rivet holds the layers of cloth together, where thread alone would tear.",
     "The pants became famous, and he and a cloth seller got a patent for it in 1873."
    ],
-   "surprise": "They were made because a woman wanted pants for her husband that do not fall apart."
+   "surprise": "They were made because a woman wanted pants for her husband that do not fall apart.",
+   "end": "So the dots on your pockets are there because one man kept ripping his pants."
   },
   "Why does a zipper hold so tight?": {
    "moment": "You pull on your jacket with both hands, and the tiny zipper does not open.",
@@ -534,7 +729,8 @@
     "Once they lie flat, no tooth can turn, so none can get out.",
     "On the way back, a wedge in the slider bends the rows apart again."
    ],
-   "surprise": "Every tooth is held by its neighbours, so pulling sideways does nothing."
+   "surprise": "Every tooth is held by its neighbours, so pulling sideways does nothing.",
+   "end": "So pull as hard as you like. Only the little slider has the key."
   },
   "Why are the edges of coins ridged?": {
    "moment": "You run your nail along a coin, and it rattles.",
@@ -547,7 +743,8 @@
     "If somebody cut the edge now, the ridges were gone and everybody saw it.",
     "Today coins are made of cheap metal, but the ridges stayed, and you can tell coins apart by feeling them."
    ],
-   "surprise": "The ridges are there against thieves, and Isaac Newton himself hunted such thieves."
+   "surprise": "The ridges are there against thieves, and Isaac Newton himself hunted such thieves.",
+   "end": "So when a coin rattles under your nail, you are touching an old alarm against thieves."
   },
   "Why does a tape measure have a loose hook at the end?": {
    "moment": "You pull out a tape measure, and the little hook at the end wobbles.",
@@ -560,7 +757,8 @@
     "Then the hook slides in, and its own thickness is counted, too.",
     "So the number is right both times."
    ],
-   "surprise": "It is not broken: it wobbles by exactly as much as the hook is thick."
+   "surprise": "It is not broken: it wobbles by exactly as much as the hook is thick.",
+   "end": "So do not fix the little hook. The wobble is the clever part."
   },
   "Why do trains run on loose stones?": {
    "moment": "You stand at the train track, and it just lies on a heap of loose stones.",
@@ -573,7 +771,8 @@
     "Rain runs away between the stones, so the ground does not turn to mud.",
     "Hardly any plants grow there, because there is no soil."
    ],
-   "surprise": "The stones must have sharp edges, because round ones would roll away."
+   "surprise": "The stones must have sharp edges, because round ones would roll away.",
+   "end": "So that heap of loose stones is no mess. It keeps the train in its place."
   },
   "Why do skyscrapers have a giant ball near the top?": {
    "moment": "You stand at the top of a skyscraper in a storm, and the floor moves.",
@@ -586,7 +785,8 @@
     "Big pumps under the ball slow it down and turn the swinging into heat.",
     "So the tower gets calm again much sooner."
    ],
-   "surprise": "Without it, people up there would get seasick."
+   "surprise": "Without it, people up there would get seasick.",
+   "end": "So when the floor moves up there, a giant ball is already pulling the other way."
   },
   "Why did a whole town start to dance in 1518?": {
    "moment": "You live in Strasbourg in 1518, and your neighbour will not stop dancing.",
@@ -600,7 +800,8 @@
     "In the end they were taken to a holy place, and it stopped.",
     "Some say it was bad bread, but many think it was fear and hunger. Nobody knows for certain."
    ],
-   "surprise": "The town hired musicians to help, and that made it worse."
+   "surprise": "The town hired musicians to help, and that made it worse.",
+   "end": "So if your neighbour starts to dance and will not stop, please do not call a band."
   },
   "Who built the stone heads of Easter Island, and how did they move?": {
    "moment": "You land on a tiny island, and giant stone faces look at you.",
@@ -613,7 +814,8 @@
     "They pulled left, and right, and it rocked forward, like you walk a fridge through the kitchen.",
     "Others think that the statues were dragged lying down. Nobody saw it, so nobody knows for certain."
    ],
-   "surprise": "They are not only heads: many have a whole body under the ground."
+   "surprise": "They are not only heads: many have a whole body under the ground.",
+   "end": "So the giant faces still look at you, and not one of them tells you how it got there."
   },
   "Why did doctors in the plague wear a beak?": {
    "moment": "You are sick in bed, and a giant bird comes in and says that he is your doctor.",
@@ -626,7 +828,8 @@
     "But the plague did not come from the smell: it came from germs in the bite of fleas.",
     "Fleas could hardly bite through the coat with the wax."
    ],
-   "surprise": "The beak was no use, but the long coat may have helped by accident."
+   "surprise": "The beak was no use, but the long coat may have helped by accident.",
+   "end": "So the giant bird at your bed could not save you, but at least he wore the right coat."
   },
   "Why can nobody read the Voynich manuscript?": {
    "moment": "You open a book that is 600 years old, and nobody on earth can read it.",
@@ -639,7 +842,8 @@
     "Some say that it is a secret code, some that it is a lost language, and some that it is a trick to get money.",
     "Nobody has proved any of it."
    ],
-   "surprise": "People who cracked secret codes in the world wars tried it, and gave up."
+   "surprise": "People who cracked secret codes in the world wars tried it, and gave up.",
+   "end": "So put the book back on the shelf. It has kept its secret for 600 years, and it can wait."
   },
   "How did the stones of Stonehenge get there?": {
    "moment": "You stand in an empty field, and there is a ring of stones as heavy as trucks.",
@@ -652,7 +856,599 @@
     "Then they tipped each stone into a deep hole and pulled it up with ropes.",
     "How the stone from Scotland came there, nobody knows. Some think it came by boat."
    ],
-   "surprise": "One of the stones comes from Scotland, about 700 kilometers away."
+   "surprise": "One of the stones comes from Scotland, about 700 kilometers away.",
+   "end": "So somebody brought those stones from far away, and nobody had a truck."
+  },
+  "How did people get hold of a griffin egg?": {
+   "about": [
+    "griffin",
+    "gryphon"
+   ],
+   "also": "egg eggs hatch hatches hatching nest work works guard guards lay lays gold baby big large legend real exist look looks like get hold people have does inside",
+   "moment": "You walk into a church, and a griffin egg as big as your head hangs there.",
+   "thing": "griffin",
+   "steps": [
+    "In the old stories, a griffin is half eagle and half lion.",
+    "It lives far away in the mountains, where the ground is full of gold.",
+    "It builds its nest there and lines it with the gold.",
+    "So thieves climb up at night to steal the gold.",
+    "The griffin guards its young and tears the thieves to pieces.",
+    "That made a griffin egg the rarest thing in the world, and churches showed one with pride."
+   ],
+   "surprise": "Those griffin eggs were real eggs, but an ostrich had laid them.",
+   "home": "mountain",
+   "end": "So the egg over your head in the church was real. Only the griffin was missing."
+  },
+  "How does a dragon breathe fire in the old stories?": {
+   "about": [
+    "dragon"
+   ],
+   "also": "fire breathe breathes breath breathing work works spit spits head skull bone bones legend real exist look looks like guard guards treasure gold live lives cave",
+   "moment": "You stand in front of a cave, and hot smoke comes out of it.",
+   "thing": "dragon",
+   "steps": [
+    "In the old stories, a dragon sleeps in a cave on a pile of gold.",
+    "Its belly is as hot as an oven.",
+    "When a thief touches one coin, the dragon wakes up.",
+    "It opens its mouth, and the heat of the belly shoots out as fire.",
+    "In 1335, people in the town of Klagenfurt found a huge skull and were sure that it came from their dragon.",
+    "So an artist built a stone dragon for the town and gave it the head of that skull."
+   ],
+   "surprise": "The skull is still in the museum, and it comes from a woolly rhino of the ice age.",
+   "home": "castle",
+   "end": "So if smoke comes out of a cave, leave the gold where it is."
+  },
+  "Why did kings pay a fortune for the horn of a unicorn?": {
+   "about": [
+    "unicorn"
+   ],
+   "also": "horn horns king kings pay fortune magic magical poison work works legend real exist look looks like do does catch narwhal",
+   "moment": "You are a king, and you are afraid that somebody put poison into your cup.",
+   "thing": "unicorn",
+   "steps": [
+    "In the old stories, a unicorn dips its horn into a dirty pond.",
+    "The horn takes the poison out of the water, and all the animals can drink.",
+    "So kings wanted such a horn for their own cup.",
+    "Sailors from the cold north sold them long, white, twisted horns.",
+    "A king paid more for one than for gold.",
+    "In Denmark, a whole throne was made of them."
+   ],
+   "surprise": "The horns came from a whale, the narwhal, and they are not even horns: each is one long tooth.",
+   "home": "forest",
+   "end": "So the king drank from his cup in peace, with the tooth of a whale beside him."
+  },
+  "Why did sailors see mermaids in the sea?": {
+   "about": [
+    "mermaid"
+   ],
+   "also": "sailor sailors see saw sea ocean sing sings singing work works legend real exist look looks like live lives swim columbus manatee",
+   "moment": "You have been on a ship for months, and somebody waves at you from the water.",
+   "thing": "",
+   "steps": [
+    "In the old stories, a mermaid is a woman down to the belly and a fish below it.",
+    "She sits on a rock and combs her long hair.",
+    "She sings so beautifully that the sailors steer toward her.",
+    "Then the ship hits the rock and sinks.",
+    "In 1493, Columbus wrote that he had seen three mermaids near an island.",
+    "He added that they were not half as beautiful as people paint them."
+   ],
+   "surprise": "What he saw were most likely manatees, big gray sea cows that eat grass under water.",
+   "home": "sea",
+   "end": "So wave back, if you like. It is probably a cow that is looking for grass."
+  },
+  "How does a phoenix come back from its own ashes?": {
+   "about": [
+    "phoenix"
+   ],
+   "also": "ash ashes fire burn burns rise rises reborn die dies live lives come back bird legend real exist look looks like work works egg",
+   "moment": "You wait next to a nest, and the bird in it sets itself on fire.",
+   "thing": "",
+   "steps": [
+    "In the old stories, there is only one phoenix in the whole world.",
+    "It has red and golden feathers, and it lives for five hundred years.",
+    "When it feels old, it builds a nest of sweet spices.",
+    "The sun sets the nest on fire, and the old bird burns with it.",
+    "Out of the ashes climbs a young phoenix.",
+    "The young bird flies away, and the next five hundred years begin."
+   ],
+   "surprise": "Herodotus, who wrote about it 2,400 years ago, said that he had never seen one, only in a painting.",
+   "home": "mountain",
+   "end": "So do not cry over the ashes in the nest. Just wait."
+  },
+  "What was the kraken that sailors were afraid of?": {
+   "about": [
+    "kraken"
+   ],
+   "also": "sailor sailors afraid ship ships sink sinks sea ocean attack attacks squid legend real exist look looks like work works big",
+   "moment": "You are in a small boat, and suddenly an island comes up where there was none.",
+   "thing": "squid",
+   "steps": [
+    "In the old stories of Norway, the kraken is so big that sailors take it for an island.",
+    "It lies at the bottom of the sea, and all the fish gather above it.",
+    "So brave fishermen row right over it, because nowhere are the nets so full.",
+    "But when the water gets shallow, the kraken is coming up, and they row for their lives.",
+    "When it dives again, it makes a whirlpool that pulls ships down."
+   ],
+   "surprise": "Something like it lives down there: the giant squid. Nobody took a photo of a living one in the deep sea until 2004.",
+   "home": "sea",
+   "end": "So if an island comes up where there was none, stay in your boat."
+  },
+  "Why does a cyclops have only one eye?": {
+   "about": [
+    "cyclops",
+    "cyclopes"
+   ],
+   "also": "one eye single giant legend real exist look looks like work works greek skull elephant",
+   "moment": "You walk into a cave on an island, and a huge skull with one big hole looks at you.",
+   "thing": "",
+   "steps": [
+    "In the old stories of the Greeks, a cyclops is a giant with one eye in the middle of his forehead.",
+    "He lives in a cave on an island and keeps sheep.",
+    "He rolls a rock in front of the cave, and nobody gets out.",
+    "But on such islands, small elephants lived long ago, and their skulls lay in the caves.",
+    "The skull of an elephant has a big hole in the middle, right where an eye would be."
+   ],
+   "surprise": "The hole is where the trunk begins. Some think that this is how the cyclops was born, but nobody can prove it.",
+   "home": "mountain",
+   "end": "So the giant in that cave may have been an elephant all along."
+  },
+  "Why does your own voice sound wrong in a recording?": {
+   "moment": "You play a voice message, and a stranger is talking with your words.",
+   "thing": "microphone",
+   "asks": "voice own recording recordings recorded record sound sounds weird strange different bad wrong hate phone message hear",
+   "steps": [
+    "When you talk, your voice goes through the air and into your ears.",
+    "But your voice also shakes the bones of your skull.",
+    "The skull passes the sound straight to the ear, deep inside.",
+    "Bone carries the low notes best, so in your own head your voice is deep.",
+    "A phone gets only the sound from the air, so the deep part is missing."
+   ],
+   "surprise": "The phone is right: everybody else has always heard the thin voice.",
+   "end": "So the stranger in the voice message is you, and all your friends know that voice well."
+  },
+  "Why is a microwave burrito hot at the ends and frozen in the middle?": {
+   "moment": "You bite into a burrito, and the ends burn your tongue while the middle is ice.",
+   "thing": "burrito",
+   "asks": "microwave burrito food cold frozen middle hot ends edges heat unevenly uneven center",
+   "steps": [
+    "The waves of a microwave go only about an inch into the food.",
+    "So the outside gets hot, and the middle has to wait until the heat creeps in.",
+    "The waves heat water well, but they hardly heat ice.",
+    "The first drop that melts takes most of the heat and boils beside the ice.",
+    "The plate turns, but the middle of the plate always stays in the same spot."
+   ],
+   "surprise": "Put the burrito at the edge of the plate, and it warms up much more evenly.",
+   "end": "So push it to the edge, wait a minute, and save your tongue."
+  },
+  "Why does a honeybee die after she stings you?": {
+   "moment": "You swat at a bee, she stings your hand, and now she is going to die.",
+   "thing": "honeybee",
+   "asks": "bee bees honeybee honeybees die dies sting stings stung stinging sting",
+   "steps": [
+    "The stinger of a honeybee has tiny hooks, like a harpoon.",
+    "When she stings another insect, the stinger comes out again.",
+    "But your skin is thick and stretchy, and the hooks hold on to it.",
+    "She pulls to get away, and the stinger tears out of her belly.",
+    "The stinger stays in your skin, and a small pump goes on squeezing venom into you."
+   ],
+   "surprise": "The stinger also gives off a smell that calls her sisters, and it smells like bananas.",
+   "end": "So she paid for that sting with her life, and you only got a bump."
+  },
+  "Why does a pile of clothes look like a person at night?": {
+   "moment": "You wake up in the dark, and somebody tall stands beside your bed.",
+   "thing": "coat",
+   "asks": "see seeing faces face people person dark night clothes coat pile things monsters scary",
+   "steps": [
+    "In the dark, your eyes see only grey shapes without color.",
+    "Your brain does not like gaps, so it guesses what is there.",
+    "A part of the brain looks for faces all the time.",
+    "Two dots and a line are enough, so it sees a face in a wall socket too.",
+    "It guesses in less than a second, before you can think about it."
+   ],
+   "surprise": "The guess is a safety trick: a coat that you take for a robber costs nothing, a robber that you take for a coat does.",
+   "end": "So good night to the tall one beside your bed. It is only your coat."
+  },
+  "Why do the years go by faster when you get older?": {
+   "moment": "You blink, and it is your birthday again.",
+   "thing": "calendar",
+   "asks": "time years year fast faster fly flies older old age grow speeds speed goes go passes",
+   "steps": [
+    "Your brain does not count days. When you look back, it counts memories.",
+    "Something new is kept, like your first bike.",
+    "When you are a child, almost every day brings something new.",
+    "So a summer from back then is full of pictures, and it feels long.",
+    "Later, many days are the same, and the brain keeps only one of them."
+   ],
+   "surprise": "You can slow the years down: do something new, and the brain starts to keep pictures again.",
+   "end": "So do something for the first time this week, and your next birthday will take its time."
+  },
+  "Why does your phone die in the cold?": {
+   "moment": "You stand in the snow, your phone shows thirty percent, and it goes black.",
+   "thing": "mobile phone",
+   "asks": "phone phones battery batteries cold die dies winter snow freezing drains drain",
+   "steps": [
+    "In the battery, tiny charged bits swim from one side to the other, and that makes the power.",
+    "They swim through a liquid.",
+    "In the cold, that liquid gets thick like syrup, and the bits move slowly.",
+    "The camera asks for a lot of power at once, and the battery cannot give it fast enough.",
+    "The phone thinks that the battery is empty and turns itself off."
+   ],
+   "surprise": "The thirty percent never left: when the phone is warm again, they are back.",
+   "end": "So your phone is not dead. It is only freezing, so put it under your coat."
+  },
+  "Why does your foot fall asleep?": {
+   "moment": "You stand up from the sofa, and your foot is not there.",
+   "thing": "foot",
+   "asks": "foot feet leg legs arm fall falls asleep sleep tingle tingles numb pins needles",
+   "steps": [
+    "Nerves run through your leg like cables and tell the brain what the foot feels.",
+    "When you sit on your leg, you press on the nerves and on the blood vessels.",
+    "The messages no longer get through, so the foot goes silent.",
+    "You stand up, the pressure is gone, and the nerves wake up again.",
+    "At first they fire without any order, and that feels like needles."
+   ],
+   "surprise": "It is not mainly the blood that is missing: the nerve is squeezed.",
+   "end": "So your foot was never gone. The line was just dead, and now it rings again."
+  },
+  "Why does everything go black when you stand up too fast?": {
+   "moment": "You jump up from your chair, and the room goes dark.",
+   "thing": "chair",
+   "asks": "dizzy black dark stand standing get up fast quickly vision see stars",
+   "steps": [
+    "When you stand up, a lot of blood drops down into your legs and belly.",
+    "For a moment, less blood comes back to the heart.",
+    "So the heart pumps less blood up to the head.",
+    "The eyes need a lot of blood, so they notice it first and go dim.",
+    "Sensors in your neck feel it, the heart beats faster, and the blood vessels get tight."
+   ],
+   "surprise": "All of this takes only a few seconds, and your body does it every time you stand up.",
+   "end": "So get up slowly, and give your blood a moment to climb after you."
+  },
+  "Why do you suddenly fall just before you fall asleep?": {
+   "moment": "You are nearly asleep, you step off a cliff, and your leg kicks the blanket.",
+   "thing": "bed",
+   "asks": "fall falling falls asleep sleep jerk jerks kick twitch dream before suddenly",
+   "steps": [
+    "When you fall asleep, your muscles let go one after the other.",
+    "The breath gets slow, and the brain hands over from awake to asleep.",
+    "Sometimes a stray order comes through in the middle of that.",
+    "The order hits the muscles, and the whole body jerks at once.",
+    "The brain makes up a short dream that fits the kick, and in it you fall."
+   ],
+   "surprise": "Most people have this now and then, and it is harmless.",
+   "end": "So there was no cliff. Your leg just did not know yet that it was bedtime."
+  },
+  "Why do you forget what you wanted when you walk into another room?": {
+   "moment": "You walk into the kitchen, stop, and have no idea why you came.",
+   "thing": "door",
+   "asks": "forget forgetting room rooms door doorway doorways enter walk walking another wanted came",
+   "steps": [
+    "Your brain cuts the day into scenes, like a film.",
+    "A door is a good place for a cut.",
+    "When you go through it, the brain packs up the old scene.",
+    "It makes room for what counts in the new room.",
+    "What you wanted was in the old scene, so it is harder to find."
+   ],
+   "surprise": "It even happens in a computer game: people forget more after walking through a door on the screen.",
+   "end": "So you are not getting old. You just walked through a door."
+  },
+  "Why does your tongue stick to a frozen pole?": {
+   "moment": "It is freezing, and your tongue is stuck to a metal pole.",
+   "thing": "tongue",
+   "asks": "tongue tongues stick sticks stuck frozen pole metal cold ice",
+   "steps": [
+    "Your tongue is wet and warm.",
+    "Metal carries heat away very fast, much faster than your blood can bring it.",
+    "So the water on your tongue freezes at once.",
+    "The ice reaches into the tiny bumps of the tongue and of the metal.",
+    "Now it holds both of them together like glue."
+   ],
+   "surprise": "Do not pull: lukewarm water melts the ice, and the tongue comes off by itself.",
+   "end": "So if a pole ever holds your tongue, ask for warm water and not for a strong friend."
+  },
+  "Why does rain smell so good?": {
+   "moment": "The first drops fall after a hot week, and you stop to smell the street.",
+   "thing": "cloud with rain",
+   "asks": "rain smell smells good nice after street summer",
+   "steps": [
+    "Tiny living things in the soil make a stuff that smells of earth.",
+    "Plants give off oils, and these stick to dry stones.",
+    "A raindrop hits the ground and traps small bubbles of air under it.",
+    "The bubbles rise through the drop and burst like in a glass of soda.",
+    "They throw the smell into the air, and the wind carries it to you."
+   ],
+   "surprise": "Your nose is better at this smell than a shark is at smelling blood.",
+   "end": "So when the street smells good again, tiny bubbles are bursting right under your nose."
+  },
+  "How does a frog freeze all winter and hop away in spring?": {
+   "moment": "You lift a leaf in the snow, and under it lies a frog as hard as a stone.",
+   "thing": "frog",
+   "asks": "frog frogs freeze freezes frozen winter survive survives ice alive",
+   "steps": [
+    "The wood frog does not dig deep. It sleeps under leaves on the ground.",
+    "When ice touches its skin, its liver makes a lot of sugar.",
+    "The sugar goes into the cells and keeps them from drying out and breaking.",
+    "Ice grows between the cells, and the heart stops.",
+    "In spring the frog thaws from the inside out, and the heart beats again."
+   ],
+   "surprise": "For weeks the frog has no heartbeat and does not breathe, and it still lives.",
+   "end": "So put the leaf back. That frog is not dead, it is only waiting for spring."
+  },
+  "Why do mosquitoes bite you and not your friends?": {
+   "moment": "You sit by the fire with your friends, and only you get bitten.",
+   "thing": "mosquito",
+   "asks": "mosquito mosquitoes mosquitos bite bites biting you me people some more friends always",
+   "steps": [
+    "A mosquito smells your breath from many steps away.",
+    "She flies along the smell until she sees you, and she likes dark clothes.",
+    "Close to you, she feels the warmth of your skin.",
+    "Then the smell of your skin decides, and that comes from the tiny life on it.",
+    "Some people make more of the acids that she loves, and she picks them again and again."
+   ],
+   "surprise": "Only the females bite, because they need the blood for their eggs.",
+   "end": "So your friends are not luckier than you. You just smell better to her."
+  },
+  "Why should you never throw water on burning oil?": {
+   "moment": "Your pan is on fire, and you reach for a glass of water.",
+   "thing": "pan",
+   "asks": "water burning oil fire grease pan throw put kitchen never",
+   "steps": [
+    "Burning oil is much hotter than boiling water.",
+    "Water is heavier than oil, so it sinks to the bottom of the pan.",
+    "There it turns to steam at once and needs over a thousand times more room.",
+    "The steam shoots up and throws the burning oil into the air.",
+    "Every drop of oil burns, and out of the pan comes a ball of fire."
+   ],
+   "surprise": "A lid is enough: without air, the fire goes out.",
+   "end": "So put the glass down, and take the lid."
+  },
+  "How could a horse do math in front of a crowd?": {
+   "moment": "You ask a horse what two plus three is, and he taps his hoof five times.",
+   "thing": "horse",
+   "asks": "horse math count hans clever smart could",
+   "steps": [
+    "Around 1904 a teacher in Berlin showed his horse Hans, who tapped the answers with his hoof.",
+    "Experts came, looked for a trick and found none.",
+    "Then a young scientist asked questions to which the person asking did not know the answer.",
+    "Suddenly Hans was wrong almost every time.",
+    "He had watched the people: at the right number, their heads moved a tiny bit.",
+    "The people did not know that they did it."
+   ],
+   "surprise": "Hans could not count, but he could read people better than they could read themselves.",
+   "end": "So the horse got the right answer from the one who asked him."
+  },
+  "How could a machine beat people at chess in 1770?": {
+   "moment": "You sit down across from a wooden man, and he beats you at chess.",
+   "thing": "robot",
+   "asks": "chess machine robot turk mechanical 1770 beat people first computer",
+   "steps": [
+    "In 1770 an inventor showed a wooden figure at a big box with a chess board on it.",
+    "He opened the doors of the box, and people saw wheels and gears.",
+    "The machine beat almost everyone, and later even Napoleon played against it.",
+    "A good chess player sat hidden inside the box.",
+    "He slid from side to side on a seat while the doors were opened.",
+    "Magnets under the board showed him which piece had moved."
+   ],
+   "surprise": "The hidden player saw by the light of a candle, and other candles stood on the box, so that nobody noticed the smoke.",
+   "end": "So you did not lose against a machine. You lost against a man in a box."
+  },
+  "Why did London close its curtains against a smell in 1858?": {
+   "moment": "You live in London, and the river smells so bad that nobody can work.",
+   "thing": "toilet",
+   "asks": "london stink smell smelled great 1858 river thames sewer sewers curtains",
+   "steps": [
+    "In the hot summer of 1858 the Thames stank worse than ever.",
+    "The new toilets of the city emptied into the river.",
+    "The people of London also drank from that river.",
+    "In Parliament, they soaked the curtains in chemicals against the smell.",
+    "It did not help, and within weeks they voted for the money for new sewers.",
+    "An engineer called Bazalgette built many miles of pipes under the city."
+   ],
+   "surprise": "He made the pipes much bigger than was needed, and that is why they still work today.",
+   "end": "So the worst summer for every nose in London gave the city its sewers."
+  },
+  "Why did Russia once tax beards?": {
+   "moment": "A guard stops you at the gate of the city, points at your chin and wants money.",
+   "thing": "coin",
+   "asks": "russia beard beards tax peter great czar tsar pay",
+   "steps": [
+    "Around 1698 the czar Peter the Great came home from a long trip through Europe.",
+    "There he had seen men without beards.",
+    "He wanted Russia to look modern, so he cut off the beards of his nobles himself.",
+    "Whoever wanted to keep his beard had to pay a tax.",
+    "The one who paid got a coin with a nose, a mustache and a beard on it."
+   ],
+   "surprise": "The coin was the receipt: with it in your pocket, the beard was allowed to stay.",
+   "end": "So pay the guard, keep the coin, and keep your beard."
+  },
+  "Why did Australia send machine guns against birds?": {
+   "moment": "You are a farmer, and twenty thousand big birds walk into your wheat.",
+   "thing": "",
+   "asks": "australia great emu emus war birds machine guns lost army",
+   "steps": [
+    "In 1932 about twenty thousand emus came to the farms in the west of Australia.",
+    "They ate the wheat and broke the fences.",
+    "The farmers asked for help, and the army sent soldiers with machine guns.",
+    "The emus split into small groups and ran in all directions.",
+    "The soldiers put a gun on a truck, but the ride was too bumpy to shoot.",
+    "After some weeks the army gave up."
+   ],
+   "surprise": "People still call it the Emu War, and the emus won it.",
+   "end": "So if big birds walk into your wheat, do not call the army. Build a fence."
+  },
+  "Why did people in Britain believe that spaghetti grows on trees?": {
+   "moment": "You turn on the TV, and a family picks spaghetti from a tree.",
+   "thing": "spaghetti",
+   "asks": "spaghetti tree trees grow grows bbc hoax april joke britain",
+   "steps": [
+    "On the first of April 1957, the BBC showed a short film from Switzerland.",
+    "In it, women picked long noodles from the branches and laid them in the sun.",
+    "A famous and serious reporter told the story.",
+    "Hardly anybody in Britain ate spaghetti at that time.",
+    "So many people called and asked how they could grow such a tree."
+   ],
+   "surprise": "They were told to put a piece of spaghetti into a can of tomato sauce and hope for the best.",
+   "end": "So if somebody shows you a noodle tree, look at the date first."
+  },
+  "How can syrup destroy a street?": {
+   "moment": "You walk through Boston in winter, and a wave of syrup comes around the corner.",
+   "thing": "",
+   "asks": "syrup molasses flood boston 1919 wave street great",
+   "steps": [
+    "In January 1919 a huge tank of molasses stood beside the harbor of Boston.",
+    "The tank was badly built, and it leaked from the first day.",
+    "The owners painted it brown, so that nobody would see the leaks.",
+    "One day the tank burst, and the syrup came out as a wave as high as a house.",
+    "It was heavier than water and faster than a person can run.",
+    "In the cold it got thick, and whoever was stuck could not get out."
+   ],
+   "surprise": "After that, the law said that an engineer has to check such plans.",
+   "end": "So a wave of syrup is only funny as long as you do not stand in front of it."
+  },
+  "Why did a French court put a pig on trial?": {
+   "moment": "You sit in court, and the one who is accused is a pig.",
+   "thing": "pig",
+   "asks": "pig pigs trial court animals animal french judge",
+   "steps": [
+    "In 1457 a pig in a French village was charged with a killing.",
+    "She got a judge, and witnesses were heard.",
+    "Her six piglets were charged too.",
+    "The pig was found guilty.",
+    "Nobody could prove that the piglets had helped, so they were let go."
+   ],
+   "surprise": "Courts in Europe judged animals for hundreds of years, and some of them even got a lawyer.",
+   "end": "So if you ever sit in court with a pig, be careful: it may have the better lawyer."
+  },
+  "Why does an elevator have a button to close the door that does nothing?": {
+   "moment": "You are late, and you push the button with the two arrows again and again.",
+   "thing": "elevator",
+   "asks": "elevator lift button buttons close door doors fake nothing work",
+   "steps": [
+    "Once, the button closed the door at once.",
+    "Then a law in America said that people with crutches or a wheelchair need time to get in.",
+    "So the door has to stay open for a few seconds, whatever you push.",
+    "In many elevators the button works only for the fire brigade, with a key.",
+    "It stays there because the panel already has it."
+   ],
+   "surprise": "The door closes by itself a moment later, so you believe that it was you.",
+   "end": "So push it again if it makes you feel better. That is all it does."
+  },
+  "How does somebody turn into a werewolf in the old stories?": {
+   "about": [
+    "werewolf",
+    "werewolves"
+   ],
+   "also": "turn turns become becomes change changes somebody person people man moon full silver bullet belt skin legend real exist fear afraid work works kill",
+   "moment": "You walk through the forest at night, and the wolf behind you wears shoes.",
+   "thing": "wolf",
+   "steps": [
+    "In the old stories, a man owns a belt made of the skin of a wolf.",
+    "He puts the belt on, and fur grows all over him.",
+    "All night he runs through the forest as a wolf.",
+    "Before the sun comes up, he takes the belt off and hides it well.",
+    "Whoever finds the belt knows who the wolf is."
+   ],
+   "surprise": "The curse that comes back with every full moon was made famous by a film from 1943.",
+   "home": "forest",
+   "end": "So the wolf with the shoes is safe, as long as nobody finds his belt."
+  },
+  "Why did people dig up the dead to look for a vampire?": {
+   "about": [
+    "vampire",
+    "vampires"
+   ],
+   "also": "dig dug digging up dead grave graves blood drink drinks bite bites garlic stake legend real exist fear afraid people believe look looks like dracula work",
+   "moment": "You live in a small village, somebody gets sick, and everybody whispers about the grave next to the church.",
+   "thing": "coffin",
+   "steps": [
+    "In the old stories, a vampire climbs out of the grave at night and drinks blood.",
+    "When many people got sick, the village dug up the one who had died first.",
+    "The body was fat and had red lips, so they were sure that it had drunk.",
+    "The empress in Vienna heard of it and sent her own doctor in 1755.",
+    "He found nothing that could not be explained, and she forbade the hunt for vampires."
+   ],
+   "surprise": "Every dead body can swell up like that, because gas gathers inside it.",
+   "home": "church",
+   "end": "So the one in the grave next to the church never bit anybody. The village was just afraid."
+  },
+  "How do you fight Medusa when one look turns you to stone?": {
+   "about": [
+    "medusa",
+    "gorgon"
+   ],
+   "also": "fight beat kill look looks stone turn turns snake snakes hair head perseus shield mirror legend real exist die died work",
+   "moment": "You step into a cave full of stone people, and every one of them looks scared.",
+   "thing": "snake",
+   "steps": [
+    "In the old stories, Medusa has snakes on her head instead of hair.",
+    "Whoever looks into her face turns to stone.",
+    "A young man called Perseus has to bring back her head.",
+    "He walks backwards into her cave and looks only into his shining shield.",
+    "In the shield he sees her sleep, and a look in a mirror does not turn him to stone.",
+    "He cuts off her head with one blow and puts it into a bag."
+   ],
+   "surprise": "Out of her neck jumps a horse with wings, and that is how Pegasus was born.",
+   "home": "mountain",
+   "end": "So never look a monster in the eye. Bring a mirror."
+  },
+  "How do you get out of the maze of the Minotaur?": {
+   "about": [
+    "minotaur"
+   ],
+   "also": "maze labyrinth get out escape find way thread theseus bull king minos crete legend real exist fight beat kill work live lives",
+   "moment": "You stand in a maze without a map, and something in there is hungry.",
+   "thing": "yarn",
+   "steps": [
+    "In the old stories, the Minotaur has the body of a man and the head of a bull.",
+    "King Minos keeps it in a maze under his palace on the island of Crete.",
+    "Nobody who goes in ever finds the way out.",
+    "The daughter of the king gives the hero Theseus a ball of yarn.",
+    "He ties the yarn to the door and rolls it out behind him.",
+    "He beats the Minotaur and follows the yarn back to the door."
+   ],
+   "surprise": "The palace on Crete is real, and it has so many rooms that you can get lost in it without any monster.",
+   "home": "castle",
+   "end": "So if you ever have to walk into a maze, take some yarn along."
+  },
+  "Who left the giant footprints of the yeti in the snow?": {
+   "about": [
+    "yeti",
+    "snowman",
+    "bigfoot"
+   ],
+   "also": "abominable giant footprint footprints snow left leave track tracks hair legend real exist look looks like live lives mountain mountains himalaya find found",
+   "moment": "You climb the highest mountain in the world, and somebody without shoes was there before you.",
+   "thing": "footprints",
+   "steps": [
+    "In the old stories, a big hairy creature lives high up in the snow of the Himalayas.",
+    "In 1921, climbers near Mount Everest found giant footprints in the snow.",
+    "A reporter got the name wrong, and out of it came the abominable snowman.",
+    "For years, people kept hair and bones that were said to come from the yeti.",
+    "In 2017, scientists tested nine of those pieces in a lab."
+   ],
+   "surprise": "Eight came from bears, and the ninth came from a dog.",
+   "home": "mountain",
+   "end": "So the one without shoes on your mountain was most likely a bear."
+  },
+  "Who is on the most famous photo of the Loch Ness monster?": {
+   "about": [
+    "nessie",
+    "loch",
+    "ness"
+   ],
+   "also": "monster lake photo picture famous legend real exist fake look looks like see saw live lives scotland",
+   "moment": "You stand at a dark lake, and a long neck comes out of the water.",
+   "thing": "camera",
+   "steps": [
+    "In the old stories, a monster lives deep down in a lake in Scotland.",
+    "In 1933, a hunter found its footprints on the shore, but somebody had made them with the foot of a hippo.",
+    "The newspaper laughed at him, and he wanted to get back at them.",
+    "In 1934, a photo came out with a long neck that rises from the water.",
+    "A doctor sent it in, so for sixty years people believed it."
+   ],
+   "surprise": "In 1994 it came out: the monster was a toy submarine with a head made by hand.",
+   "home": "sea",
+   "end": "So if a long neck comes out of the water, somebody may just be playing with a toy."
   }
  }
 }

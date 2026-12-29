@@ -211,13 +211,15 @@ folder.
   a list of facts: something has a job, something is in its way, and one thing leads to the next. After the middle comes a surprise, and the
   last line goes back to the first moment. Spedicus first finds out step by step how it really goes and checks that, then tells it, and
   then checks every line again. The voice takes its time, about 130 words a minute.
-- **Four kinds of stories:** a riddle (*why doesn't a gecko fall off the ceiling?*), a case with suspects (*who stole your sleep?*), an invention
-  (*why is the pipe under your sink bent?*) and a mystery from history (*why did monks draw knights who fight snails?*). The question decides which
+- **Five kinds of stories:** a riddle (*why doesn't a gecko fall off the ceiling?*), a case with suspects (*who stole your sleep?*), an invention
+  (*why is the pipe under your sink bent?*), a mystery from history (*why did monks draw knights who fight snails?*) and a creature of legend
+  (*how did people get hold of a griffin egg?*), told the way the old stories tell it, with what was really behind it. The question decides which
   one it is. Each has its own turns and a finished film to learn from, in `spedicus/agent/storybook.json`; more can be added there.
   He tells every story three times and takes the one that hangs together best. Lines that repeat something or give away the end go out, and a
   line that comes out of nowhere is tied to the one before.
-- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet. For these 32 questions the storybook
-  also has the facts, written down and checked before, so that he does not have to guess. Everything else he looks up.
+- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet. For these 69 questions the storybook
+  has the whole story, with facts that were checked before. He tells it line by line in his own words, and a line in which he loses a fact or makes one
+  up stays as it was written. *"Make a short about why mosquitoes bite me"* finds its story as well. Everything else he looks up and makes up himself.
 - **If something breaks while he films:** a lost connection or a browser that stops does not end the film. He goes on with the pictures that are
   still missing. If it does not work at all, the message says what went wrong and how many pictures there were.
 - **Only the script:** *"Write only the script for a short about why popcorn pops"* is much faster than a whole video. The text file has the script,
