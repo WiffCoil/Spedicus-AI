@@ -132,6 +132,7 @@ END = """A short film answers: {question}
 Only its last line is missing. "say": one spoken sentence of 8 to 18 everyday words that begins with "So". It goes back to the first moment in new words, and now that \
 we know the answer it looks different, a little funny. Nothing new, no lesson and no goodbye. The film "{asked}" began with "{first}" and ended with "{last}" \
 Yours is about other things."""
+SECRETS = ["And the best part: ", "And here's the funny part: ", "And hardly anybody knows this: ", "But here's the strange part: "]  # How the surprise comes in.
 ANSWERS = """A film asks: {question}
 This is how it really goes, step by step:
 {steps}
@@ -353,6 +354,38 @@ def pointed(say, before, steps):
     return re.sub(r"\b(that|this|those|these) (\w+)\b", the, say, flags=re.I)
 
 
+def unheard(says, steps, known=""):
+    """[(number of the line, the fact that is missing before it)]: "The steam pushes out", and nobody said that there is water in the corn and that it turns to steam."""
+    steps, missing = [s.lstrip("- ") for s in steps.splitlines()], []
+    for number, say in enumerate(says):
+        if number and "?" not in say and not REFUTED.search(say):
+            heard = stories.telling(f"{known} {' '.join(says[:number])}")
+            for word in re.findall(r"\b(?:the|its|that|this|those|these) (?:[\w'-]+ )??([\w'-]+)", say, re.I):
+                if not (stem := stories.telling(word)) or stem & heard:
+                    continue
+                first = next((s for s in steps if stem & stories.telling(s)), "")  # Only a fact that brings it in: "a hard shell", "turns to steam".
+                if first and any(stem & stories.telling(w) for w in re.findall(r"\b(?:an?|some|to|into|of|called) ((?:[\w'-]+ ?){1,4})", first, re.I)) and len(stories.telling(say) & stories.telling(first)) < 2:  # "The hard shell" brings itself in.
+                    missing.append((number, first))
+                    break
+    return missing
+
+
+def untold(says, steps, known=""):
+    """The surprise, if nobody tells it. It is what one tells a friend afterwards, and a small model often forgets it."""
+    *steps, surprise = [s.lstrip("- ") for s in steps.splitlines()] or [""]
+    own = stories.telling(surprise) - stories.telling(f"{known} {' '.join(steps)} {says[0]}")
+    return surprise if own and not own & stories.telling(" ".join(says)) else ""
+
+
+def retells(end, says, steps, known=""):
+    """Whether an end only says once more how it goes: "So the steam pops the shell", after the shell has burst. An end goes back to the first moment instead."""
+    if stories.telling(end) & (stories.telling(says[0]) - stories.telling(f"{known} {steps}")) or YOU.search(end) \
+            or stories.telling(end) & stories.telling(steps) - stories.telling(" ".join(says)):  # It tells something new.
+        return False
+    parts = [stories.telling(s) for s in steps.splitlines()[:-1]]
+    return any(len(p & stories.telling(end)) > 1 and any(len(p & stories.telling(s)) > 1 for s in says) for p in parts)
+
+
 def echoes(say, other, most=4):
     """Whether two lines share a whole run of words, as in "a joke about a fake egg all along" twice. That is heard at once."""
     one_, two = shorts.bare(say).split(), f" {shorts.bare(other)} "
@@ -482,6 +515,19 @@ class Film(cartoon.Cartoon):
         for line in lines:
             line.pop("guess", None)
         self.join(lines, checked)
+        for _ in range(3):  # What brings in one thing may need another one: no steam without water.
+            if not (missing := unheard([l["say"] for l in lines], self.steps, f"{self.topic} {self.question}")):
+                break
+            n, fact = missing[0]
+            later = next((k for k in range(n + 1, len(lines) - 1) if self.same(lines[k]["say"], fact)), 0)
+            if later:
+                line = lines.pop(later)
+                self.diary.append(f"- Told too late, so it comes before \"{lines[n]['say']}\": {line['say']}")
+            else:
+                line = {"say": fact, "show": lines[n]["show"], "ok": True}
+                checked.append((fact, {"ok": True, "copied": fact, "where": STORYBOOK if self.card else COMMON}))
+                self.diary.append(f"- Nobody had told what this is about: {lines[n]['say']}\n  So before it: {fact}")
+            lines.insert(n, line)
         for n, line in enumerate(lines):
             if fact := mixed_up(line["say"], self.steps):
                 begins = re.match(r"(?:So|But|Then|Now|And)\b", line["say"])
@@ -503,6 +549,18 @@ class Film(cartoon.Cartoon):
             gone = lines.pop(twice)["say"]
             self.diary.append(f"- The end says that again: {gone}")
             checked[:] = [(s, p) for s, p in checked if s != gone]
+        asked = f"{self.topic} {self.question}"
+        if len(lines) > 4 and self.steps and self.ends(lines) and retells(lines[-1]["say"], [l["say"] for l in lines[:-1]], self.steps, asked):
+            gone = lines.pop()["say"]
+            self.diary.append(f"- The end only told again how it goes: {gone}")
+            checked[:] = [(s, p) for s, p in checked if s != gone]
+        payoff = ""
+        if len(lines) > 3 and (fact := untold([l["say"] for l in lines], self.steps, asked)):
+            lead = "" if LINKED.match(fact) else SECRETS[sum(map(ord, fact)) % len(SECRETS)]
+            payoff = lead + (fact[:1].lower() + fact[1:] if lead and re.match(r"(?:an?|the|your|you|it|its|in|on|if|when|most|some|every|no|there|their|they|and|because)\b", fact, re.I) else fact)
+            lines.insert(len(lines) - self.ends(lines), {"say": payoff, "show": lines[-1]["show"], "ok": True})
+            checked.append((payoff, {"ok": True, "copied": fact, "where": STORYBOOK if self.card else COMMON}))
+            self.diary.append(f"- What most people do not know was missing: {payoff}")
         if len(lines) > 4 and self.steps and self.ends(lines) and self.astray(lines[-1]["say"]):  # The end is what one remembers. It may not say something else than the film.
             wrong = lines.pop()["say"]
             checked[:] = [(s, p) for s, p in checked if s != wrong]
@@ -525,7 +583,7 @@ class Film(cartoon.Cartoon):
         if len(lines) > 3 and not closed and not self.ends(lines):  # Without an end, it just stops.
             end = " ".join(self.ask(ROLE, (f"The answer, which the last line has to give: {right}\n\n" if right else "") + END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
             borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
-            if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and not (right and self.astray(end)) and (proof := self.holds(end, lines[-1]["say"])[0]):
+            if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and not (right and self.astray(end)) and not retells(end, [l["say"] for l in lines], self.steps, asked) and (proof := self.holds(end, lines[-1]["say"])[0]):
                 lines.append({"say": end, "show": lines[0]["show"], "ok": True})
                 checked.append((end, proof))
             elif right and (proof := self.holds(right, lines[-1]["say"])[0]):  # Plain, but true.
@@ -604,7 +662,7 @@ class Film(cartoon.Cartoon):
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
         return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .1 * any("?" in s for s in says[1:len(says) // 2 + 1])
                 + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen + .6 * told - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
-                - .15 * sum(any(n < len(says) - 1 and self.same(s, o) or echoes(s, o) for o in says[:n]) for n, s in enumerate(says)) - .15 * sum(bool(EMPTY.fullmatch(s)) for l in says for s in shorts.split_script(l)))
+                - .12 * len(unheard(says, self.steps, f"{self.topic} {self.question}")) - .15 * sum(any(n < len(says) - 1 and self.same(s, o) or echoes(s, o) for o in says[:n]) for n, s in enumerate(says)) - .15 * sum(bool(EMPTY.fullmatch(s)) for l in says for s in shorts.split_script(l)))
 
     def same(self, say, other):
         """Whether a line tells what another one tells, in whatever order. It takes the thread away if the end is told in the middle."""
