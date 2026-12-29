@@ -259,7 +259,7 @@ class ExplainTests(Base):
             self.assertEqual(explain.card_of(topic), "", topic)
         for said, is_one in (("how dragons fly", True), ("dragonflies", False), ("the komodo dragon", False), ("dragon fruit", False), ("vampire bats", False), ("a werewolf", True), ("cats", False)):
             self.assertEqual(bool(explain.LEGEND.search(said)), is_one, said)
-        for say in ("It's just a drawing.", "Griffins do not exist.", "The shell is just flat paper.", "The old stories were made up."):
+        for say in ("It's just a drawing.", "Griffins do not exist.", "The shell is just flat paper.", "The old stories were made up.", "So now you know dragons are fake and never flew."):
             self.assertTrue(explain.NOT_REAL.search(say), say)
         for card in explain.CARDS.values():
             for step in (*card["steps"], card["surprise"], card["moment"]):
@@ -267,6 +267,14 @@ class ExplainTests(Base):
         film = self.film()
         film.topic, film.question = "how dragons fly", "How do dragons fly?"
         self.assertEqual(film.kind(["They flap."]), "legend")
+
+    def test_a_line_is_not_wrong_because_it_is_right(self):
+        """Not right: "But the dragon breathes fire to warm its big body." Because: "The dragon breathes fire to warm its big body." And out it went."""
+        for say, how, same in (("But the dragon breathes fire to warm its big body.", "The dragon breathes fire to warm its big body.", True),
+                               ("This gas gets hot.", "This gas gets hot when electricity runs through it.", True),
+                               ("The beans are green inside.", "The beans are brown inside.", False), ("The glass gets hot.", "The glass does not get hot.", False),
+                               ("The dog bites the man.", "The man bites the dog.", False), ("It has 3 legs.", "It has 4 legs.", False)):
+            self.assertEqual(explain.agrees(say, how), same, say)
 
     def test_the_twist_is_told_once(self):
         """The gas gets hot in one line, and so the twist that it is the gas and not the glass counted as told."""

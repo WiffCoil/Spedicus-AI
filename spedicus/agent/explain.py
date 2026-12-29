@@ -76,7 +76,7 @@ RIDDLE = SHAPES["riddle"]
 # What lives only in old stories is told the way they tell it. Told as a riddle, a griffin broke its egg and flew off, and in the next line all of it was "just a drawing".
 LEGEND = re.compile(r"\b(griffins?|gryphons?|(?<!komodo )(?<!bearded )(?<!water )(?<!sea )dragons?(?!\W(?:fruits?|boats?)\b)|unicorns?|mermaids?|phoenix(?:es)?|krakens?|cyclops(?:es)?|basilisks?|werewol(?:f|ves)|vampires?(?! (?:bats?|squids?))|"
                     r"minotaurs?|medusa|hydras?|centaurs?|pegasus|sphinx(?:es)?|goblins?|trolls?|fair(?:y|ies)|elf|elves|gnomes?|leprechauns?|yetis?|bigfoot|loch ness|sea monsters?|chimeras?|cerberus|banshees?)\b", re.I)
-NOT_REAL = re.compile(r"\b(?:do(?:es)?(?:n't| not) (?:\w+ ){0,2}exist|never (?:really )?existed|(?:is|are|was|were)(?:n't| not) real|made[- ]up|(?:\w+'s|is|are|was|were) (?:all )?(?:just|only) (?:in )?(?:an? |the )?(?:\w+ ){0,2}(?:drawings?|paintings?|pictures?|paper|story|stories|fantasy|tales?|myths?|legends?|pencil)|no (?:such thing|\w+ (?:ever )?(?:lives?|exists?))|trick of (?:the )?light)\b", re.I)
+NOT_REAL = re.compile(r"\b(?:do(?:es)?(?:n't| not) (?:\w+ ){0,2}exist|never (?:really )?existed|(?:is|are|was|were)(?:n't| not) real|made[- ]up|(?:\w+'s|is|are|was|were) (?:all )?(?:just|only) (?:in )?(?:an? |the )?(?:\w+ ){0,2}(?:drawings?|paintings?|pictures?|paper|story|stories|fantasy|tales?|myths?|legends?|pencil)|no (?:such thing|\w+ (?:ever )?(?:lives?|exists?))|trick of (?:the )?light|fictional|imaginary|fake|mythical (?:creatures?|beings?|animals?)|never (?:flew|lived|walked))\b", re.I)
 DRAFTS = 3  # How often he tells the story. The one that hangs together best is taken.
 THINGS = """You choose the props for a short film. For each line, give 1 or 2 emoji of the things that it talks about, the most important first: the animal, plant, \
 food, tool, machine or stuff itself, not what it is only compared with. If the line says "it", show what "it" is. Show the same thing with the same emoji in every line. No faces, people, \
@@ -396,6 +396,15 @@ def unheard(says, steps, known=""):
 CONTRAST = re.compile(r"\b(but|not|never|instead|\w+n't)\b", re.I)  # "Most people think it is the glass, but it is the gas" is not told by "The gas gets hot and glows".
 
 
+def agrees(say, how):
+    """Whether what is said to be right instead of a line only says the line again: "Not right: the fire warms its big body, because the fire warms its big body." Then the line is right."""
+    if bool(DENIED.search(say)) != bool(DENIED.search(how)):
+        return False
+    words, rest = [one(w) for w in shorts.bare(LINKED.sub("", say)).split()], iter([one(w) for w in shorts.bare(how).split()])
+    words = [w for w in words if w not in {"a", "an", "the", "is", "are", "wa", "was", "be", "just", "really", "very", "so", "now", "then"}]
+    return len(words) > 1 and all(w in rest for w in words)  # In the same order: "the dog bites the man" is not "the man bites the dog".
+
+
 def untold(says, steps, known=""):
     """The surprise, if nobody tells it. It is what one tells a friend afterwards, and a small model often forgets it."""
     *steps, surprise = [s.lstrip("- ") for s in steps.splitlines()] or [""]
@@ -491,6 +500,7 @@ class Film(cartoon.Cartoon):
             steps = told if len(told) > 3 else steps
             if not re.search(r"\b(stor(?:y|ies)|tales?|legends?|myths?)\b", " ".join(steps), re.I):
                 steps[0] = f"In the old stories, {steps[0][:1].lower()}{steps[0][1:]}"
+            self.question = re.sub(r"\b(?:real|really|actually) ?", "", self.question)
             if not re.search(r"\b(stor(?:y|ies)|tales?|legends?|myths?)\b", self.question, re.I):
                 self.question = self.question.rstrip("?. ") + " in the old stories?"
         self.steps = "\n".join(f"- {s}" for s in steps)
@@ -811,7 +821,7 @@ class Film(cartoon.Cartoon):
         found = self.ask("You check the sentences of a science show for children.", (FITS if self.steps else TRUTH).format(
             say=say, steps=self.steps, before=f'They just said: "{before}"\n' if before else "", notes=f"What sources say:\n{notes}\n\n" if notes else ""),
             cartoon.form(a_how={"type": "string", "maxLength": 160}, b_true=["yes", "no"]))
-        if found["b_true"] == "no":
+        if found["b_true"] == "no" and not agrees(say, found["a_how"]):
             return None, found["a_how"]
         for sentence in notes.split("\n") if notes else ():
             if not shorts.new_words(say, sentence, sentence):  # A source says it in nearly the same words.
