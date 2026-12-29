@@ -9,7 +9,7 @@ import urllib.request
 from unittest import mock, skipUnless
 from urllib.parse import urlsplit
 
-from spedicus.agent import art, cartoon, explain, folk, shorts, stage_worker, web
+from spedicus.agent import art, cartoon, explain, folk, shorts, stage_worker, storyboard, web
 from tests.test_agent import Base
 
 LINES = [{"say": "Your chocolate begins on a tree.", "show": "cocoa tree"}, {"say": "A farmer dries the beans for 7 days.", "show": "beans"},
@@ -792,6 +792,17 @@ class ExplainTests(Base):
         self.assertEqual(explain.deed("You are a farmer, and big birds walk into your wheat."), "")
         self.assertTrue(explain.SEASON.match("summer") and not explain.SEASON.match("sun"))
         self.assertIn("dances", explain.ACTS)
+
+    def test_what_came_to_his_mind_stays_out_of_a_picture_of_people(self):
+        """The check of the pictures put a sun back into "In the summer of 1518, one woman began to dance"."""
+        say = "In the summer of 1518, one woman began to dance in the street."
+        shot = {**{k: "" for k in ("thing", "also", "when")}, "thing_does": "sits", "who": "nobody", "does": "stands"}
+        explain.people(shot, say)
+        storyboard.check([shot], [{"say": say, "named": [], "props": ["sun with rays"], "may": {"sun with rays"}}])
+        self.assertEqual((shot["thing"], shot["who"], shot["does"]), ("", "mom", "dances"))
+        shot = {**{k: "" for k in ("thing", "also", "when")}, "thing_does": "sits", "who": "nobody", "does": "stands"}
+        storyboard.check([shot], [{"say": "It gets hot.", "named": [], "props": ["sun with rays"], "may": {"sun with rays"}}])
+        self.assertEqual(shot["thing"], "sun with rays")  # Without people the picture would be empty.
 
     def test_no_thing_follows_a_story_about_people(self):
         """The drum of the musicians was in every picture, also before there were any."""
