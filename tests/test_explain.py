@@ -774,6 +774,38 @@ class ExplainTests(Base):
             self.assertEqual(explain.many(say, thing), count, say)
         self.assertEqual([explain.young(n) for n in ("piglets", "puppies", "kitten", "calves", "pig", "")], ["pig", "dog", "cat", "cow", "", ""])
 
+    def test_a_line_about_people_shows_people(self):
+        """A story about a dancing town had a red sun in every picture, because of "in the summer of 1518"."""
+        def seen(say, own=()):
+            shot = {"who": "nobody", "does": "stands", "thing": "sun with rays", "thing_does": "glows"}
+            return explain.people(shot, say, own), shot
+        there, shot = seen("Within a week, dozens of people danced with her.")
+        self.assertTrue(there and len(shot["folk"]) >= 4 and shot["who"] != "nobody")
+        self.assertEqual((shot["does"], shot["folk_does"], shot["thing"]), ("dances", "dances", ""))
+        shot = seen("The doctors said that they had to dance it out of their bodies.")[1]
+        self.assertEqual((shot["who"], shot["does"], shot["folk_does"]), ("doctor", "points", "dances"))
+        shot = seen("You live in Strasbourg, and your neighbour will not stop dancing.")[1]
+        self.assertEqual((shot["who"], shot["does"], shot["folk"]), ("friend", "dances", ["you"]))
+        self.assertEqual(seen("The soldiers put a gun on a truck.", ["truck"])[1]["thing"], "sun with rays")
+        for say in ("The water is hot.", "Many people think that it was the bread.", "The machine beat almost everyone.", "You open the fridge."):
+            self.assertFalse(seen(say)[0], say)
+        self.assertEqual(explain.deed("You are a farmer, and big birds walk into your wheat."), "")
+        self.assertTrue(explain.SEASON.match("summer") and not explain.SEASON.match("sun"))
+        self.assertIn("dances", explain.ACTS)
+
+    def test_no_thing_follows_a_story_about_people(self):
+        """The drum of the musicians was in every picture, also before there were any."""
+        says = ["Your neighbour will not stop dancing.", "One woman began to dance in the street.", "Within a week, dozens of people danced with her.", "So the town paid musicians.", "In the end they were taken to a holy place."]
+        film = self.film(([], [], [], ["\U0001f941"], []))
+        film.topic, lines = "a town that danced", [{"say": s, "show": "", "who": "narrator"} for s in says]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            shots = film.direct(lines, film.props(lines))
+        self.assertEqual(film.star, "")
+        self.assertEqual([s["thing"] for s in shots], ["", "", "", "drum", ""])
+        self.assertEqual([s["who"] for s in shots[:2]] + [shots[3]["who"]], ["friend", "mom", "musician"])
+        self.assertEqual([s["does"] for s in shots], ["dances", "dances", "dances", "knocks", "walks"])
+        self.assertTrue(shots[2]["folk"] and shots[4]["folk"])
+
     def test_an_animal_does_not_vanish_because_he_drew_it_so(self):
         self.assertTrue(explain.alive("pig") and explain.alive("griffin"))
         self.assertFalse(explain.alive("coin") or explain.alive(""))

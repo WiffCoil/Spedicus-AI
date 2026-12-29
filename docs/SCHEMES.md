@@ -25,6 +25,11 @@ that line which are seen in it (`Film.staging`). The rules in `schemes.py` keep 
 seen, and only words that the voice says. `scheme.js` is what all schemes share: flat cut-outs of the 3D things, their lines as strokes, poses
 of people as angles. `scheme_ID.js` draws one of them.
 
+A line may be about people and name no thing at all: "dozens of people danced with her". `"alone": true` marks the scenes that are a picture
+even then. Who else is there comes with the shot (`folk`, and `folk_does`); the person of a scheme calls `S.company` first, which draws them
+around whoever plays the main part. `S.num` is the number of a line to count up to, and 0 for a year. `S.herd` draws as many of a thing as the
+line tells of (`many`).
+
 `later` keeps a scene out of the first picture, where the title is, and `becomes` marks the one that shows what turns into what.
 
 A scene with `"acts": true` can show something happening to the thing. A line in which something happens only gets one of those.

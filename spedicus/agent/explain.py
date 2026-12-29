@@ -16,15 +16,17 @@ from . import addons, art, cartoon, likeness, paint, places, realistic, schemes,
 WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
 # Who can be named in a line, one of them and several of them. The looks of most are in stage/people.js, the others come with the film.
-ROLES = {"judge": ("judge", "judges in"), "queen": ("queen|empress|princess|daughter of the king", "queens"), "king": ("king|czar|tsar|emperor|sultan", "kings|emperors|nobles"),
+ROLES = {"musician": ("musician|drummer|singer|fiddler", "musicians|a band|the band"), "friend": ("neighbou?r|villager|visitor|passenger", ""), "judge": ("judge", "judges in"), "queen": ("queen|empress|princess|daughter of the king", "queens"), "king": ("king|czar|tsar|emperor|sultan", "kings|emperors|nobles"),
          "knight": ("knight|hero|warrior", "knights|heroes|warriors"), "doctor": ("doctor|physician|surgeon|nurse", "doctors|physicians|surgeons|nurses"),
          "sailor": ("sailor|captain|fisherman", "sailors|fishermen"), "soldier": ("soldier|general", "soldiers|the army"), "burglar": ("thief|robber|burglar|smuggler", "thieves|robbers|burglars|smugglers"),
          "monk": ("monk|priest|bishop", "monks|priests|bishops"), "teacher": ("teacher|professor", "teachers|professors"), "police officer": ("police officer|policeman|cop", "police officers|the police"),
          "scientist": ("scientist|researcher|engineer|inventor|chemist|expert", "scientists|researchers|engineers|inventors|chemists|experts"), "farmer": ("farmer", "farmers"), "pirate": ("pirate", "pirates"),
          "astronaut": ("astronaut", "astronauts"), "firefighter": ("firefighter|fireman", "firefighters|firemen"), "cook": ("cook|chef|baker", "chefs|bakers"), "worker": ("worker|builder|miner", "workers|builders|miners"),
          "wizard": ("wizard|magician", "wizards|magicians"), "mom": ("woman who|woman began|woman started|woman asked", ""), "kid": ("child|kid|boy|girl", "children|kids")}
+MANY = {who: many or "-" for who, (_, many) in ROLES.items()}
 ROLES = {who: re.compile(rf"\b(?:an?|the|one|his|her|their|some|this|that|another|every|called|named) (?:\w+ )?(?:{one_})\b" + (rf"|\b(?:{many})\b" if many else ""), re.I) for who, (one_, many) in ROLES.items()}
-CREW = {"judge": {"age": "old", "build": "round", "hair": "#e9e7ef", "cut": "curly", "top": "#2b2b38", "top2": "#c23a3a", "legs": "#2a2d40", "shoe": "#1c1c28", "wear": "robe", "extras": ["specs", "wrinkles"]},
+CREW = {"musician": {"age": "adult", "build": "slim", "hair": "#8a4a22", "cut": "long", "hat": "beanie", "top": "#c23a3a", "top2": "#ffd83b", "legs": "#2f5f9a", "shoe": "#4a3428", "wear": "jacket"},
+        "judge": {"age": "old", "build": "round", "hair": "#e9e7ef", "cut": "curly", "top": "#2b2b38", "top2": "#c23a3a", "legs": "#2a2d40", "shoe": "#1c1c28", "wear": "robe", "extras": ["specs", "wrinkles"]},
         "sailor": {"age": "adult", "build": "broad", "hair": "#8a4a22", "cut": "short", "hat": "beanie", "top": "#2f5f9a", "top2": "#f4f1e8", "legs": "#e9e2d0", "shoe": "#4a3428", "wear": "sweater", "extras": ["beard"]},
         "soldier": {"age": "adult", "build": "broad", "hair": "#3a2a22", "cut": "short", "hat": "beanie", "top": "#6f7a4a", "top2": "#4f5a34", "legs": "#5f6a40", "shoe": "#3a2a1c", "wear": "uniform"},
         "monk": {"age": "adult", "build": "round", "hair": "#6b4a2f", "cut": "bald", "top": "#7a5236", "top2": "#c9a86a", "legs": "#5a3b22", "shoe": "#4a3428", "wear": "robe"}}
@@ -53,10 +55,11 @@ THERE = [(place, re.compile(rf"\b(?:{words})\b", re.I)) for place, words in (  #
 AGE = re.compile(r"\b1[0-8]\d\d\b|\b[4-9]00 years ago|\bMiddle Ages\b", re.I)  # So long ago, a street has no cars.
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
-ACTS = [a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")]
+ACTS = [*(a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")), "dances"]
 LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
         "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
+YEAR = re.compile(r"\b(?:in|since|around|until|by|of|year|about|before|after|from) (?:1\d{3}|20\d\d)\b(?! (?:people|men|kilomet|miles|meters|degrees|times|of|years|pounds|tons))", re.I)
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
 
 ROLE = "You make short films that explain something true, so that a child understands it. You do each task by filling in a form."
@@ -127,6 +130,7 @@ Something that lives only in old stories, such as a dragon or a mermaid, works t
 - "c_surprise": the one thing about it that most people do not know or have wrong.
 - "d_moment": what you do with it at home or outside, and the strange or bad thing that then happens: "You ..., and ...", in the present tense, at most 14 words. \
 It names the thing the film is about."""
+SEASON = re.compile(r"^(?:the )?(?:summer|winter|spring|autumn|fall|morning|evening|night|day|week|month|year|century|town|village|city|street|music|dance|dancing|people)s?$", re.I)  # "In the summer" once put a red sun into a whole film.
 NO_THING = re.compile(r"\b(?:dirt|ground|floor|sky|air|wall|world|place|land|nature|inside|outside|side|top|bottom|middle|surface|space|area|spot|way|dark|darkness|stor(?:y|ies)|tales?|legends?|myths?|times?|years?|things?)$", re.I)  # It is around the things, and no thing that lies there.
 REFUTED = re.compile(r"\b(?:that|this|the) (?:(?:guess|idea|answer|story) )?(?:(?:is|was|'s) (?:just |totally |completely |all |quite )?(?:wrong|false|not (?:it|true|right))|(?:isn't|wasn't|cannot be|can't be) (?:it|true|right))\b|\bthat's (?:wrong|not (?:it|true|right))\b|^(?:nope|wrong|no)\b", re.I)
 STORY = """You explain things so well that nobody stops watching. You talk to one person, like a funny friend who knows a secret. A film shows what you say, one picture for \
@@ -392,10 +396,56 @@ def many(say, thing):
 
 def role(say):
     """Who does what a line tells, if it names somebody: "She got a judge". A line that talks to "you" shows you, unless you are the king in it."""
+    if re.search(r"\byour (?:\w+ )?neighbou?r\b", say, re.I):
+        return "friend"
     found = sorted((m.start(), -len(m[0]), who) for who, words in ROLES.items() if (m := words.search(say)))
     if re.search(r"\byou\b", say, re.I) and not (found and re.search(r"\byou(?: are|'re| were)$", say[:found[0][0]].rstrip(), re.I)):
         return ""
     return found[0][2] if found else ""
+
+
+# Many people in one line. A story about a dancing town had a red sun in every picture, because he only knew how to show a thing.
+CROWD = re.compile(r"\b(?:(?:dozens|hundreds|thousands|crowds?) of (?:people|others|men|women)|(?:many|more|some|the|all|other|\d+|two|three|four|five|ten|twenty) (?:\w+ )?(?:people|visitors|guests|villagers|passengers|neighbou?rs|dancers)|(?<!almost )(?:everybody|everyone)(?! else)|the crowd|a crowd|"
+                   r"(?:the|a|that|this)(?: whole)? (?:town|village|city)(?= (?:\w+ed|start|began|went|ran|got|had|built|was|could|did)\b)|whole (?:town|village|city))\b", re.I)
+HOSTS = re.compile(r"\b(hundreds|thousands|whole|\d{2,}|everybody|everyone|dozens|crowds?)\b", re.I)
+OPINION = re.compile(r"\b(people|everybody|everyone|many|some|others) (?:\w+ )?(think|thought|say|said|believed?|called|know|knew|guess)\b", re.I)
+# What people do in a line, from its own words.
+DEEDS = {"dances": r"\bdanc(?:es?|ed|ing)\b", "falls": r"\b(?:fell|falls?|falling) (?:down|over)\b|\bcollaps", "runs": r"\b(?:ran|runs?|running|fled|flee|chased?)\b", "cheers": r"\bcheer|\bcelebrat|\bclapp", "sleeps": r"\b(?:slept|sleeps?|asleep|sleeping)\b",
+         "digs": r"\b(?:dug|digs?|digging)\b", "pushes": r"\bpush", "pulls": r"\bpull", "laughs": r"\blaugh", "climbs": r"\bclimb", "walks": r"\b(?:walk|march)(?:s|es|ed|ing)?\b", "knocks": r"\b(?:musicians?|drumm|(?:played|playing) music|a band)\b"}
+PASSERS = ["friend", "farmer", "mom", "worker", "grandpa", "cook", "dad", "grandma", "kid"]
+
+
+def deed(say):
+    """What the people of a line do, or "" if it does not say."""
+    say = re.sub(r"\b(?:birds?|animals?|dogs?|horses?|it|that|which) \w+", " ", say, flags=re.I)  # The birds walk there, not the farmer.
+    found = sorted((m.start(), act) for act, words in DEEDS.items() if (m := re.search(words, say, re.I)))
+    return found[0][1] if found else ""
+
+
+def crowd(say, who="nobody"):
+    """Who else is there when a line tells of many people: ["farmer", "mom", ...], or []. Two more doctors come with "the doctors"."""
+    if (hit := CROWD.search(say)) and not OPINION.search(say):
+        return [n for n in PASSERS if n != who][:6 if HOSTS.search(hit[0]) else 4]
+    return [who] * 2 if who in ROLES and re.search(rf"\b(?:{MANY[who]})\b", say, re.I) else []
+
+
+def people(shot, say, own=()):
+    """Puts those into a shot whom its line names, and what they do. False if it names nobody. `own` are the things that the line itself names."""
+    acts, shot["folk"], shot["folk_does"] = role(say), [], "stands"
+    if acts:  # There was a trial without a judge.
+        shot.update(who=acts, does="stands" if shot["who"] == "nobody" else shot["does"])
+    if there := crowd(say, acts or "nobody"):
+        shot.update(who=acts or there.pop(0), folk=there)
+    elif acts and re.search(r"\byour?\b", say, re.I):
+        shot["folk"] = ["you"]
+    does = deed(say) if acts or there else ""
+    if does and acts and re.search(r"\b(said|told|asked|ordered|wanted)\b.*" + DEEDS[does], say, re.I):  # "The doctors said that they had to dance": the doctor points, and others dance.
+        shot.update(does="points", folk=[n for n in PASSERS if n != acts][:4], folk_does=does)
+    elif does:
+        shot.update(does=does, folk_does=does if shot["folk"] != ["you"] else "stands")
+    if (acts or shot["folk"]) and not own:  # A line about people shows people, and nothing that only came to his mind.
+        shot.update(thing="", thing_does="sits")
+    return bool(acts or shot["folk"])
 
 
 def where(say, old=False):
@@ -1080,6 +1130,8 @@ class Film(cartoon.Cartoon):
         # A film about a fridge shows a fridge. It plays where that stands, unless the lines themselves go to several places.
         named = [built(say) for say, _ in told]
         star = self.card.get("thing") and (self.card["thing"] if self.card["thing"] in BUILT else art.by_name(self.card["thing"])) or built(self.topic) or next((e for e in animals), "") or built(self.question) or next((n for n in named if n and named.count(n) > 1), "")
+        if not self.card.get("thing") and 2 * sum(bool(role(say) or crowd(say)) for say, _ in told) >= len(told):  # A story about people has no thing that goes through all of it. He put the drum of the musicians into every picture.
+            star = built(self.question) or ""
         moves = len({p for say, _ in told if (p := where(say)) and p not in INNER}) > 1
 
         def fetched(name, emoji=""):
@@ -1135,7 +1187,7 @@ class Film(cartoon.Cartoon):
         def seen(word, say):
             """The name of a thing that a line names and that can be shown, or ""."""
             word = wordbook.tidy(word)
-            if not word or not says(say, word) or HUMAN.search(word):
+            if not word or not says(say, word) or HUMAN.search(word) or SEASON.search(word):
                 return ""
             if built(word) or fetched(word):
                 return built(word) or word
@@ -1303,17 +1355,18 @@ class Film(cartoon.Cartoon):
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         stays = before["place"] if before and self.stays() and before["place"] not in INNER and (self.fabled() or not inner) else ""  # A story goes on where it was, until the next place is told.
         shot["place"] = where(say, self.old) or stays or (self.home if self.home and not inner else made["b_place"])
-        if acts := role(say):  # Whom the line names is seen. There was a trial without a judge.
-            shot.update(who=acts, does="stands" if shot["who"] == "nobody" else shot["does"])
-        elif self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
+        if not role(say) and not crowd(say) and before and before.get("folk") and before["folk"] != ["you"] and not own and re.search(r"\b(they|them)\b", say, re.I):  # "They were taken to a holy place" shows them.
+            shot.update({**{k: before[k] for k in ("who", "folk")}, "does": (does := deed(say) or ("walks" if re.search(r"\b(taken|went|came|left|brought|sent)\b", say) else "stands")), "folk_does": does, "thing": "", "thing_does": "sits"})
+        elif not people(shot, say, own or shot["thing"] == self.star != "") and self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
-        shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"] and one(name) != one(shot["thing"])), "")
+        shot["also"] = "" if not shot["thing"] else next((name for name in [*own, *mine] if name != shot["thing"] and one(name) != one(shot["thing"])), "")
         same = {one(shot["thing"]), young(shot["thing"])} - {""}
         if count := many(say, shot["thing"]):  # "Her six piglets" are six, also when the next line calls them "the piglets".
             self.count[one(shot["thing"])] = count
         shot["many"] = count or self.count.get(one(shot["thing"]), 0) if shot["thing"] and (count or any(w != one(w) and one(w) in same for w in shorts.bare(say).split())) else 0
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.
         shot["shout"] = number[0].strip() if number and len(number[0]) <= 8 else ""
+        shot["year"] = bool(YEAR.search(say)) and re.fullmatch(r"1\d{3}|20\d\d", shot["shout"]) is not None
         if shot["thing_does"] in SILLY or shot["thing_does"] == "floats away" and not re.search(r"\b(float|ris|rose|fl[iy]|flew|drift|lift|carr|blow)", line["say"], re.I):
             shot["thing_does"] = "sits"  # A house stays where it is.
         if shot["thing_does"] in LOUD and not re.search(LOUD[shot["thing_does"]], line["say"], re.I):
