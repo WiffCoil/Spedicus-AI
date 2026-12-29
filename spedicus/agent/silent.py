@@ -53,7 +53,7 @@ def bare(idea):
 
 
 def an(name):
-    return f"{'an' if name[0] in 'aeiou' else 'a'} {name}"
+    return f"{'some' if name == 'cherries' else 'an' if name[0] in 'aeiou' else 'a'} {name}"
 
 
 class Beat(dict):

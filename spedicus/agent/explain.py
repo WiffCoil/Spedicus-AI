@@ -132,6 +132,13 @@ END = """A short film answers: {question}
 Only its last line is missing. "say": one spoken sentence of 8 to 18 everyday words that begins with "So". It goes back to the first moment in new words, and now that \
 we know the answer it looks different, a little funny. Nothing new, no lesson and no goodbye. The film "{asked}" began with "{first}" and ended with "{last}" \
 Yours is about other things."""
+OPENING = """A short film answers: {question}
+This is how it really goes:
+{steps}
+
+Its first line is missing. "say": a moment at home or on the way in which somebody meets this thing and is surprised, told to that person: "You ...". One sentence of 8 to 16 everyday words. \
+Nothing dangerous, and explain nothing yet. Not this, because it is not true: "{wrong}\""""
+OPENINGS = ["You have seen it a hundred times, and nobody ever told you why.", "You look at it, and then you look again.", "You walk right past it, and then you stop."]  # When he finds no true one.
 SECRETS = ["But here's the thing: ", "And here's the twist: ", "And get this: "]  # How the surprise comes in.
 ANSWERS = """A film asks: {question}
 This is how it really goes, step by step:
@@ -160,6 +167,14 @@ a part that does not do that. A comparison ("like a slide"), a joke, or a thing 
 FLESH = re.compile(r"\b(bod(y|ies)|stomach|bell(y|ies)|tummy|gut|bowels?|intestines?|brains?|lungs?|hearts?|bloods?|veins?|nerves?|muscles?|bones?|skin|nose|noses|ears?|eyes?|eyeballs?|throat|tongue|mouth|teeth|tooth|liver|"
                    r"kidneys?|bladder|germs?|virus(es)?|bacteria|cells?|hormones?|adrenaline|breath|breathing|sleep|sleeping|hunger|hungry|digest\w*|hiccups?|sneez\w*|yawn\w*|cough\w*|sweat\w*)\b", re.I)
 YOU = re.compile(r"\b(you|your)\b", re.I)
+
+
+def meets(say):
+    """Whether a line begins with the one who watches. "Electricity flows through the tube when you switch it on" is a fact with a "you" at its end."""
+    you = YOU.search(say)
+    return bool(you) and len(say[:you.start()].split()) < 5
+
+
 ASIDE = re.compile(r",? (?:even though|although|even if|while) (.+?)[.!]?$", re.I)
 COUNTED = re.compile(r"\d+|\b(?:hundred|thousand|[mb]illion|percent)", re.I)
 NO_NUMBER = "No source gives this number. Say it without a number."
@@ -371,11 +386,14 @@ def unheard(says, steps, known=""):
     return missing
 
 
+CONTRAST = re.compile(r"\b(but|not|never|instead|\w+n't)\b", re.I)  # "Most people think it is the glass, but it is the gas" is not told by "The gas gets hot and glows".
+
+
 def untold(says, steps, known=""):
     """The surprise, if nobody tells it. It is what one tells a friend afterwards, and a small model often forgets it."""
     *steps, surprise = [s.lstrip("- ") for s in steps.splitlines()] or [""]
     own = stories.telling(surprise) - stories.telling(f"{known} {' '.join(steps)} {says[0]}")
-    return surprise if own and not own & stories.telling(" ".join(says)) else ""
+    return surprise if own and not any(own & stories.telling(s) and (not re.search(r"\bbut\b", surprise) or CONTRAST.search(s)) for s in says) else ""
 
 
 def retells(end, says, steps, known=""):
@@ -512,10 +530,19 @@ class Film(cartoon.Cartoon):
                 self.diary.append(f"- Has nothing to do with it: {line['say']}\n  Instead: {short}")
                 checked[:] = [(short, p) if s == line["say"] else (s, p) for s, p in checked]
                 line["say"] = short
-        if lines and YOU.search(moment) and not YOU.search(lines[0]["say"]) and not any(self.same(moment, l["say"]) for l in lines) and (proof := self.holds(moment)[0]):
+        if lines and YOU.search(moment) and not meets(lines[0]["say"]) and not any(self.same(moment, l["say"]) for l in lines) and (proof := self.holds(moment)[0]):
             lines.insert(0, {"say": moment, "show": lines[0]["show"], "ok": True})  # It begins with the one who watches, not with a fact.
             checked.insert(0, (moment, proof))
             self.diary.append(f"- Began with a fact. Now it begins: {moment}")
+        elif lines and not meets(lines[0]["say"]) and self.shape is not SHAPES["mystery"]:  # Its first moment was not true, and with it the beginning was gone.
+            wrong = says[0] if says[0] != lines[0]["say"] else moment
+            new = " ".join(self.ask(ROLE, OPENING.format(question=self.question, steps=self.steps, wrong=wrong), shorts.LINE)["say"].split())
+            proof = self.holds(new)[0] if YOU.search(new) and not self.same(new, wrong) and not any(self.same(new, l["say"]) for l in lines) else None
+            if not proof:
+                new, proof = OPENINGS[sum(map(ord, self.question)) % len(OPENINGS)], {"ok": True, "copied": "It claims nothing.", "where": JOKE}
+            lines.insert(0, {"say": new, "show": lines[0]["show"], "ok": True})
+            checked.insert(0, (new, proof))
+            self.diary.append(f"- Had no beginning. Now it begins: {new}")
         asks = next((l for l in lines[:3] if "?" in l["say"]), None)  # The question is what makes one want to see the end.
         whole = f"So {self.question[:1].lower()}{self.question[1:].rstrip('?.')}?"
         if asks and len(asks["say"].split()) < 3:
@@ -539,6 +566,10 @@ class Film(cartoon.Cartoon):
                 checked.append((fact, {"ok": True, "copied": fact, "where": STORYBOOK if self.card else COMMON}))
                 self.diary.append(f"- Nobody had told what this is about: {lines[n]['say']}\n  So before it: {fact}")
             lines.insert(n, line)
+        if lines and re.match(r"(?:But|So|Now|And|Then|Because)\b,? ", lines[0]["say"]):  # Nothing was said yet.
+            begins = re.sub(r"^\w+,? ", "", lines[0]["say"])
+            checked[:] = [(begins[:1].upper() + begins[1:], p) if s == lines[0]["say"] else (s, p) for s, p in checked]
+            lines[0]["say"] = begins[:1].upper() + begins[1:]
         for n, line in enumerate(lines):
             if (short := stray(line["say"], f"{asked} {self.steps} {' '.join(l['say'] for l in lines[:n])}")) != line["say"]:
                 self.diary.append(f"- Nobody thought of that: {line['say']}\n  So: {short}")
@@ -569,7 +600,7 @@ class Film(cartoon.Cartoon):
             self.diary.append(f"- The end only told again how it goes: {gone}")
             checked[:] = [(s, p) for s, p in checked if s != gone]
         payoff = ""
-        if len(lines) > 3 and (fact := untold([l["say"] for l in lines], self.steps, asked)):
+        if len(lines) > 3 and (fact := untold([l["say"] for l in lines], self.steps, asked)) and not any(self.same(fact, l["say"]) and (not re.search(r"\bbut\b", fact) or CONTRAST.search(l["say"])) for l in lines):
             lead = "" if LINKED.match(fact) else SECRETS[sum(map(ord, fact)) % len(SECRETS)]
             payoff = lead + (fact[:1].lower() + fact[1:] if lead and (re.match(r"(?:an?|the|your|you|it|its|in|on|if|when|most|some|every|no|there|their|they|and|because)\b", fact, re.I) or re.search(rf"[\w,] {re.escape(fact.split()[0].lower().rstrip('s'))}", f"{asked} {self.steps}")) else fact)
             lines.insert(len(lines) - self.ends(lines), {"say": payoff, "show": lines[-1]["show"], "ok": True})

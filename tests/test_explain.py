@@ -238,6 +238,26 @@ class ExplainTests(Base):
                           ("It is a tiny steam engine, not a balloon.", "It is a tiny steam engine, not a balloon."), ("That is not a trick.", "That is not a trick.")):
             self.assertEqual(explain.stray(say, known), left)
 
+    def test_a_story_always_has_a_beginning(self):
+        """"You touch the tube, and it burns" was not true and went out, and then the film began with "But the glass itself is not glowing"."""
+        says = ["You burn your hand on a cocoa bean.", "But the beans dry in the sun.", "Then a machine grinds them into a paste.", "So the paste becomes smooth.", "Now it is mixed with sugar.", "So that is how a bean becomes chocolate."]
+        new = "You open a chocolate bar, and it smells like a flower."
+        film, script, asked = self.story(says, {*says[1:], new}, again=new)
+        self.assertEqual([l["say"] for l in script["lines"]][:2], [new, "So how is chocolate made?"])
+        film, script, asked = self.story(says, set(says[1:]), again="You burn all the beans again.")
+        self.assertIn("You burn your hand", next(a for a in asked if "Its first line is missing" in a))
+        self.assertIn(script["lines"][0]["say"], explain.OPENINGS)
+        self.assertFalse(any(l["say"].startswith("But the beans") for l in script["lines"][:1]))
+        self.assertTrue(explain.meets("When you flip the switch, the tube glows."))
+        self.assertFalse(explain.meets("Electricity flows through the tube when you switch it on."))
+
+    def test_the_twist_is_told_once(self):
+        """The gas gets hot in one line, and so the twist that it is the gas and not the glass counted as told."""
+        steps = "- A tube holds a gas.\n- The gas gets hot and glows.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
+        says = ["You see a neon sign.", "The gas inside gets so hot it starts to glow.", "Now the light shines through the glass wall."]
+        self.assertTrue(explain.untold(says, steps, "why neon signs glow").startswith("Most people think"))
+        self.assertEqual(explain.untold([*says, "But the glass itself is not glowing."], steps, "why neon signs glow"), "")
+
     def test_nothing_comes_out_of_nowhere(self):
         steps = "\n".join(["- In every corn there is a tiny drop of water.", "- Around it is a hard shell that lets nothing out.", "- In the heat the water turns to steam.",
                            "- The steam wants out and pushes harder and harder against the shell."])
