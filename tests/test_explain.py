@@ -232,6 +232,12 @@ class ExplainTests(Base):
         for shape in explain.SHAPES.values():
             self.assertFalse(explain.retells(shape["lines"][-1], shape["lines"][:-1], "\n".join(shape["lines"]), shape["question"]))
 
+    def test_what_nobody_thought_of_is_not_denied(self):
+        known = "Why does popcorn pop? You put a bag of corn in the microwave, and it starts shooting. The shell bursts like a balloon."
+        for say, left in (("So now it looks like a funny party, not a falling lizard.", "So now it looks like a funny party."), ("So it is steam that did it, not the microwave.", "So it is steam that did it, not the microwave."),
+                          ("It is a tiny steam engine, not a balloon.", "It is a tiny steam engine, not a balloon."), ("That is not a trick.", "That is not a trick.")):
+            self.assertEqual(explain.stray(say, known), left)
+
     def test_nothing_comes_out_of_nowhere(self):
         steps = "\n".join(["- In every corn there is a tiny drop of water.", "- Around it is a hard shell that lets nothing out.", "- In the heat the water turns to steam.",
                            "- The steam wants out and pushes harder and harder against the shell."])

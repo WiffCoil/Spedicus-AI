@@ -386,6 +386,15 @@ def retells(end, says, steps, known=""):
     return any(len(p & stories.telling(end)) > 1 and any(len(p & stories.telling(s)) > 1 for s in says) for p in parts)
 
 
+def stray(say, known):
+    """The line without what it denies though nobody ever thought of it: "a funny party, not a falling lizard", in a film about popcorn. The lizard was in the example he learned from."""
+    for found in reversed(list(re.finditer(r",? (?:and )?not (?:(?:just|only) )?(?:an?|the|some|any) ([^,.;:!?]+)", say, re.I))):
+        rest = say[:found.start()] + say[found.end():]
+        if stories.telling(found[1]) and not stories.telling(found[1]) & stories.telling(known) and found[0].startswith(",") and len(rest.split()) > 4:
+            say = rest
+    return say
+
+
 def echoes(say, other, most=4):
     """Whether two lines share a whole run of words, as in "a joke about a fake egg all along" twice. That is heard at once."""
     one_, two = shorts.bare(say).split(), f" {shorts.bare(other)} "
@@ -515,8 +524,9 @@ class Film(cartoon.Cartoon):
         for line in lines:
             line.pop("guess", None)
         self.join(lines, checked)
+        asked = f"{self.topic} {self.question}"
         for _ in range(3):  # What brings in one thing may need another one: no steam without water.
-            if not (missing := unheard([l["say"] for l in lines], self.steps, f"{self.topic} {self.question}")):
+            if not (missing := unheard([l["say"] for l in lines], self.steps, asked)):
                 break
             n, fact = missing[0]
             later = next((k for k in range(n + 1, len(lines) - 1) if self.same(lines[k]["say"], fact)), 0)
@@ -529,6 +539,10 @@ class Film(cartoon.Cartoon):
                 self.diary.append(f"- Nobody had told what this is about: {lines[n]['say']}\n  So before it: {fact}")
             lines.insert(n, line)
         for n, line in enumerate(lines):
+            if (short := stray(line["say"], f"{asked} {self.steps} {' '.join(l['say'] for l in lines[:n])}")) != line["say"]:
+                self.diary.append(f"- Nobody thought of that: {line['say']}\n  So: {short}")
+                checked[:] = [(short, p) if s == line["say"] else (s, p) for s, p in checked]
+                line["say"] = short
             if fact := mixed_up(line["say"], self.steps):
                 begins = re.match(r"(?:So|But|Then|Now|And)\b", line["say"])
                 right = f"{begins[0]} {fact[0].lower()}{fact[1:]}" if begins else fact
@@ -549,7 +563,6 @@ class Film(cartoon.Cartoon):
             gone = lines.pop(twice)["say"]
             self.diary.append(f"- The end says that again: {gone}")
             checked[:] = [(s, p) for s, p in checked if s != gone]
-        asked = f"{self.topic} {self.question}"
         if len(lines) > 4 and self.steps and self.ends(lines) and retells(lines[-1]["say"], [l["say"] for l in lines[:-1]], self.steps, asked):
             gone = lines.pop()["say"]
             self.diary.append(f"- The end only told again how it goes: {gone}")
@@ -582,6 +595,7 @@ class Film(cartoon.Cartoon):
                 self.diary.append(f"- It ended with a question, and that is no end: {lines.pop()['say']}")
         if len(lines) > 3 and not closed and not self.ends(lines):  # Without an end, it just stops.
             end = " ".join(self.ask(ROLE, (f"The answer, which the last line has to give: {right}\n\n" if right else "") + END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
+            end = stray(end, f"{asked} {self.steps} {' '.join(l['say'] for l in lines)}")
             borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
             if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and not (right and self.astray(end)) and not retells(end, [l["say"] for l in lines], self.steps, asked) and (proof := self.holds(end, lines[-1]["say"])[0]):
                 lines.append({"say": end, "show": lines[0]["show"], "ok": True})
