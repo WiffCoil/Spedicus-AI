@@ -219,6 +219,28 @@ class ExplainTests(Base):
         self.assertNotIn(says[-1], [l["say"] for l in script["lines"]])
         self.assertTrue(any("does not answer the question" in d for d in film.diary))
 
+    def test_what_a_line_denies_is_asked_plainly(self):
+        """"Everyone thought it was magic, because lions and eagles don't lay eggs" went through. He knows that eagles lay eggs, if one only asks."""
+        for say, asked in (("Everyone thought it was magic, because lions and eagles don't lay eggs.", ["Do lions lay eggs?", "Do eagles lay eggs?"]), ("It turns out that bats never sleep at night.", ["Do bats ever sleep at night?"]),
+                           ("A neon sign doesn't glow without power.", ["Does a neon sign glow without power?"]), ("Penguins can't fly, so they swim.", ["Can penguins fly?"]),
+                           ("You don't see it, but the egg never hatches.", []), ("Eagles lay eggs.", [])):
+            self.assertEqual(explain.denials(say), asked, say)
+        film, heard = self.film(), []
+        def ask(role, request, shape, **more):
+            if "b_answer" not in json.dumps(shape):
+                return {"a_how": "It is so.", "b_true": "yes"}
+            heard.append(request)
+            return {"a_fact": "Eagles lay eggs." if "eagles" in request else "Lions have live young.", "b_answer": "yes" if "eagles" in request else "no"}
+        film.ask = ask
+        self.assertEqual(film.holds("Everyone thought it was magic, because lions and eagles don't lay eggs."), (None, "Eagles lay eggs."))
+        self.assertEqual(len(heard), 2)
+        self.assertTrue(film.holds("Magic, because lions don't lay eggs.")[0])
+
+    def test_what_something_is_not_makes_no_new_line(self):
+        film = self.film()
+        self.assertTrue(film.same("Some eggs were real ostrich eggs, not bird eggs pretending to be griffins.", "But look at the story; they glued real ostrich eggs to the gold."))
+        self.assertFalse(film.same("The steam pushes on the shell, not on the water.", "But look at the story; they glued real ostrich eggs to the gold."))
+
     def test_two_lines_in_a_row_do_not_begin_the_same(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "So workers roast them until they smell sweet and turn brown.", "Then a mill grinds them.", "And that's how a bitter bean becomes chocolate."]
         told = [l["say"] for l in self.story(says, set(says))[1]["lines"]]
@@ -489,6 +511,34 @@ class ExplainTests(Base):
         self.assertIn(shots[2]["thing"], ("nest", "ostrich"))
         self.assertEqual(shots[3]["thing"], "nest")
         self.assertEqual([explain.built(s) for s in ("a red sign inside a glass tube", "The clear gas glows.", "You flip a switch.", "They switch sides.", "Look through the glass.")], ["neon sign", "gas", "light switch", "", ""])
+
+    def test_ostrich_eggs_are_eggs_and_all_that_is_named_is_there(self):
+        """"They glued ostrich eggs to the gold" showed an ostrich and no egg, "fossils dug from the mountains" a mountain and nothing else, and of "lions and eagles" there was one."""
+        says = ["You hold a heavy golden egg.", "So why did old stories say that a griffin laid it?", "But they glued real ostrich eggs to the gold.", "And some eggs were dinosaur fossils dug from the mountains.",
+                "Lions and eagles never looked like that.", "So it is a shiny egg with a dinosaur inside."]
+        film = self.film([["\U0001f95a"]] * 6)
+        film.topic, ask = "how a griffin egg works", film.ask
+        film.ask = lambda role, request, shape, **more: {**ask(role, request, shape, **more), **({"a_things": [["egg"], ["griffin"], ["ostrich"], ["mountain"], ["lion"], ["dinosaur"]]} if shape is explain.PROPS else {})}
+        lines = [{"say": s, "show": "", "who": "narrator"} for s in says]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            shots = film.direct(lines, film.props(lines))
+        self.assertEqual((shots[2]["thing"], shots[2]["also"]), ("egg", "ostrich"))
+        self.assertEqual({shots[3]["thing"], shots[3]["also"]}, {"egg", "dinosaur"})
+        self.assertEqual({shots[4]["thing"], shots[4]["also"]}, {"lion", "eagle"})
+        self.assertEqual(explain.headed([(0, 1, "ostrich"), (1, 2, "egg"), (3, 4, "nest")]), {"ostrich": "egg"})
+        self.assertTrue(explain.at_place("fossils dug from the mountains", "snow-capped mountain"))
+        self.assertFalse(explain.at_place("the mountain is high", "snow-capped mountain"))
+
+    def test_a_line_that_tells_more_takes_the_place_of_the_one_before(self):
+        """The line that said why the egg gets warm was left out, because the line before had said that the griffin sits on it."""
+        says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "But farmers put the beans in the sun.", "Because the sun is inside the beans.", "Then a mill grinds them.", "And that's how a bitter bean becomes chocolate."]
+        again = "Farmers put the beans in the sun until they are dry."
+        steps = ("The beans lie in the sun.", "The beans get dry.", "A mill grinds them.", "Sugar goes in.")
+        film, script, _ = self.story(says, {*steps, says[0], says[2], says[4], says[5], again, f"But farmers{again[7:]}"}, again, steps)
+        told = [l["say"] for l in script["lines"]]
+        self.assertIn(f"But farmers{again[7:]}", told)
+        self.assertNotIn(says[2], told)
+        self.assertIn(f"But farmers{again[7:]}", [s for s, _ in film.checked])
 
     def test_what_a_line_tells_happens_to_the_right_thing(self):
         film, props = self.film(), ["nest", "egg", "light switch", "neon sign", "gas", "candle"]
