@@ -30,6 +30,8 @@ HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thin
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
+TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpillar cricket coin key ring gem pill seed bean kernel chestnut cherry cherries strawberry olive candy lollipop button needle pin nail screw bolt tooth droplet snowflake dice "
+           "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn".split())
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
                               "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's".split())
 
@@ -37,6 +39,15 @@ LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when un
 def of(style):
     """The scheme of a style, or None for a style that only paints over the usual film."""
     return ALL.get(style["id"]) if styles.has_scheme(style) else None
+
+
+def scales(thing, also):
+    """How much smaller one of two things has to be drawn when they stand next to each other: {name: scale}. An egg is not as tall as a lion."""
+    if not thing or not also or thing == also:
+        return {}
+    size = lambda name: 3 if name in HUGE else 1 if name.split()[-1] in TINY else 2
+    apart = size(thing) - size(also)
+    return {also if apart > 0 else thing: {1: .72, 2: .5}[abs(apart)]} if apart else {}
 
 
 def fits(scene, shot, say, words):
@@ -163,6 +174,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
                 shot.update(marks=[first, last], thing=now_, also=was_ if was_ != now_ else "")
         if scheme["scenes"][name]["needs"] == "contrast" and shot["also"] in ("", shot["thing"]) and (two := pair({**shot, "also": ""}, say, words_of(say), named)):
             shot.update(also=two[0], thing=two[1])
+        shot["scales"] = scales(shot["thing"], shot["also"]) if scheme["scenes"][name].get("both") else {}
         for extra in ("shout", "label"):
             if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:
                 shot[extra] = ""  # It can be read there already.

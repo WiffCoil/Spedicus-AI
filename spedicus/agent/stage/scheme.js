@@ -67,7 +67,7 @@ const SCHEME = (() => {
     s.e = e; return s;
   }
   S.shot = (key, build, o = {}) => keep(`shot${key}|${o.turn ?? ''}|${o.tilt ?? ''}|${o.open || 0}|${o.px || ''}`, () => { const g = build(); if (!g) return null; if (o.open && g.thing && g.thing.open) g.thing.open(o.open); if (g.live) g.live(o.T || 0, false); const s = shoot(g, o); return s && edges(flat(s)); });
-  S.thing = (name, o = {}) => name ? S.shot('t:' + name, () => actThing(name), {...o, turn: Math.round((o.turn ?? -.45) * 5) / 5, open: Math.round((o.open || 0) * 6) / 6}) : null;
+  S.thing = (name, o = {}) => { const s = name ? S.shot('t:' + name, () => actThing(name), {...o, turn: Math.round((o.turn ?? -.45) * 5) / 5, open: Math.round((o.open || 0) * 6) / 6}) : null; if (s) s.name = name; return s; };
   S.piece = (p, set, o = {}) => S.shot(`p:${set.place}${p.seed}${p.part || p.thing || p.beast}${p.x}`, () => { const k = {...set.colours, night: false, place: set.place}; if (p.beast) { const b = actThing(p.beast); if (b) b.scale.setScalar(p.h / b.high); return b && group(b); } if (p.thing) return group(w_thing(p.thing, Math.max(p.w, p.h))); return PARTS[p.part] ? group(PARTS[p.part](p, k, b_seed(p.seed), set)) : null; }, {turn: (p.turn || 0) * .5 + .0001, tilt: .1, px: 460, ...o});
   // A picture of a cut-out. paint(r, g, b, light, x, y) gives the colour as [r, g, b] or null, o.ink the colour of the lines, o.w how thick they are in pixels of the cut-out.
   S.dress = (s, key, o) => { if (!s) return null; s.worn ||= {}; if (s.worn[key]) return s.worn[key]; const {w, h, a, n, rgb, e} = s, pad = Math.ceil((o.w || 0) + 4), out = cnv(w + pad * 2, h + pad * 2), g = out.getContext('2d');
@@ -122,7 +122,7 @@ const SCHEME = (() => {
     S.scenes = scenes; if (me.open) await me.open(scenes); };
   const caps = i => keep('caps' + i, () => { const out = []; let q = []; const put = () => { if (q.length) out.push({a: q[0].a, b: q.at(-1).b, words: q}); q = []; }; for (const w of scenes[i].words) { if (q.length && q.map(x => x.w).join(' ').length + w.w.length + 1 > (S.on.caps || 16)) put(); q.push(w); if (/[.!?,;:]$/.test(w.w) || q.length == 3) put(); } put(); return out.map((x, n) => ({...x, e: out[n + 1] ? out[n + 1].a : scenes[i].long})); });
   const still = new Map();
-  const one = (i, t) => { const me = S.on, q = scenes[i]; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; S.boil = Math.floor((q.from + t) * (me.shake || 8)); me.time = q.from + t; if (me.under) me.under(q, t); (me.scenes[q.kind] || me.scenes[me.usual(q.s, i)])(q, t, q.from + t); c.restore(); };
+  const one = (i, t) => { const me = S.on, q = scenes[i]; S.now = q; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; S.boil = Math.floor((q.from + t) * (me.shake || 8)); me.time = q.from + t; if (me.under) me.under(q, t); (me.scenes[q.kind] || me.scenes[me.usual(q.s, i)])(q, t, q.from + t); c.restore(); };
   S.frame = n => { const me = S.on; let T = n / job.rate; if (me.hold) T = Math.floor(n / me.hold) * me.hold / job.rate; const i = Math.max(0, job.timeline.findIndex(q => T < q.end - 1e-6)), q = scenes[i], t = Math.max(0, T - q.from), change = i ? me.change || 0 : 0;
     // How one scene becomes the next belongs to the scheme as well: a page turns, a board is wiped, a curtain falls.
     if (change && t < change) { if (!still.has(i)) { still.clear(); one(i - 1, scenes[i - 1].long - .02); const old = cnv(W, H); old.getContext('2d').drawImage(cv, 0, 0); still.set(i, old); } one(i, t); const now = make('now', W, H, () => {}); now.getContext('2d').drawImage(cv, 0, 0); c.save(); me.turn(still.get(i), now, t / change, q); c.restore(); } else one(i, t);
@@ -139,7 +139,9 @@ const SCHEME = (() => {
   S.into = s => s.also && s.also != s.thing && ['goes in', 'comes out'].includes(s.thing_does);
   // The same for a thing that is held in two hands: it cannot roll away there, but it can crack, glow or shake.
   S.held = (q, t, T, cut, tall, f) => { const d = S.deed(q.s, t, T, q.E, q.long); if (!cut || !['cracks open', 'goes dark', 'freezes', 'is built', 'grows', 'shrinks', 'shakes', 'melts'].includes(q.s.thing_does)) return f(); at(d.x * .4, 0, () => S.effect(c, d, cut.w / cut.h * tall, tall, f), {r: d.r, sx: d.sx, sy: d.sy}); };
-  S.fit = (cut, tall, wide) => cut ? Math.min(tall, wide * cut.h / cut.w) : tall;
+  S.fit = (cut, tall, wide) => cut ? Math.min(tall, wide * cut.h / cut.w) * S.scale(cut.name) : tall;
+  // An egg next to a lion is small. Which of the two is, and by how much, comes with the shot.
+  S.scale = name => S.now && S.now.s.scales && S.now.s.scales[name] || 1;
   // Two things beside each other, or somebody with a thing, fill the picture. Closer than this, one of them would be cut off at the edge.
   S.near = q => { const s = q.s, two = s.thing && s.also && s.also != s.thing; return two ? 1.06 : s.thing && s.who != 'nobody' ? 1.13 : 9; };
   S.zoom = (q, t) => { const u = cl(t / q.long), k = q.s.camera, e = ss(t, q.E - .1, q.E + .3), z = Math.min(1.32, S.near(q)), far = 1 + (z - 1) * .4; return k == 'zoom in' ? lerp(1, z, e) : k == 'zoom out' ? lerp(z, 1, e) : k == 'close on face' || k == 'close on thing' ? lerp(far, z, u) : lerp(1, Math.min(1.07, z), u); };

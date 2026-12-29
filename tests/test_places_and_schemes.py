@@ -148,6 +148,11 @@ class SchemesTest(unittest.TestCase):
         assert schemes.marks(["here's", "strange", "griffin"], line, 3) == ["griffin"]
         assert schemes.words_of("The griffin's nest")[0] == "griffin's"
 
+    def test_an_egg_is_smaller_than_a_lion(self):
+        assert list(schemes.scales("lion", "egg")) == ["egg"] and list(schemes.scales("egg", "griffin")) == ["egg"]
+        assert schemes.scales("egg", "griffin")["egg"] < schemes.scales("egg", "nest")["egg"] < 1
+        assert schemes.scales("horse", "cow") == schemes.scales("egg", "") == schemes.scales("egg", "egg") == {}
+
 
 if __name__ == "__main__":
     unittest.main()
