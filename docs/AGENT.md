@@ -340,6 +340,8 @@ do, how they feel, what the camera does. You get the same kind of folder as for 
 
 - A story is about one thing that makes trouble because it wants something from you. It is written one line at a time, and for every line
   Spedicus first says why it follows from the line before. The place stays the same until a line goes somewhere else.
+- Begin with *"In this town, everybody ..."* for a town with one strange rule and one person who does not follow it. The end turns around in one of four ways, and he takes
+  them in turn: the town likes the wrong thing better, everybody was cheating too, the rule is dropped just when you obey it, or the wrong thing becomes king.
 - It works in small steps. Each one has a worked example, and code checks the result and tells the model in words what
   to do better.
 - Spedicus comes with drawings of about a hundred everyday things. Whatever else a story needs, it draws itself, from simple parts, and then
@@ -361,8 +363,8 @@ Ask *"Make a video without words"* or *"a story with just music about an octopus
 fall, cry and hug, and a thought bubble shows what somebody wants. Nobody speaks until the voice at the end asks to subscribe.
 
 - Whom you name plays it. For the rest Spedicus casts the story himself, and he leaves out who played in his last films.
-- There are seven kinds: somebody small who helps a stranger, two rivals, a strange egg, a lonely monster, a snowman who melts, a little thief,
-  and a race. He takes the kinds in turn, unless your words fit one of them, such as *"about a race"*. At the end, the star of the story waves goodbye.
+- There are ten kinds: somebody small who helps a stranger, two rivals, a strange egg, a lonely monster, a snowman who melts, a little thief,
+  a race, a long swap from an old thing to a treat, a noisy neighbour, and a clumsy friend who is too strong. He takes the kinds in turn, unless your words fit one of them, such as *"about a race"*. At the end, the star of the story waves goodbye.
 - One melody goes through the whole story. It is slow and sad when things are, and quick when they go well. It is made on your computer, so there is
   nothing to license. Your own music file works too.
 - It takes a few minutes, needs no graphics card and no internet once the parts are installed, and is always in one of his drawn styles.

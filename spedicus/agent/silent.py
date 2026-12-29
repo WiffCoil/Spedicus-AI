@@ -25,12 +25,13 @@ GIFTS = ["teddy bear", "umbrella", "soccer ball", "basketball", "running shoe", 
 STEPS = {"soccer ball": "rolls", "watermelon": "rolls", "package": "breaks", "pumpkin": "breaks", "snowman": "melts", "balloon": "explodes", "chair": "breaks", "mushroom": "breaks", "basketball": "rolls", "bucket": "breaks", "wastebasket": "breaks", "birthday cake": "splashes", "drum": "breaks"}
 RIDES = {"rocket": "explodes", "helicopter": "breaks", "airplane": "breaks", "balloon": "explodes", "broom": "breaks", "umbrella": "breaks", "cloud": "floats away"}
 WEIGHTS = {"rock": "rolls", "pumpkin": "rolls", "snowman": "melts", "oil drum": "rolls", "package": "breaks"}
+NOISY = ["drum", "guitar", "radio", "bell", "alarm clock", "television", "vacuum cleaner"]
 HIDING = ["pumpkin", "rock", "potted plant", "package", "evergreen tree", "castle", "snowman", "bathtub"]
 BREAKS = {"teddy bear": "breaks", "guitar": "breaks", "balloon": "explodes", "drum": "breaks", "radio": "breaks", "birthday cake": "splashes", "umbrella": "breaks", "kite": "breaks", "doughnut": "breaks"}
 TINY_SCARE = ["mouse", "spider", "butterfly", "snail", "chick", "frog"]
 GROUNDS = {"beach": "palm tree", "park": "deciduous tree", "garden": "deciduous tree", "forest": "evergreen tree", "farm": "deciduous tree"}
 TALL = {**dict.fromkeys(GROUNDS.values(), 1010), "rocket": 430, "helicopter": 330, "airplane": 300, "balloon": 340, "snowman": 400, "pumpkin": 330, "castle": 640, "bathtub": 380, "package": 300, "rock": 320, "potted plant": 520, "evergreen tree": 900,
-        "egg": 300, "nest": 230, "cloud": 260, "umbrella": 300, "guitar": 330, "broom": 380, "chair": 360, "teddy bear": 280, "wrapped present": 270, "candle": 270}
+        "egg": 300, "nest": 230, "cloud": 260, "umbrella": 300, "guitar": 330, "broom": 380, "chair": 360, "teddy bear": 280, "wrapped present": 270, "candle": 270, "vacuum cleaner": 430}
 # How long each performance in stage/tale.js takes, what is heard in it and when, and how it reads. {a} does it, {b} is the thing, {c} the other one.
 ACTS = {
     "walks in": (3.0, [("pop", 2.0)], "{a} walks along."), "finds": (3.2, [("ding", 1.4)], "{a} finds {b}."), "wants": (3.0, [("pop", .4)], "{a} wants {b}."), "sees up high": (3.4, [("ding", 1.0)], "{a} sees {b} high up on {p}."),
@@ -42,6 +43,7 @@ ACTS = {
     "hides": (3.4, [("whoosh", .1)], "{a} hides behind {b}."), "dances": (3.8, [("pop", .5), ("pop", 1.4), ("pop", 2.3)], "They dance around {b}."), "sleeps": (3.2, [], "{a} falls asleep."), "watches": (3.3, [("*", 1.0)], "{a} watches how {b} {h}."),
     "carries": (3.2, [], "{a} carries {b} around."), "catches": (3.4, [("ding", 1.2)], "{a} catches {b}."), "hatches": (3.7, [("snap", .2), ("snap", .6), ("snap", 1.1), ("ding", 1.4)], "The egg cracks open, and {c} looks out."),
     "fights over": (3.7, [("creak", .7), ("*", 2.1), ("thud", 2.4)], "{a} and {c} pull at {b}, and it {h}."), "steals": (3.4, [("creak", .5), ("pop", 1.5), ("whoosh", 1.75)], "{a} sneaks up and runs away with {b}."), "shades": (3.4, [("whoosh", 1.0), ("ding", 1.7)], "{a} holds {b} over {c}, so that the sun cannot get there."), "laughs": (2.6, [], "{a} laughs."), "is scared of": (3.0, [("shake", .5)], "{a} is scared of {o}."),
+    "is cut off from": (3.6, [("ding", .6), ("whoosh", 1.2), ("thud", 1.75)], "{a} finds {b}, and {c} lands on top of it."),
 }
 MADE_BY = cartoon.MADE_BY
 EYES = json.loads((Path(__file__).with_name("stage") / "eyes.json").read_text(encoding="utf-8"))  # {who: [[x, y, how large] of each eye]}, as parts of the picture.
@@ -115,6 +117,30 @@ def big_race(c):
             Beat(s, "shares", w, f, place=1, tune="calm"), Beat(s, "hugs", to=f, place=1, tune="upbeat"), Beat(c["scare"], "steals", w, place=1, tune="tense")]
 
 
+def long_swap(c):
+    """Everybody has what somebody else wants. The star's old thing is laughed at once, and is worth the world to the next one, and so it goes back all the way to the treat."""
+    s, f, b, old, w, gift = c["star"], c["friend"], c["baby"], c["thrown"], c["wish"], c["gift"]
+    return [Beat(f, "carries", w, tune="upbeat"), Beat(s, "finds", old), Beat(s, "wants", w), Beat(s, "gives", old, f, tune="upbeat"), Beat(f, "throws", old, tune="upbeat"), Beat(f, "wants", gift, mood="sad", tune="sad"),
+            Beat(b, "carries", gift, place=1), Beat(b, "wants", old, mood="sad", place=1, tune="sad"), Beat(s, "gives", old, b, place=1, tune="calm"), Beat(b, "gives", gift, s, place=1, tune="upbeat"),
+            Beat(s, "gives", gift, f, tune="calm"), Beat(f, "shares", w, s, tune="upbeat"), Beat(s, "hugs", to=f, tune="upbeat"), Beat(s, "dances", old, b, place=1, tune="upbeat")]
+
+
+def noisy_neighbour(c):
+    """The star wants to sleep, and somebody makes noise wherever it goes. It takes the noise away, and now it is so quiet that the star is lonely."""
+    s, f, n = c["star"], c["friend"], c["noise"]
+    return [Beat(s, "sleeps", tune="calm"), Beat(f, "dances", n, tune="upbeat"), Beat(s, "wants", "bed", tune="curious"), Beat(s, "hides", c["hiding"], place=1, tune="tense"), Beat(f, "carries", n, place=1, tune="upbeat"), Beat(s, "steals", n, place=1, tune="tense"),
+            Beat(s, "waits", tune="calm"), Beat(s, "wants", f, mood="sad", tune="sad"), Beat(f, "cries", place=1, tune="sad"), Beat(s, "gives", n, f, place=1, tune="calm"), Beat(s, "dances", n, f, place=1, tune="upbeat"), Beat(s, "hugs", to=f, place=1, tune="upbeat"),
+            Beat(f, "sleeps", place=1, tune="calm"), Beat(c["scare"], "dances", n, place=1, tune="upbeat")]
+
+
+def clumsy_helper(c):
+    """A strong friend breaks everything it helps with, and is chased away. Then something is so heavy that only this friend can move it. The last accident is the first one again, and now the star laughs."""
+    s, f, w, h = c["star"], c["friend"], c["wish"], c["weight"]
+    return [Beat(f, "carries", c["step"], tune="upbeat"), Beat(s, "builds", "castle"), Beat(f, "pushes", "castle", happens="breaks", tune="tense"), Beat(f, "climbs on", c["step"], happens=STEPS[c["step"]], tune="upbeat"), Beat(s, "chases", to=f, tune="tense"),
+            Beat(s, "is cut off from", w, h, place=1), Beat(s, "pushes", h, place=1, tune="tense"), Beat(s, "cries", place=1, tune="sad"), Beat(s, "wants", f, mood="sad", place=1, tune="sad"), Beat(s, "meets", to=f, place=1, tune="calm"),
+            Beat(f, "pushes", h, happens=WEIGHTS[h], place=1, tune="tense"), Beat(s, "shares", w, f, place=1, tune="upbeat"), Beat(f, "builds", "castle", place=1), Beat(f, "climbs on", "castle", happens="breaks", place=1, tune="tense"), Beat(s, "laughs", place=1, tune="upbeat")]
+
+
 SHAPES = {
     "the kind one": (kind_one, "Somebody small wants a treat that hangs too high. Every try goes wrong. Then it helps a sad stranger, and together they can reach it."),
     "the rivals": (rivals, "Two animals want the same thing, pull at it until it breaks, and make up."),
@@ -123,7 +149,12 @@ SHAPES = {
     "the melting friend": (melting_friend, "Somebody lonely builds a snowman, loses it to the sun, and finds a way to keep the next one."),
     "the big race": (big_race, "Somebody slow races somebody fast, who is much too sure of winning."),
     "the little thief": (little_thief, "Somebody's food disappears again and again, and the thief has a touching reason."),
+    "the long swap": (long_swap, "Somebody wants a treat and has only an old thing to give for it. It has to find out who wants what, and swaps its way there."),
+    "the noisy neighbour": (noisy_neighbour, "Somebody wants to sleep, but somebody else makes noise. When it is quiet at last, that is worse."),
+    "the clumsy helper": (clumsy_helper, "A big strong friend breaks everything it wants to help with, until something has to be moved that nobody else can move."),
 }
+# What a short film can do without, the last one first. For the other kinds it is every rest and every try of a sort that was there already.
+SPARE = {"the rivals": [2], "the long swap": [1, 12], "the noisy neighbour": [3, 11], "the clumsy helper": [8, 3]}
 
 
 def size(name, star=False):
@@ -139,7 +170,7 @@ class Film(explain.Film):
         """{what has to be chosen: what there is to choose from}. New every time, without what the last films had. What the user named is the only choice."""
         r, out, asked = random.Random(), {}, [n for n in names]
         wide = {"star": ACTORS, "friend": [*SMALL, *MIDDLE, *LARGE], "wish": TREATS, "treat": TREATS, "next": TREATS, "thrown": GIFTS, "gift": [g for g in GIFTS if g not in ("sock", "running shoe")], "step": [*STEPS], "ride": [*RIDES], "place": [*GROUNDS],
-                "baby": BABIES, "monster": SCARY, "hiding": HIDING, "scare": TINY_SCARE, "toy": [*BREAKS], "hat": ["crown", "guitar", "broom", "sock", "flower", "drum"]}
+                "baby": BABIES, "monster": SCARY, "hiding": HIDING, "scare": TINY_SCARE, "toy": [*BREAKS], "hat": ["crown", "guitar", "broom", "sock", "flower", "drum"], "noise": NOISY, "weight": [*WEIGHTS]}
         for slot, there in wide.items():
             there = [n for n in there if slot == "place" or (realistic.READY / f"{n.replace(' ', '_')}.webp").is_file()]
             if mine := [n for n in asked if n in there and not (slot == "friend" and n == next((a for a in asked if a in ACTORS), ""))]:
@@ -156,7 +187,7 @@ class Film(explain.Film):
             told = [t for t in json.loads(file.read_text(encoding="utf-8")) if isinstance(t, str)]
         except (OSError, ValueError, TypeError):
             told = []
-        names = [n for n in sorted({*ACTORS, *SCARY, *TREATS, *GIFTS, *STEPS, *RIDES, *GROUNDS}, key=len, reverse=True) if explain.says(idea, n)]
+        names = [n for n in sorted({*ACTORS, *SCARY, *TREATS, *GIFTS, *STEPS, *RIDES, *GROUNDS, *NOISY, *WEIGHTS}, key=len, reverse=True) if explain.says(idea, n)]
         names.sort(key=lambda n: shorts.bare(idea).find(n.split()[-1]))
         menu, seen = self.menu(told[-24:], names), [t for t in told if t in SHAPES]
         shapes = sorted(SHAPES, key=lambda s: max((n for n, t in enumerate(seen, 1) if t == s), default=0))[:3]
@@ -172,21 +203,36 @@ class Film(explain.Film):
             shapes = ["the big race"]
         elif re.search(r"\b(thief|thieves|steal\w*|stole\w*|robber\w*)\b", idea, re.I):
             shapes = ["the little thief"]
+        elif re.search(r"\b(swap\w*|trad(?:e|es|ed|ing)|exchang\w+|barter\w*)\b", idea, re.I):
+            shapes = ["the long swap"]
+        elif re.search(r"\b(nois[ey]\w*|loud|neighbou?rs?|(?:can't|cannot|wants to|tries to) sleep)\b", idea, re.I):
+            shapes = ["the noisy neighbour"]
+        elif re.search(r"\b(clums\w+|accidents?|breaks everything)\b", idea, re.I):
+            shapes = ["the clumsy helper"]
         role = "You are the casting director of short cartoons without words. Children and grown-ups on every continent have to understand them at once. You do each task by filling in a form."
         about = f"The user wants: {idea}\n\n" if idea.strip() else ""
         made = self.ask(role, f"{about}These are the kinds of story:\n" + "\n".join(f"- {s}: {SHAPES[s][1]}" for s in shapes) + "\n\nFill in: \"a_idea\", in one sentence, a funny and touching story of this kind; \"b_shape\", its kind; \"c_star\", who it is about, "
                         "someone for whom it is funny to want this; \"d_place\", where.", cartoon.form(a_idea=str, b_shape=shapes, c_star=menu["star"], d_place=menu["place"]))
         c = {"shape": made["b_shape"], "star": made["c_star"], "place": made["d_place"]}
-        slots = {"the kind one": ("friend", "wish", "next", "thrown", "step", "ride"), "the rivals": ("friend", "toy", "treat", "next"), "the strange egg": ("baby",), "the lonely monster": ("monster", "gift", "hiding", "scare"), "the melting friend": ("hat", "next"), "the big race": ("friend", "wish", "treat", "scare"), "the little thief": ("friend", "wish", "treat", "next", "hiding", "baby", "scare")}[c["shape"]]
+        slots = {"the kind one": ("friend", "wish", "next", "thrown", "step", "ride"), "the rivals": ("friend", "toy", "treat", "next"), "the strange egg": ("baby",), "the lonely monster": ("monster", "gift", "hiding", "scare"), "the melting friend": ("hat", "next"), "the big race": ("friend", "wish", "treat", "scare"), "the little thief": ("friend", "wish", "treat", "next", "hiding", "baby", "scare"),
+                 "the long swap": ("friend", "wish", "thrown", "gift", "baby"), "the noisy neighbour": ("friend", "noise", "hiding", "scare"), "the clumsy helper": ("friend", "wish", "step", "weight")}[c["shape"]]
         why = {"friend": "who comes along, as different from the star as possible", "wish": "the treat that hangs too high", "thrown": "what the star throws at it. Later the friend is crying for exactly this", "step": "what the star climbs on",
                "ride": "what the star flies on", "next": "what they find at the very end", "toy": "what both of them want", "treat": "the food that the other one carries", "baby": "what comes out of the egg, the funniest child for this star",
-               "monster": "who scares everybody", "gift": "what it misses", "hiding": "what the star hides behind", "scare": "the tiny animal that nobody expects", "hat": "what the snowman gets as a present"}
+               "monster": "who scares everybody", "gift": "what it misses", "hiding": "what the star hides behind", "scare": "the tiny animal that nobody expects", "hat": "what the snowman gets as a present", "noise": "what the noise is made with", "weight": "the heavy thing that lands on the treat"}
         if c["star"] == "snowman" and c["shape"] == "the melting friend":  # Who builds one cannot be one.
             c["star"] = next(n for n in ("penguin", "fox", "rabbit") if n in ACTORS)
         if c["shape"] == "the big race":
             why.update(friend="the fast one, who is much too sure of winning", wish="the prize that both of them want", treat="the food that makes the fast one stop")
         if c["shape"] == "the little thief":
             why.update(friend="the thief, somebody nobody would suspect", wish="the food that is stolen first", treat="the food that is stolen next", next="what the star gives away at the end", baby="the hungry child at home", hiding="what the star hides behind to catch the thief")
+        if c["shape"] == "the long swap":
+            why.update(friend="who has the treat and does not give it away for nothing", wish="the treat that the star wants", thrown="the old thing that the star has. Nobody would swap anything for it, except one", gift="what the one with the treat would rather have", baby="the little one that has always wanted the old thing")
+        if c["shape"] == "the noisy neighbour":
+            why.update(friend="who makes the noise and means no harm", hiding="what the star hides behind to have it quiet", scare="the tiny animal that makes the noise at the end")
+        if c["shape"] == "the clumsy helper":  # Only somebody big can be too strong, and what the user wants comes first.
+            why.update(friend="the big strong one that breaks things by accident", wish="the treat that they share", step="what the big one breaks next")
+            if menu["friend"][0] not in names:
+                menu["friend"] = random.sample(big := [n for n in LARGE if n not in told[-24:] and (realistic.READY / f"{n}.webp").is_file()] or LARGE, min(7, len(big)))
         taken = set(c.values())
         fields = {f"{'abcdefgh'[n]}_{slot}": [o for o in menu[slot] if o not in taken] or [o for o in {"friend": MIDDLE, "baby": BABIES, "monster": SCARY}.get(slot, menu[slot]) if o not in taken] for n, slot in enumerate(slots)}
         made = self.ask(role, f"{about}The story: {made['a_idea']}\nThe star is {an(c['star'])}. It plays here: {c['place']}.\n\nCast the rest. Choose what is funny together, and nothing twice. Fill in:\n"
@@ -208,17 +254,17 @@ class Film(explain.Film):
     def beats(self, c, seconds):
         """The performances in order, without the last third of the tries if it has to be short."""
         made = SHAPES[c["shape"]][0](c)
-        spare = [n for n, b in enumerate(made) if b["does"] in ("rides", "sleeps", "carries", "jumps for", "hides")][1:] if c["shape"] != "the rivals" else [2]
-        while sum(ACTS[b["does"]][0] for b in made) > seconds + 6 and spare:
-            made.pop(spare.pop())
-        return made
+        spare = [*SPARE.get(c["shape"], [n for n, b in enumerate(made) if b["does"] in ("rides", "sleeps", "carries", "jumps for", "hides")][1:])]
+        while sum(ACTS[b["does"]][0] for b in made if b) > seconds + 6 and spare:
+            made[spare.pop()] = None
+        return [b for b in made if b]
 
     def telling(self, beats):
         """The story in words, for whoever reads about it: one sentence for each performance."""
         verbs = {**dict(zip(cartoon.MOVES, cartoon.MOVES)), "explodes": "blows up", "": "stays there"}
         the, seen, out = (lambda n: f"the {n}" if n in seen else an(n) if n else ""), set(), []
         for b in beats:
-            said = ACTS[b["does"]][2].format(a=the(b["who"]), b=the(b["what"]), c=the(b["to"]), p=the(b["perch"]), o=the(b["what"] or b["to"]), h=verbs.get(b["happens"], b["happens"]))
+            said = ("{a} dances around {b}." if b["does"] == "dances" and not b["to"] else ACTS[b["does"]][2]).format(a=the(b["who"]), b=the(b["what"]), c=the(b["to"]), p=the(b["perch"]), o=the(b["what"] or b["to"]), h=verbs.get(b["happens"], b["happens"]))
             seen |= {b["who"], b["what"], b["to"], b["perch"]}
             out.append(re.sub(r"\b(a|an|the) the\b", "the", said[0].upper() + said[1:]))
         return out
@@ -246,8 +292,8 @@ class Film(explain.Film):
         lines = [{"say": "", "who": "narrator"} for _ in beats]
         self.sets = places.Rooms(self.box.home).design({s["place"]: [t for t, x in zip(told, shots) if x["place"] == s["place"]] for s in shots}, self.topic, {s["place"]: [] for s in shots}, {s["place"]: {*shown, *EYES} for s in shots})  # No animal stands about that has no part.
         friend = c.get("friend") or c.get("baby") or c.get("monster") or ""
-        self.tale = {"star": c["star"], "friend": friend, "stay": [n for n in (c["star"], friend, c.get("wish"), c.get("thrown"), c.get("hiding"), c.get("shade"), GROUNDS[c["place"]] if c["shape"] == "the kind one" else "") if n], "perch": GROUNDS[c["place"]],
-                     "tall": {**{n: TALL.get(n, 240) for n in shown}, **{n: size(n, n == c["star"]) for n in shown if n in ACTORS or n in SCARY}, **({c["baby"]: 270} if c.get("baby") else {}), **({c["scare"]: 200} if c.get("scare") else {}), **({"umbrella": 420} if c.get("shade") else {})},
+        self.tale = {"star": c["star"], "friend": friend, "stay": [n for n in (c["star"], friend, c.get("wish"), c.get("thrown"), c.get("hiding"), c.get("shade"), c.get("noise"), c.get("weight"), c.get("gift") if c["shape"] == "the long swap" else "", GROUNDS[c["place"]] if c["shape"] == "the kind one" else "") if n], "perch": GROUNDS[c["place"]],
+                     "tall": {**{n: TALL.get(n, 240) for n in shown}, **{n: size(n, n == c["star"]) for n in shown if n in ACTORS or n in SCARY}, **({c["baby"]: 270} if c.get("baby") else {}), **({c["scare"]: 200} if c.get("scare") else {}), **({"umbrella": 420} if c.get("shade") else {}), **({c["weight"]: 430} if c.get("weight") else {})},
                      "alive": [n for n in shown if n in EYES], "left": [n for n in shown if n in LEFT], "aim": [770, 860], "eyes": {n: EYES[n] for n in shown if n in EYES}}
         shots.append(self.goodbye(channel))
         lines.append({"say": self.ending, "who": "narrator"})
