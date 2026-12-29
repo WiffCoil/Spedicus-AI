@@ -270,6 +270,11 @@ class ExplainTests(Base):
         film = self.film()
         film.topic, film.question = "how dragons fly", "How do dragons fly?"
         self.assertEqual(film.kind(["They flap."]), "legend")
+        lines = [{"say": say, "who": "narrator"} for say in ("You walk into a church, and a griffin egg hangs there.", "So how did people get hold of a griffin egg?", "Up in the mountains, a griffin guards its gold.", "Then a thief wants the gold.")]
+        film = self.film()
+        film.topic, film.question = "griffin eggs", "How did people get hold of a griffin egg?"
+        film.card = explain.CARDS[film.question]
+        self.assertEqual([s["place"] for s in film.direct(lines, film.props(lines))], ["church", "church", "mountain", "mountain"])
 
     def test_a_line_is_not_wrong_because_it_is_right(self):
         """Not right: "But the dragon breathes fire to warm its big body." Because: "The dragon breathes fire to warm its big body." And out it went."""

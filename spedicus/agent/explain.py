@@ -943,7 +943,7 @@ class Film(cartoon.Cartoon):
         self.star = (star if star in BUILT else called(star)) if star else ""
         if not fetched(self.star, star):
             self.star = ""
-        self.home = "" if moves else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
+        self.home = "" if moves and not self.fabled() else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
         room = 1 if self.box.card_room() == 0 else NEW
 
         def learned(word, say):
@@ -1132,7 +1132,8 @@ class Film(cartoon.Cartoon):
         if (head := headed(self.spans(say, cast)).get(shot["thing"])) and head in own:  # "Real ostrich eggs" are eggs. The ostrich stands beside them.
             shot["thing"] = head
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
-        shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
+        stays = before["place"] if before and self.fabled() else ""  # A legend goes on where it was, until the next place is told.
+        shot["place"] = cartoon.place_of(say, HINTS) or stays or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
         shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"]), "")
