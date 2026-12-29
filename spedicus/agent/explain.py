@@ -89,6 +89,8 @@ HOME = """Think of {thing}, in a film that answers: {topic}
 - "a_who": who uses it or has it, and what for, in a few words.
 - "b_home": the one place of the list where people normally see it."""  # In one form with the props, he once put a fridge on a farm.
 LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in (*INNER, "attic")])
+LOOK_THERE = re.compile(r"^\W*(?:(?:but|so|now|then|and|here),? )*(?:look at|look closely at|see|watch|notice|imagine|picture)\b", re.I)  # The film shows it. The voice tells it.
+POINTS = re.compile(r"^((?:(?:but|so|now|then|and),? )*)(?:look (?:closely )?at|see|watch|picture) ((?:the|a|an|this|that|your) [^,]{2,40}), (where|and (?:it|he|she|they)) (.+)$", re.I)
 TORN = re.compile(r"\btears?(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
 FABLED = ["mountain", "castle", "church", "forest", "sea"]  # Where the old stories happen. He once put a griffin's egg in a car.
 LIVED = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=FABLED)
@@ -115,7 +117,7 @@ A turn may take two lines:
 
 How you talk: each line follows from the one before, because of it or against it: But, So, Now, Because. If a line could be left out and nobody would miss it, leave it out. \
 Give the parts a character, as if each were somebody with a job who wants something. When a part comes in, say its name and what it does. \
-Every line names a thing that can be seen, and says what it does there. Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn. Each line tells something new: never say again what another line said, also not in the end.
+Every line names a thing that can be seen, and says what it does there. Tell what happens and never where to look: not "see the mountain" or "watch the thief climb", but "the thief climbs the mountain". Compare only two or three times in all, and only with a thing from home that really does the same: "like tape". Short sentences. Nothing about what we learn. Each line tells something new: never say again what another line said, also not in the end.
 
 This is how you answered: {asked}
 {example}
@@ -154,7 +156,7 @@ This is how it really goes, step by step:
 "say": the answer, in one spoken sentence of 8 to 16 everyday words with "because", taken from the steps."""
 REASON = re.compile(r"\bbecause (?:of )?(.+)|\bthanks to (.+)|\bjust (?:by|when) (.+)", re.I)
 TALES = stories.telling("a story, stories, a tale, tales, legends say it is told and true")
-DENIED = re.compile(r"\b(?:never|not|no|nobody|nothing|none)\b|n't\b", re.I)
+DENIED = re.compile(r"\b(?:never|cannot|not|no|nobody|nothing|none)\b|n't\b", re.I)
 PACK = """This is what a short film says:
 {lines}
 
@@ -231,6 +233,26 @@ def denials(say):
             lone = "does" in how.lower() or bool(re.match(r"(?:a|an) ", name, re.I))
             asked.append(f"{'Can' if 'can' in how.lower() else 'Does' if lone else 'Do'} {name.lower()} {'ever ' if how.lower() == 'never' else ''}{what.strip()}?")
     return asked[:4]
+
+
+def unpointed(say):
+    """A line that tells what happens instead of where to look: "Now see the peak, where a griffin builds a nest" is "Now, at the peak, a griffin builds a nest"."""
+    if not (m := POINTS.match(say)):
+        return say
+    link, thing, rest = m[1].strip(" ,"), m[2], m[4]
+    if m[3].lower().startswith("where"):
+        return f"{link}, at {thing}, {rest}" if link else f"At {thing}, {rest}"
+    line = f"{thing} {rest}"
+    return f"{link} {line}" if link else line[:1].upper() + line[1:]
+
+
+def takes_back(question, say):
+    """Whether a sentence denies what the film sets out to explain. "How do dragons fly?", and then: "So they cannot fly." """
+    if DENIED.search(question) or say.rstrip().endswith("?") or not re.match(r"\W*(?:so |but )?(?:how|why) (?:do|does|did|can|could)\b", question, re.I):
+        return False
+    asked, said = stories.telling(question), stories.telling(DENIED.sub(" ", say))
+    does = re.search(r"\b(?:can ?not|can't|never|(?:do|does|did)(?: not|n't)) (?:really |ever |actually )?(\w+)", say, re.I)
+    return bool(does) and (does[1].lower() in shorts.bare(question).split() or bool(stories.telling(does[1]) & asked)) and said <= asked
 
 
 def one(word):
@@ -498,6 +520,8 @@ class Film(cartoon.Cartoon):
                 proof, how = self.holds(step, " ".join([self.question, *steps[-1:]]))
                 step = step if proof or how == NO_NUMBER else how
             steps.append(step)
+        if len(rest := [s for s in steps if not takes_back(self.question, s)]) > 3:
+            steps = rest
         if self.fabled() and not self.card:
             told = [s for s in steps if not NOT_REAL.search(s)]
             steps = told if len(told) > 3 else steps
@@ -695,6 +719,8 @@ class Film(cartoon.Cartoon):
             says = self.spoken_lines(self.ask(ROLE.split(" You do each")[0], along, None, steady=False), count + 3)
             if kind == "legend" and len(kept := [s for s in says if not NOT_REAL.search(s)]) > 3:  # Who tells a legend does not call it nonsense in the middle.
                 says = kept
+            if len(kept := [s for s in says if not takes_back(self.question, s)]) > 3:
+                says = kept
             tries.append(says)
         grips = [self.grip(says) for says in tries]
         best = grips.index(max(grips))
@@ -743,7 +769,7 @@ class Film(cartoon.Cartoon):
         told = len({n for n, p in zip(fits, parts) if len(p & stories.telling(says[n])) > 1}) / max(1, min(len(parts), len(says)))
         compared = sum(len(re.findall(r"\blike an?\b|\bas if\b", s, re.I)) for s in says)
         return (stories.soundness(" ".join(s if s[-1] in ".!?" else s + "." for s in says)) + .2 * bool(re.search(r"\byou", says[0], re.I)) + .1 * any("?" in s for s in says[1:len(says) // 2 + 1])
-                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen + .6 * told - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .05 * max(0, 8 - len(says))
+                + .3 * sum(bool(LINKED.match(s)) for s in says[1:]) / (len(says) - 1) + .1 * self.ends([{"say": s} for s in says]) + .2 * seen + .6 * told - 1.5 * taken - .15 * copied - .1 * max(0, compared - 3) - .15 * hard - .12 * max(0, sum(bool(LOOK_THERE.match(s)) for s in says) - 1) - .05 * max(0, 8 - len(says))
                 - .12 * len(unheard(says, self.steps, f"{self.topic} {self.question}")) - .15 * sum(any(n < len(says) - 1 and self.same(s, o) or echoes(s, o) for o in says[:n]) for n, s in enumerate(says)) - .15 * sum(bool(EMPTY.fullmatch(s)) for l in says for s in shorts.split_script(l)))
 
     def same(self, say, other):
@@ -793,6 +819,7 @@ class Film(cartoon.Cartoon):
         says, shown = [], {shorts.bare(part) for shape in SHAPES.values() for l in shape["lines"] for part in (l, *shorts.split_script(l)) if len(part.split()) > 4}
         for line in told.replace("**", "").splitlines():
             line = re.sub(r"^\W*(line )?\d+\s*[.:)]\s*|^[-*\u2022]\s*", "", line.strip(), flags=re.I).strip().strip('"')
+            line = unpointed(line)
             half = shorts.split_script(line)
             for say in [line] if len(line) <= 130 or len(half) < 2 else [" ".join(half[:len(half) // 2]), " ".join(half[len(half) // 2:])]:
                 if re.search(r"\w", say) and not any(shorts.repeats(say, known) for known in says) and shorts.bare(say) not in shown:

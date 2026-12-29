@@ -276,6 +276,22 @@ class ExplainTests(Base):
         film.card = explain.CARDS[film.question]
         self.assertEqual([s["place"] for s in film.direct(lines, film.props(lines))], ["church", "church", "mountain", "mountain"])
 
+    def test_he_tells_what_happens_and_not_where_to_look(self):
+        """Three lines of the griffin film began with "But look at", "Now see" and "Then watch"."""
+        for say, better in (("But look at the old book, and it shows a griffin in the mountains.", "But the old book shows a griffin in the mountains."),
+                            ("Now see the mountain peak, where the griffin builds a nest.", "Now, at the mountain peak, the griffin builds a nest."), ("Watch the pot, and it boils over.", "The pot boils over."),
+                            ("You see a church, and it is dark.", "You see a church, and it is dark."), ("The gas glows.", "The gas glows.")):
+            self.assertEqual(explain.unpointed(say), better)
+        self.assertTrue(explain.LOOK_THERE.match("Then watch the thief climb up at night."))
+        self.assertFalse(explain.LOOK_THERE.match("The thief looks at the gold."))
+
+    def test_a_film_does_not_take_back_its_question(self):
+        """"How do dragons fly in the old stories?" was answered with: "So they cannot fly." """
+        for question, say, is_so in (("How do dragons fly in the old stories?", "So they cannot fly.", True), ("Why does bread go stale?", "Bread does not go stale.", True),
+                                     ("Why does bread go stale?", "It is not the bread.", False), ("Why do owls turn their heads?", "Owls cannot move their eyes.", False), ("How do penguins sleep?", "They never sleep for more than ten seconds.", False),
+                                     ("Why don't birds on a wire get a shock?", "The birds do not get a shock.", False), ("Why does bread go stale?", "Then why doesn't it go stale?", False)):
+            self.assertEqual(explain.takes_back(question, say), is_so, say)
+
     def test_a_line_is_not_wrong_because_it_is_right(self):
         """Not right: "But the dragon breathes fire to warm its big body." Because: "The dragon breathes fire to warm its big body." And out it went."""
         for say, how, same in (("But the dragon breathes fire to warm its big body.", "The dragon breathes fire to warm its big body.", True),
