@@ -244,7 +244,7 @@ class ExplainTests(Base):
         new = "You open a chocolate bar, and it smells like a flower."
         film, script, asked = self.story(says, {*says[1:], new}, again=new)
         self.assertEqual([l["say"] for l in script["lines"]][:2], [new, "So how is chocolate made?"])
-        film, script, asked = self.story(says, set(says[1:]), again="You burn your hand again.")
+        film, script, asked = self.story(says, set(says[1:]), again="You burn all the beans again.")
         self.assertIn("You burn your hand", next(a for a in asked if "Its first line is missing" in a))
         self.assertIn(script["lines"][0]["say"], explain.OPENINGS)
         self.assertFalse(any(l["say"].startswith("But the beans") for l in script["lines"][:1]))
