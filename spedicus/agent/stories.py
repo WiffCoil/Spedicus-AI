@@ -38,6 +38,10 @@ The shop was dark. She knocked anyway, until a window opened above her.
 "I only need one packet."
 "I'd give you ten if I had them."
 When she came home, the kitchen was quiet, and that was wrong. The oven always hummed. She put her hand on the door. It was cold, because nobody had been there to feed it."""
+# How two people of one story come to talk differently: each wants something from the other, and has a way of their own to get it. Without this
+# everybody spoke in whole, friendly sentences, and one could not tell who said what.
+VOICES = """- Mara. Wants from the others: one packet of yeast, now. Talks: asks for less and less until one cannot say no. Says: "I only need one packet."
+- Tom. Wants from the others: to go back to bed. Talks: makes a dry joke out of every bad news. Says: "I'd give you ten if I had them.\""""
 AT_ONCE = 1000  # Words that fit into one answer.
 TRIES, MOST_RULES = 3, 8
 # What he goes through when he practises: what it is about, what to look up, and something to try it on.
@@ -55,6 +59,31 @@ LESSONS = [
     ("characters who decide", "how to write active characters who make choices", "a shy cook who has to replace the chef for one evening"),
     ("cutting what is not needed", "how to cut unnecessary scenes from a story", "a man who builds a ladder to look over his neighbor's wall"),
 ]
+
+
+# Names that a small model gives to everybody. Which of them are for a woman and which for a man, and names that can stand in for them.
+STOCK = [(set("Elara Eliana Elena Lyra Lila Lily Luna Aria Emily Sarah Mia Seraphina Isabella Evelyn Amelia Maya Clara".split()), "Wilma Ines Greta Nadia Ruth Tilda Rosa Maud Pia Jolanda".split()),
+         (set("Elias Elian Kael Kai Finn Leo Liam Ethan Timmy Tommy Theo Jasper Silas Orion Lucas".split()), "Otto Hugo Anton Samir Walter Henk Ivan Cyril Matteo Knut".split())]
+# Help that falls from the sky. It is only wrong near the end: bad luck and chance may well begin a story.
+LUCK = re.compile(r"\b(luckily|fortunately|by (?:(?:pure|sheer|happy|lucky|a stroke of) )*(?:luck|chance|coincidence|miracle)|as luck would have it|miraculously|magically|(?:only|all|just|been) a dream)\b", re.I)
+COMES = re.compile(r"\ban? ((?:[a-z'-]+ ){1,3}?)(?:who |that |had |just |suddenly |happened to )*(?:appear|arrive|c[ao]me |turn(?:ed|s) up|show(?:ed|s) up|pass(?:ed|es) by|walked in|drove up)")
+HELPS = re.compile(r"\b(sav|rescu|help|repair|fix|free|solv)(e|es|ed|d|ing)?\b|\b(lent|pulled|carried|drove) (him|her|them)\b")
+WISH = re.compile(r"\b(want|wish|need|hop|promis|decid|dream|plann?|swor|swear)(e|s|es|ed|ing)?\b|\blonged\b|\bha[sd] to\b|\bmust\b", re.I)
+TURN = re.compile(r"\b(but|yet|however|until|only to|except|instead)\b", re.I)
+# Sentences that could stand in any story: feelings that are told, and pictures that everybody has seen a thousand times.
+FEELING = "joy|fear|sadness|happiness|relief|dread|determination|hope|excitement|anxiety|nostalgia|peace|calm|pride|guilt|unease|wonder|warmth|accomplishment|belonging|loss|longing|urgency|anger|panic|sorrow|grief|love"
+WORN = re.compile(rf"""\b(?:(?:a|the) (?:\w+ )?(?:sense|feeling|wave|surge|rush|mix|mixture|pang|flicker|glimmer|twinge) of (?:\w+ )?(?:{FEELING})|(?:filled|overcome|overwhelmed|swelled|swelling|bursting) with (?:\w+ )?(?:{FEELING})
+|heart (?:was )?(?:pound|rac|hammer|swell|swelled|sank|skipped|thudd|ache)(?:ing|ed|d)?\b|(?:shivers?|chills?) (?:ran |run |went |running )?(?:down|up) (?:his|her|their|my) spine|little did (?:he|she|they|I) know
+|(?:let out|released|took) a (?:deep )?breath (?:he|she|they|I) (?:had not|hadn['\u2019]t|did not|didn['\u2019]t)|a testament to|could(?: not|n['\u2019]t) help but|(?:tears|tear) (?:streamed|rolled|welled|streaming|welling|rolling)|time seemed to st\w+|deafening silence|silence was deafening
+|(?:he|she|they|I) (?:felt|was|were) (?:very |so |really |suddenly )?(?:sad|happy|afraid|scared|nervous|angry|excited|proud|relieved|anxious|worried|lonely|overjoyed)(?=[.,;!])
+|eyes (?:sparkl|twinkl|glisten)\w+|barely (?:above )?a whisper|butterflies)""".replace("\n", ""), re.I)
+OPENING = re.compile(r"(?:once upon a time|(?:long ago|one day),? (?:in|there)|it was an? (?:\w+,? (?:and )?){1,3}(?:night|day|morning|evening|afternoon)(?: in \w+(?: \w+)?)?[.]|(?:nestled )?in (?:the heart of|an? (?:\w+,? ){0,2}(?:town|village|city|kingdom|land)\b)"
+                     r"|there (?:once )?(?:was|lived) an?\b|the sun (?:was (?:just |slowly )?(?:setting|rising|shining)|cast|dipped|had (?:just )?(?:set|risen)|hung low|shone))", re.I)
+# The lesson after the end: "She learned that true friendship is worth more than gold." What goes on with "so she" still tells what happens.
+LESSON = re.compile(r"(?!.*, (?:so|and|but) (?:he|she|they|I)\b)(?:(?:.*\b(?:learn|realiz|realis|understood|understand|knew|know|discover|remind|taught)\w*\b.*|.*\b(?:testament to|power of|reminder)\b.*)\b(?:sometimes,? (?:the|even the|it is the) (?:small|simpl|best|great|little|hard|most)\w*|kindness|friendship|courage|perseverance|togetherness|hope|(?:that|of) (?:true )?love|what (?:truly|really) matter\w*"
+                    r"|(?:real|true|greatest|most (?:important|valuable|precious)) (?:treasures?|gifts?|magic|meaning|value|strength|wealth|happiness|friends?|things?(?: in life)?)|anything (?:is|was) possible)\b|.*\bnot about [^,]+, but about\b|(?:and |because |for )?sometimes,? (?!(?:he|she|they|I)\b)[^\"\u201c]*\b(?:is|are|can|takes?|needs?|has|have|you|we)\b)", re.I)
+VAGUE = set("idea plan courage bravery love hope help hand hands voice luck truth time nothing friend friends friendship kindness patience determination strength trust memory mind heart eyes teamwork cleverness honesty it him her them "
+            "himself herself themselves told something someone everyone".split())
 
 
 class StoryError(Exception):
@@ -146,13 +175,86 @@ def soundness(told):
     return (sum(links) / len(links) + len(start & end) / max(1, len(end))) / 2
 
 
+def rescued(told, before=""):
+    """The place near the end at which luck or a stranger settles it, or ""."""
+    said = shorts.split_script(told)
+    first = len(said) * 3 // 5
+    for n, sentence in enumerate(said[first:], first):
+        if LUCK.search(sentence):
+            return sentence
+        for who in COMES.findall(sentence):  # Somebody new, and what they do is what saves the day. A letter that comes afterwards is no rescue.
+            if who.split()[-1] not in f"{before} {' '.join(said[:n])}".lower() and HELPS.search(" ".join(said[n:n + 2])):
+                return sentence
+    return ""
+
+
+def drive(told):
+    """How much of a story there is in a telling, from 0 to 1: somebody wants something from the start, it turns against them more than once,
+    and in the end they do something themselves. Only for choosing between tellings: as a complaint it would be wrong too often."""
+    said = shorts.split_script(told)
+    if len(said) < 4:
+        return 0
+    hero = "|".join(["he", "she", "they", "I", "we", *sorted(capitals(said[0]) & capitals(" ".join(said[1:])))])
+    return (any(WISH.search(s) for s in said[:max(2, len(said) // 3)]) + min(3, sum(bool(TURN.search(s)) for s in said[1:])) / 3
+            + any(re.search(rf"\b(?:so|then|and|but) (?:{hero}) (?!was|were|had|got|felt|knew)\w+", s, re.I) for s in said[-3:])) / 3
+
+
+def rename(text, known=""):
+    """Another name for everybody who got the one that a small model gives to everybody, unless it was asked for. The same everywhere in the text."""
+    for stock, fresh in STOCK:
+        for old in sorted(stock & capitals(text) - capitals(known)):
+            free = [n for n in fresh if n not in capitals(f"{text} {known}")]
+            if free:
+                text = re.sub(rf"\b{old}\b(?! (?:pads?|of the)\b)", free[sum(map(ord, text)) % len(free)], text)
+    return text
+
+
+def unpreached(story, idea=""):
+    """Without the lesson after the end. The story has shown it already. Somebody who asks for a fable gets it."""
+    if re.search(r"\b(moral|lessons?|fables?|parables?|teach\w*|learns?)\b", idea, re.I):
+        return story
+    paragraphs, cut = [shorts.split_script(p) for p in re.split(r"\n\s*\n", story.strip())], False
+    for _ in range(2):  # Seldom more than two sentences of it.
+        if sum(map(len, paragraphs)) > 5 and not re.search(r'["\u201c\u201d]', paragraphs[-1][-1]) and LESSON.match(paragraphs[-1][-1]):
+            paragraphs[-1].pop()
+            paragraphs, cut = [p for p in paragraphs if p], True
+    return "\n\n".join(map(" ".join, paragraphs)) if cut else story
+
+
+def worn(text):
+    """The phrases in it that could stand in any story. What people say does not count: people do talk like that."""
+    return [" ".join(m[0].split()) for m in WORN.finditer(re.sub(r'["\u201c][^"\u201d]*["\u201d]', '""', text))]
+
+
+def unplanted(thing, story):
+    """The word for what helps in the end, if it is heard of for the first time in the last quarter, or "". The words are compared generously ("knives" is there if
+    there was a knife), because a wrong complaint costs more than one that is missed."""
+    words = shorts.bare(re.split(r"\b(?:of|on|in|from|with|that|which|for|to)\b", thing.strip(), maxsplit=1)[0]).split()
+    if not words or len(words) > 3 or words[-1] in VAGUE or len(words[-1]) < 3:
+        return ""
+    said = shorts.split_script(story)
+    cut, word = max(1, len(said) * 3 // 4), re.sub(r"ves$", "", words[-1])[:4]
+    early, late = (shorts.bare(" ".join(part)) for part in (said[:cut], said[cut:]))
+    return words[-1] if word in late and word not in early else ""
+
+
 class Teller:
     def __init__(self, box, ask):
-        self.box, self.ask, self.notes, self.tip, self.past = box, ask, [], "", ""  # The past is the story so far, if this is a next chapter.
+        self.box, self.ask, self.notes, self.tip, self.past = box, ask, [], "", ""
+        self.where = {}  # For a fault whose place a program knows: the first and last paragraph it can be, and how one sees that it is put right.
+        # The past is the story so far, if this is a next chapter.
 
     def _go_on(self):
         if self.box.stopping.is_set():
             raise RuntimeError("Stopped by the user.")
+
+    def reads(self, *question, **more):
+        """What he fills in while he looks at a story that is there already, or None. An answer that cannot be used must not cost the user the story."""
+        try:
+            return self.ask(*question, **more)
+        except RuntimeError:
+            self._go_on()  # It was not the user who stopped him.
+            return None
 
     def role(self, tip=""):
         """Who he is while he writes: the craft, what practice has taught him, and what the user said about stories."""
@@ -174,12 +276,12 @@ class Teller:
             good.append(told)
             if len(good) == TRIES:
                 break
-        return max(good, key=soundness, default=told)
+        return rename(max(good, key=lambda t: soundness(t) + .3 * drive(t), default=told), f"{idea} {before} {self.past} {' '.join(self.box.facts())}")
 
     def tell_once(self, idea, words=500, before="", fault=""):
         return clean(self.ask(self.role(self.tip), f"Before you write a story, you tell a friend what happens in it, in {max(7, min(14, words // 70))} or so sentences, in the past tense. "
                               "Who is it about, what do they want, and why? What goes wrong, what do they do about it, and what does that lead to? One thing happens because of the other, "
-                              "it gets worse, and then something small that was there from the beginning helps. Few people, few things. Nothing magical, unless it is asked for.\n\n"
+                              "it gets worse, and then they see what they can do with something small that was there from the beginning, and they do it themselves, though it costs them something. Few people, few things. Nothing magical, unless it is asked for.\n\n"
                               f"You told the story of {EXAMPLE[0]} like this:\n{EXAMPLE[1]}\n\n{before}Now tell another one, with other people and other things. This is what it has to be about: "
                               f"{idea}{fault}", None, steady=False)).replace("\n\n", " ")
 
@@ -196,25 +298,46 @@ class Teller:
         said = shorts.split_script(told)
         if late := names(" ".join(said[-2:])) - capitals(before + " ".join(said[:-2])):
             return f"{', '.join(sorted(late))} comes out of nowhere at the end."
+        if not re.search(r"\b(luck\w*|chance|miracles?|magic\w*|dreams?|rescue\w*|saved)\b", idea, re.I) and (help_ := rescued(told, f"{idea} {before}")):
+            return f'"{help_}" That is help from outside. The main person has to do it, with something that was there from the beginning.'
         return ""
 
-    def write(self, idea, outline, words, details="", before=""):
+    def voices(self, outline, before=""):
+        """Who is in it, what they want from each other, and how each of them talks. He writes without it if nothing useful comes of it."""
+        self.box.tell("2. Listening to how they talk.")
+        text = {"type": "string", "maxLength": 120}
+        made = self.reads(self.role(self.tip), f"In a story, two people never talk alike. In the story of {EXAMPLE[0]}, it was like this:\n{VOICES}\n\n{before}Now this story:\n{outline}\n\n"
+                          'Who speaks in it? For each of them, at most 4:\n- "a_name": the name, or who they are, as it is written there.\n- "b_wants": what they want from the others. No two want the same.\n'
+                          '- "c_talks": how they talk, so that one knows who it is without a name.\n- "d_says": one short sentence that only this person would say.',
+                          form(people=rows(form(a_name=text, b_wants=text, c_talks=text, d_says=text), 1, 4)), steady=False)
+        lines, ways = [], {shorts.bare(way) for way in re.findall("Talks: (.*?) Says", VOICES)}
+        for person in (made or {}).get("people") or []:
+            name, wants, talks, says = (" ".join(str(person.get(k) or "").split()).strip(' ."\u201c\u201d') for k in ("a_name", "b_wants", "c_talks", "d_says")) if isinstance(person, dict) else [""] * 4
+            if not (name and wants and talks) or not telling(name) & telling(f"{outline} {before}") or shorts.bare(talks) in ways:  # Nobody who is not in the story, and no two alike.
+                continue
+            ways.add(shorts.bare(talks))
+            fits = says and shorts.bare(says) not in shorts.bare(VOICES) and not names(says) - capitals(f"{outline} {before}")
+            lines.append(f"- {name}. Wants from the others: {wants}. Talks: {talks}." + (f' Says: "{says}"' if fits else ""))
+        return "\n".join(lines[:4])
+
+    def write(self, idea, outline, words, details="", before="", voices=""):
         """In one go if it is short: written piece by piece, a small model tells the last piece all over again. A long one does
         not fit into one answer, so there every part sees what is written already, and which part of the outline is its own."""
-        base = f"{before}The story: {idea}\nWhat happens in it:\n{outline}\n" + (f"True details that you may use:\n{details}\n" if details else "")
+        base = f"{before}The story: {idea}\nWhat happens in it:\n{outline}\n" + (f"True details that you may use:\n{details}\n" if details else "") + (
+            f"How they talk. One hears who it is, and each wants something else:\n{voices}\n" if voices else "")
         how = ("Make scenes of it, moment by moment: what they do with their hands, what they see and hear, what they say to each other, and why. What is broken, lost or faded stays so. Do not copy the sentences above. Past tense, plain "
                f"words. Long and short sentences take turns, and say why: because, so, until, when. {SCENE}\n\n")
         if words <= AT_ONCE:
             self.box.tell("3. Writing it.")
             return self.draft(f"{base}\n{how}Now write the story of {idea}, the whole of it, in about {words} words and {max(4, words // 50)} or more paragraphs. The first sentence puts somebody somewhere, "
-                              "doing something. The last one is something that can be seen, not a lesson. Write only the story, without a title.", words, "", outline, before)
+                              "doing something that makes one ask why. The last one is something that can be seen, not a lesson. Write only the story, without a title.", words, "", outline, before)
         said, count, story = shorts.split_script(outline), min(8, -(-words // 450)), ""
         for number in range(1, count + 1):
             self.box.tell(f"3. Writing part {number} of {count}.")
             mine, later = (" ".join(said[len(said) * n // count:len(said) * (n + 1) // count][:most]) for n, most in ((number - 1, 99), (number, 1)))
             story += "\n\n" * bool(story) + self.draft(
                 f"{base}\n{how}" + (f"The story so far:\n{story[-6000:]}\n\n" if story else "") + f"Now write part {number} of {count}, about {words // count} words. Only this happens in it: {mine}\n"
-                + ("It goes on right after the last sentence. " if story else "The first sentence puts somebody somewhere, doing something. ")
+                + ("It goes on right after the last sentence. " if story else "The first sentence puts somebody somewhere, doing something that makes one ask why. ")
                 + (f"Stop before this happens: {later}" if later else "This is the end. The last sentence is something that can be seen, not a lesson.") + " Write only the story, without a title.",
                 words // count, story, outline, before)
         return story
@@ -273,10 +396,17 @@ class Teller:
         """What a stranger would not understand. He has to show the place in the story that answers each question, and a program looks
         whether that place exists. Asked "is it good?", a small model says yes to everything."""
         found = []
-        made = self.ask("You read a story carefully and answer only from what it says.", f"{story}\n\nCopy from the story, word for word, the one sentence that tells:\n"
+        made = self.reads("You read a story carefully and answer only from what it says.", f"{story}\n\nCopy from the story, word for word, the one sentence that tells:\n"
                         '- "a_wants": what the main person wants.\n- "b_why": why they need it.\n- "c_trouble": what goes wrong.\n- "d_cause": why it goes wrong.\n'
-                        '- "e_solves": what they do that settles it in the end.\nWrite NOT TOLD if no sentence tells it.', form(
-                            **dict.fromkeys(("a_wants", "b_why", "c_trouble", "d_cause", "e_solves"), {"type": "string", "maxLength": 300})))
+                        '- "e_solves": what they do that settles it in the end.\nWrite NOT TOLD if no sentence tells it.\n'
+                        '- "f_thing": the thing that they use for that, in one or two words as the story calls it, such as "jar". Write NOTHING if there is none.', form(
+                            f_thing={"type": "string", "maxLength": 40}, **dict.fromkeys(("a_wants", "b_why", "c_trouble", "d_cause", "e_solves"), {"type": "string", "maxLength": 300})))
+        if not made:
+            return found
+        thing = re.sub(r"^(the|an?|his|her|their|my) ", "", " ".join(made["f_thing"].split()).strip(' ."\u201c\u201d'), flags=re.I)
+        if word := unplanted(thing, story):
+            found.append(f"The {thing} helps in the end, but nobody has heard of it before. Early in the story somebody has the {thing}, sees it or uses it, for another reason, and thinks nothing of it.")
+            self.where[found[-1]] = 1, max(1, len(re.split(r"\n\s*\n", story.strip())) // 2), lambda new, old: word[:4] in shorts.bare(new)
         for key, about in (("a_wants", "what the main person wants"), ("b_why", "why they need it"), ("c_trouble", "what goes wrong"),
                            ("d_cause", "why it goes wrong"), ("e_solves", "what settles it in the end")):
             if "NOT TOLD" in made[key].upper() or not shorts.quote(made[key], story):
@@ -290,6 +420,26 @@ class Teller:
         new = {n for n in names(" ".join(said[cut:])) if n not in " ".join(said[:cut])}
         return [f"{name} turns up near the end and was never introduced." for name in sorted(new)][:2]
 
+    def stale(self, story, idea=""):
+        """The paragraph that most needs words of its own: a first sentence that could begin any story, or phrases that everybody uses. One of
+        them now and then is no fault, so it takes two in the story."""
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", story) if p.strip()]
+        fairy = re.search(r"\b(fairy|fables?|bedtime|once upon|legends?)\b", idea, re.I)
+        if paragraphs and not fairy and (flat := OPENING.match(paragraphs[0])):
+            first = shorts.split_script(paragraphs[0])[0]
+            fault, at = f'"{first}" could begin any story. Begin with somebody who is in the middle of doing something that makes one ask why.', 1
+            better = lambda new, old: not OPENING.match(new) and flat[0].lower() not in new.lower()
+        else:
+            found = [worn(p) for p in paragraphs]
+            if sum(map(len, found)) < 2:
+                return []
+            at = max(range(len(found)), key=lambda n: len(found[n])) + 1
+            fault = (f"{' and '.join(f'“{w}”' for w in dict.fromkeys(found[at - 1][:3]))} could stand in any story. Leave it out, and show what this person does then, with something that is there. "
+                     'Not "Mara was very nervous", but "Mara counted the loaves again. There were still six."')
+            better = lambda new, old: len(worn(new)) < len(worn(old)) and ("Mara" in old or not re.search(r"\bMara\b|\bloaves\b", new))
+        self.where[fault] = at, at, better
+        return [fault]
+
     def repair(self, story, faults, wish=""):
         """Writes the paragraphs again where something is missing, and leaves all others as they are."""
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", story) if p.strip()]
@@ -297,16 +447,18 @@ class Teller:
             self._go_on()
             self.box.tell(f"{self.step}. Putting it right: {number} of {len(faults)}.")
             shown = "\n\n".join(f"[{n}] {p}" for n, p in enumerate(paragraphs, 1))
-            some = {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": len(paragraphs)}, "minItems": 1, "maxItems": 4 if fault == wish else 1}
-            at = self.ask(self.role(self.tip), f"{shown}\n\n" + (f"The user wants this changed: {fault}\nWhich paragraphs have to be written again for that? As few as possible."
-                          if fault == wish else f"Something is wrong with this story: {fault}\nIn which paragraph does it belong?"), form(numbers=some))["numbers"]
-            for n in sorted({n for n in at if 1 <= n <= len(paragraphs)}):
+            first, last, better = self.where.get(fault, (1, len(paragraphs), None))
+            last = min(last, len(paragraphs))
+            some = {"type": "array", "items": {"type": "integer", "minimum": first, "maximum": last}, "minItems": 1, "maxItems": 4 if fault == wish else 1}
+            at = {"numbers": [first]} if first == last else self.reads(self.role(self.tip), f"{shown}\n\n" + (f"The user wants this changed: {fault}\nWhich paragraphs have to be written again for that? As few as possible."
+                          if fault == wish else f"Something is wrong with this story: {fault}\nIn which paragraph does it belong?" + f" It is one of the first {last}." * bool(better)), form(numbers=some))
+            for n in sorted({n for n in (at or {}).get("numbers", []) if first <= n <= last}):
                 self._go_on()
-                new = " ".join(self.ask(self.role(self.tip), "\n\n".join(f"[{k}] {p}" for k, p in enumerate(paragraphs, 1)) + f"\n\nWrite paragraph {n} again, so that this is put right: "
+                made = self.reads(self.role(self.tip), "\n\n".join(f"[{k}] {p}" for k, p in enumerate(paragraphs, 1)) + f"\n\nWrite paragraph {n} again, so that this is put right: "
                                f"{fault}\nKeep everything else that happens in it, the same people, the same tense and about the same length. It has to lead to the next paragraph.",
-                               form(paragraph={"type": "string", "maxLength": 1200}), steady=False)["paragraph"].split())
-                new = clean(re.sub(r"^\[\d+\] *", "", new), "\n\n".join(p for k, p in enumerate(paragraphs, 1) if k != n))
-                if re.search(r"\w", new) and not any(shorts.bare(new) == shorts.bare(p) for p in paragraphs):
+                               form(paragraph={"type": "string", "maxLength": 1200}), steady=False)
+                new = clean(re.sub(r"^\[\d+\] *", "", " ".join((made or {"paragraph": ""})["paragraph"].split())), "\n\n".join(p for k, p in enumerate(paragraphs, 1) if k != n))
+                if re.search(r"\w", new) and not any(shorts.bare(new) == shorts.bare(p) for p in paragraphs) and (not better or better(new, paragraphs[n - 1])):
                     paragraphs[n - 1] = new
         return "\n\n".join(paragraphs)
 
@@ -319,11 +471,13 @@ class Teller:
         self.past, known = before, self.so_far(before) if before else ""
         facts = self.details(idea)
         self.box.tell("2. Planning it.")
-        story = self.write(idea, self.outline(idea, words, known), words, facts, known)
+        told = self.outline(idea, words, known)
+        story = self.write(idea, told, words, facts, known, self.voices(told, known))
+        story = rename(unpreached(story, idea), f"{idea} {before} {told} {' '.join(self.box.facts())}")
         self.box.tell("4. Reading it through.")
-        if faults := [*self.gaps(story)[:2], *self.late(story)[:1]]:
+        if faults := [*self.gaps(story)[:2], *self.late(story)[:1], *self.stale(story, idea)][:3]:
             story = self.repair(story, faults)
-        title = self.ask(ROLE, f"{story}\n\nGive this {'chapter' if before else 'story'} a title of 2 to 6 words, about something that is in it.", form(title={"type": "string", "maxLength": 60}))["title"]
+        title = (self.reads(ROLE, f"{story}\n\nGive this {'chapter' if before else 'story'} a title of 2 to 6 words, about something that is in it.", form(title={"type": "string", "maxLength": 60})) or {"title": ""})["title"]
         return " ".join(title.split()).strip('".') or "A story", story
 
     def so_far(self, story):

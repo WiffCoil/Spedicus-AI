@@ -310,11 +310,16 @@ just start writing, because then a small model forgets where it began:
 1. If the internet is on, he looks up what the place or the work in it is really like.
 2. He tells what happens in a few sentences, as one tells it to a friend: who wants what and why, what goes wrong because of what they do, and how it
    ends. He does that three times and takes the one in which the sentences and the end have the most to do with what came before. That is counted,
-   so it finds loose stories, not dull ones.
+   and so is whether somebody wants something from the start, whether it turns against them, and whether they do something about it themselves in the
+   end. A telling in which luck, a dream or a passing stranger settles everything is told again. Somebody who gets the name that small models give to
+   everybody, such as Elara, gets another one, unless you asked for it.
+   Then he decides how each person talks and what they want from the others, so that one hears who is speaking.
 3. He writes it out in scenes: up to 1,000 words in one go, a longer one in parts, each with everything before it in front of him. What he says twice is
    left out.
 4. He reads it like a stranger. If it does not say what somebody wants or why something goes wrong, or somebody turns up out of nowhere, he
-   writes that place again.
+   writes that place again. If the thing that helps in the end was never seen before, he puts it into the first half. A first sentence that could begin
+   any story, or a paragraph full of phrases such as "her heart pounded", is written again, too. That finds the best-known phrases, not every worn one.
+   A lesson after the end ("she learned that kindness is the greatest gift") is cut off, unless you asked for a fable or a moral.
 
 You see the story in the chat, and it is saved as a text file in the current folder.
 
