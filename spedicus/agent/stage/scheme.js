@@ -23,8 +23,9 @@ const SCHEME = (() => {
   Object.assign(S, {cl, lerp, ss, back, hit, rnd, hash, P, ell, poly, cnv, at, cam, keep, make, say, wide, grain, TAU});
 
   // ---- cut-outs: the things and the furniture are built in 3D, so every scheme can look at them from where it likes, and then draw them its own way ----
+  // What glows is black by itself. Its light is its colour.
   const plainly = new Map(), LIGHT = [-.45, .62, .64];
-  const plainer = m => { if (!m || m.isShaderMaterial) return m; if (!plainly.has(m)) { const q = new THREE.MeshBasicMaterial({color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, toneMapped: false}); plainly.set(m, q); } return plainly.get(m); };
+  const plainer = m => { if (!m || m.isShaderMaterial) return m; if (!plainly.has(m)) { const light = x => x ? x.r + x.g + x.b : 0, q = new THREE.MeshBasicMaterial({color: light(m.emissive) * (m.emissiveIntensity ?? 1) > light(m.color) ? m.emissive : m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, toneMapped: false}); plainly.set(m, q); } return plainly.get(m); };
   let bumps = null;
   // {w, h, rgb, a, n}: colours without light, what is covered, and which way it faces. high and wide are in metres of the stage.
   function shoot(g, o) {
