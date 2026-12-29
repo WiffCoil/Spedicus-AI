@@ -31,7 +31,7 @@ GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pic
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
-                              "would could should what where which there here every some any all its it's a an the and but or so not".split())
+                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's".split())
 
 
 def of(style):
@@ -50,7 +50,7 @@ def fits(scene, shot, say, words):
 
 def words_of(say):
     """The words of a line that mean something by themselves, in their order."""
-    return list(dict.fromkeys(w for w in re.findall(r"[\w'-]+", say) if len(w) > 2 and w.lower() not in LITTLE and not re.search(r"n't$", w)))
+    return list(dict.fromkeys(w for w in re.findall(r"[\w'-]+", say) if len(w) > 2 and not {w.lower(), re.sub(r"'(s|re|ll|ve|d|m)$", "", w.lower())} & LITTLE and not re.search(r"n't$", w)))
 
 
 def right(say):

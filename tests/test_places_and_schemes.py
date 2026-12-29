@@ -141,6 +141,13 @@ class SchemesTest(unittest.TestCase):
         self.assertNotIn("number", asked[0][1])
         self.assertIsNone(schemes.of(next(s for s in styles.ALL if s["id"] == "clay")))
 
+    def test_a_sign_never_says_heres(self):
+        """In the griffin film a chart said "here's", "strange" and "griffin"."""
+        line = "And here's the strange part: people think this heavy egg belongs to a griffin."
+        assert [w.lower() for w in schemes.words_of(line)] == ["people", "think", "heavy", "egg", "griffin"]
+        assert schemes.marks(["here's", "strange", "griffin"], line, 3) == ["griffin"]
+        assert schemes.words_of("The griffin's nest")[0] == "griffin's"
+
 
 if __name__ == "__main__":
     unittest.main()
