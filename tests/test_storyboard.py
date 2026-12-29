@@ -25,6 +25,7 @@ class StoryboardTests(unittest.TestCase):
                           "The bread comes out of the oven.": ("comes out", "bread", "oven"),
                           "You drop the phone, and it breaks.": ("breaks", "mobile phone", "")}.items():
             self.assertIn(told, read(say), say)
+        self.assertEqual(read("The hot gas gives off light, but it stops glowing the moment the electricity stops."), [("glows", "gas", ""), ("goes dark", "gas", "")])
         self.assertEqual(read("The egg never cracks."), [])
         self.assertEqual(read("But the toaster doesn't burn the bread."), [])
         self.assertEqual(read("They melt.", "candle"), [("melts", "candle", "")])  # Who "they" are, the line before said.
@@ -51,6 +52,9 @@ class StoryboardTests(unittest.TestCase):
                  {"say": "The candle gets hot.", "named": ["candle"], "board": {"about": "candle", "see": "the candle melts"}}]
         film.happens(lines, ["nest", "egg", "candle"])
         self.assertEqual([line.get("plan") for line in lines], [None, ("rolls", "egg", ""), ("melts", "candle", "")])
+        lines = [{"say": "The hot gas gives off light, but it stops glowing at once.", "named": ["gas"]}]
+        film.happens(lines, ["gas"])
+        self.assertEqual((lines[0]["plan"], lines[0]["when"]), (("goes dark", "gas", ""), "stops"))
 
     def test_no_picture_is_shown_twice(self):
         shots = [{**SHOT, "thing": "egg"}, {**SHOT, "thing": "egg"}, {**SHOT, "thing": "egg", "who": "nobody", "does": "stands"}, {**SHOT, "thing": "egg", "who": "nobody", "does": "stands"}]

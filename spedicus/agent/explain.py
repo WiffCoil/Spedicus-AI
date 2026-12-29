@@ -623,7 +623,8 @@ class Film(cartoon.Cartoon):
                 events = [e for e in storyboard.read(board["see"], self.spans(board["see"], cast), last) if e[2] in line["may"] and e[3] in ("", *line["may"])
                           and not storyboard.WHOLE[e[1]].search(told)]  # What another line tells belongs there. His picture ran ahead.
             if events:
-                where, does, thing, other = events[0]
+                # What goes dark was shining before, so that one picture shows both.
+                where, does, thing, other = next((e for e in events if e[1] == "goes dark" and events[0][1:3] == ("glows", e[2])), events[0])
                 line["plan"] = (does, thing, other)
                 line["when"] = next(iter(shorts.bare(say[where:]).split()), "") if storyboard.WHOLE[does].match(say[where:]) else ""
                 line["may"] |= {thing, other} - {""}

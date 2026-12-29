@@ -221,7 +221,7 @@ folder.
 - **If something breaks while he films:** a lost connection or a browser that stops does not end the film. He goes on with the pictures that are
   still missing. If it does not work at all, the message says what went wrong and how many pictures there were.
 - **Only the script:** *"Write only the script for a short about why popcorn pops"* is much faster than a whole video. The text file has the script,
-  and below it how he wrote it: the kind of story, all three tries, and what the checks changed. A finished video has the same in `how-it-was-written.txt`.
+  and below it how he wrote it: the kind of story, the scenes he planned, all three tries, his storyboard, and what the checks changed. A finished video has the same in `how-it-was-written.txt`.
   That is what somebody needs who wants to help him to get better.
 - **Animation:** solid 3D people act out every line, drawn like a cartoon with ink lines and lit like a film, with soft
   shadows, shine and a background that is out of focus: a farmer digs, a cook stirs, a worker pushes,
