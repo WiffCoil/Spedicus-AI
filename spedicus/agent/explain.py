@@ -400,7 +400,7 @@ def agrees(say, how):
     """Whether what is said to be right instead of a line only says the line again: "Not right: the fire warms its big body, because the fire warms its big body." Then the line is right."""
     if bool(DENIED.search(say)) != bool(DENIED.search(how)):
         return False
-    words, rest = [one(w) for w in shorts.bare(LINKED.sub("", say)).split()], iter([one(w) for w in shorts.bare(how).split()])
+    words, rest = [one(w) for w in shorts.bare(re.sub(r"^\s*(?:so|but|now|because|and|or|then|well)\b", "", say, flags=re.I)).split()], iter([one(w) for w in shorts.bare(how).split()])
     words = [w for w in words if w not in {"a", "an", "the", "is", "are", "wa", "was", "be", "just", "really", "very", "so", "now", "then"}]
     return len(words) > 1 and all(w in rest for w in words)  # In the same order: "the dog bites the man" is not "the man bites the dog".
 
