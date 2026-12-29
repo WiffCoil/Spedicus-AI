@@ -67,12 +67,16 @@ Each picture must differ from the one before in what is done, and in the camera.
 # Films that people watched to the end, directed line by line in the same form. The one that is most like the new film is its example.
 FILMS = json.loads((Path(__file__).with_name("stage") / "films.json").read_text(encoding="utf-8"))
 KIND = cartoon.form(kind=[f["kind"] for f in FILMS.values()])
-# Four ways to tell something true as a story, each with the turns it takes and a film that people liked, and questions that would make good films.
+# Five ways to tell something true as a story, each with the turns it takes and a film that people liked, and questions that would make good films.
 BOOK = json.loads(Path(__file__).with_name("storybook.json").read_text(encoding="utf-8"))
 SHAPES = BOOK["shapes"]
 CARDS = BOOK["cards"]  # How it really goes, for each of those questions, written down and checked before. What a small model makes up about noses is wrong.
 STORYBOOK = "The storybook of Spedicus, where these facts were written down and checked before"
 RIDDLE = SHAPES["riddle"]
+# What lives only in old stories is told the way they tell it. Told as a riddle, a griffin broke its egg and flew off, and in the next line all of it was "just a drawing".
+LEGEND = re.compile(r"\b(griffins?|gryphons?|(?<!komodo )(?<!bearded )(?<!water )(?<!sea )dragons?(?!\W(?:fruits?|boats?)\b)|unicorns?|mermaids?|phoenix(?:es)?|krakens?|cyclops(?:es)?|basilisks?|werewol(?:f|ves)|vampires?(?! (?:bats?|squids?))|"
+                    r"minotaurs?|medusa|hydras?|centaurs?|pegasus|sphinx(?:es)?|goblins?|trolls?|fair(?:y|ies)|elf|elves|gnomes?|leprechauns?|yetis?|bigfoot|loch ness|sea monsters?|chimeras?|cerberus|banshees?)\b", re.I)
+NOT_REAL = re.compile(r"\b(?:do(?:es)?(?:n't| not) (?:\w+ ){0,2}exist|never (?:really )?existed|(?:is|are|was|were)(?:n't| not) real|made[- ]up|(?:\w+'s|is|are|was|were) (?:all )?(?:just|only) (?:in )?(?:an? |the )?(?:\w+ ){0,2}(?:drawings?|paintings?|pictures?|paper|story|stories|fantasy|tales?|myths?|legends?|pencil)|no (?:such thing|\w+ (?:ever )?(?:lives?|exists?))|trick of (?:the )?light)\b", re.I)
 DRAFTS = 3  # How often he tells the story. The one that hangs together best is taken.
 THINGS = """You choose the props for a short film. For each line, give 1 or 2 emoji of the things that it talks about, the most important first: the animal, plant, \
 food, tool, machine or stuff itself, not what it is only compared with. If the line says "it", show what "it" is. Show the same thing with the same emoji in every line. No faces, people, \
@@ -317,6 +321,9 @@ def card_of(topic):
     def meant(text):
         return {one(w) for w in shorts.bare(text).split()} - cartoon.COMMON - {"why", "how", "who", "did", "doe", "do", "are", "can", "make", "made", "video", "short", "the", "a", "an", "your", "you", "of", "in", "at", "to"}
     wanted = meant(topic)
+    for question, card in CARDS.items():  # "A video about dragons", or about a griffin's egg: what is known about the creature has one card. How it flies is another question.
+        if wanted & {one(w) for w in card.get("about", ())} and wanted <= {one(w) for w in [*card["about"], *card["also"].split(), *"about film story stories tell me is was in old".split()]}:
+            return question
     best = max(CARDS, key=lambda q: len(wanted & meant(q)) / len(wanted | meant(q)))
     return best if topic.strip() == best or len(wanted & meant(best)) > 1 and len(wanted & meant(best)) >= .6 * len(wanted | meant(best)) else ""
 
@@ -393,7 +400,7 @@ def untold(says, steps, known=""):
     """The surprise, if nobody tells it. It is what one tells a friend afterwards, and a small model often forgets it."""
     *steps, surprise = [s.lstrip("- ") for s in steps.splitlines()] or [""]
     own = stories.telling(surprise) - stories.telling(f"{known} {' '.join(steps)} {says[0]}")
-    return surprise if own and not any(own & stories.telling(s) and (not re.search(r"\bbut\b", surprise) or CONTRAST.search(s)) for s in says) else ""
+    return surprise if own and not own & stories.telling(" ".join(says)) else ""
 
 
 def retells(end, says, steps, known=""):
@@ -479,6 +486,13 @@ class Film(cartoon.Cartoon):
                 proof, how = self.holds(step, " ".join([self.question, *steps[-1:]]))
                 step = step if proof or how == NO_NUMBER else how
             steps.append(step)
+        if self.fabled() and not self.card:
+            told = [s for s in steps if not NOT_REAL.search(s)]
+            steps = told if len(told) > 3 else steps
+            if not re.search(r"\b(stor(?:y|ies)|tales?|legends?|myths?)\b", " ".join(steps), re.I):
+                steps[0] = f"In the old stories, {steps[0][:1].lower()}{steps[0][1:]}"
+            if not re.search(r"\b(stor(?:y|ies)|tales?|legends?|myths?)\b", self.question, re.I):
+                self.question = self.question.rstrip("?. ") + " in the old stories?"
         self.steps = "\n".join(f"- {s}" for s in steps)
         self.box.tell("3. Making a story of it.")
         says = self.told(count, steps, moment := " ".join(chain["d_moment"].split()))
@@ -665,7 +679,10 @@ class Film(cartoon.Cartoon):
             self.box.tell(f"3. Telling the story, try {number} of {DRAFTS}.")
             # Once he tells it freely, and otherwise along his plan. Now this is better, now that.
             along = request.replace(only, storyboard.told(self.scenes) + only) if self.scenes and number > 1 else request
-            tries.append(self.spoken_lines(self.ask(ROLE.split(" You do each")[0], along, None, steady=False), count + 3))
+            says = self.spoken_lines(self.ask(ROLE.split(" You do each")[0], along, None, steady=False), count + 3)
+            if kind == "legend" and len(kept := [s for s in says if not NOT_REAL.search(s)]) > 3:  # Who tells a legend does not call it nonsense in the middle.
+                says = kept
+            tries.append(says)
         grips = [self.grip(says) for says in tries]
         best = grips.index(max(grips))
         self.diary = [f"Kind of story: {next(name for name, shape in SHAPES.items() if shape is self.shape)}"]
@@ -676,6 +693,10 @@ class Film(cartoon.Cartoon):
         self.diary.append("\nWhat the checks changed:")
         return tries[best]
 
+    def fabled(self):
+        """Whether it is about a creature that lives only in old stories."""
+        return bool(LEGEND.search(f"{self.topic} {self.question}"))
+
     def kind(self, steps):
         """Which shape suits the question. What a program can see is not asked: a small model told "nobody knows why" about an onion."""
         asked = f"{self.topic} {self.question}"
@@ -683,7 +704,9 @@ class Film(cartoon.Cartoon):
             return known
         if re.match(r"\W*who\b", self.question, re.I) and not PAST.search(asked):
             return "case"
-        clues = {"mystery": PAST, "case": TROUBLE, "invention": MADE}
+        if self.fabled():
+            return "legend"
+        clues = {"legend": LEGEND, "mystery": PAST, "case": TROUBLE, "invention": MADE}
         left = {name: shape for name, shape in SHAPES.items() if name not in clues or clues[name].search(asked)}
         if len(left) == 1:
             return next(iter(left))

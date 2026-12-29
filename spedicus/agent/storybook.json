@@ -110,6 +110,31 @@
     "And the truth is, nobody knows. Everyone who got the joke has been gone for centuries.",
     "But he's still in there. Still losing."
    ]
+  },
+  "legend": {
+   "when": "a creature that lives only in old stories, such as a dragon, and what the stories tell about it",
+   "beats": [
+    "\"you\" live in the old days, and the creature is close to you",
+    "the question, with a question mark, asked the way the old stories would answer it",
+    "what it looks like, in the old stories",
+    "what it does or guards, one step in each line, and each step leads to the next",
+    "what people did because of it",
+    "how it ends in the stories",
+    "And here's the twist: what was really behind it, which one can still see today",
+    "back to the first moment: So, and now it looks different and a little funny"
+   ],
+   "question": "How did you get past a basilisk?",
+   "lines": [
+    "You're crossing a desert, a long time ago. And you've got a rooster under your arm.",
+    "So why on earth would you carry a rooster?",
+    "Because of the basilisk. In the old stories, that's the king of the snakes. It even wears a little crown.",
+    "It only has to look at you, and you drop dead.",
+    "The grass burns where it crawls. Even stones crack.",
+    "But the king is afraid of one thing. A rooster that crows!",
+    "So travelers took one along, and at the first cock-a-doodle-doo, the monster ran.",
+    "And here's the twist. Rich people really had dried basilisks at home. Somebody had cut them out of a flat fish.",
+    "So nobody ever met the king of the snakes. But the rooster got a very nice trip."
+   ]
   }
  },
  "ideas": [
@@ -130,6 +155,10 @@
    "riddle"
   ],
   [
+   "How did people get hold of a griffin egg?",
+   "legend"
+  ],
+  [
    "Why does metal feel colder than wood in the same room?",
    "riddle"
   ],
@@ -140,6 +169,10 @@
   [
    "How does a chameleon change its color?",
    "riddle"
+  ],
+  [
+   "How does a dragon breathe fire in the old stories?",
+   "legend"
   ],
   [
    "Why do onions make you cry?",
@@ -154,6 +187,10 @@
    "riddle"
   ],
   [
+   "Why did kings pay a fortune for the horn of a unicorn?",
+   "legend"
+  ],
+  [
    "How does noise-cancelling make a loud plane quiet?",
    "riddle"
   ],
@@ -164,6 +201,10 @@
   [
    "Who ruined your battery overnight?",
    "case"
+  ],
+  [
+   "Why did sailors see mermaids in the sea?",
+   "legend"
   ],
   [
    "Who made your bread go hard?",
@@ -178,6 +219,10 @@
    "case"
   ],
   [
+   "How does a phoenix come back from its own ashes?",
+   "legend"
+  ],
+  [
    "Why did your houseplant die?",
    "case"
   ],
@@ -190,6 +235,10 @@
    "case"
   ],
   [
+   "What was the kraken that sailors were afraid of?",
+   "legend"
+  ],
+  [
    "Why do airplane windows have a tiny hole?",
    "invention"
   ],
@@ -200,6 +249,10 @@
   [
    "Why do jeans have tiny metal rivets?",
    "invention"
+  ],
+  [
+   "Why does a cyclops have only one eye?",
+   "legend"
   ],
   [
    "Why does a zipper hold so tight?",
@@ -653,6 +706,125 @@
     "How the stone from Scotland came there, nobody knows. Some think it came by boat."
    ],
    "surprise": "One of the stones comes from Scotland, about 700 kilometers away."
+  },
+  "How did people get hold of a griffin egg?": {
+   "about": [
+    "griffin",
+    "gryphon"
+   ],
+   "also": "egg eggs hatch hatches hatching nest work works guard guards lay lays gold baby big large legend real exist look looks like get hold people have does inside",
+   "moment": "You walk into a church, and a griffin egg as big as your head hangs there.",
+   "thing": "griffin",
+   "steps": [
+    "In the old stories, a griffin is half eagle and half lion.",
+    "It lives far away in the mountains, where the ground is full of gold.",
+    "It builds its nest there and lines it with the gold.",
+    "So thieves climb up at night to steal the gold.",
+    "The griffin guards its young and tears the thieves to pieces.",
+    "That made a griffin egg the rarest thing in the world, and churches showed one with pride."
+   ],
+   "surprise": "Those griffin eggs were real eggs, but an ostrich had laid them."
+  },
+  "How does a dragon breathe fire in the old stories?": {
+   "about": [
+    "dragon"
+   ],
+   "also": "fire breathe breathes breath breathing work works spit spits head skull bone bones legend real exist look looks like guard guards treasure gold live lives cave",
+   "moment": "You stand in front of a cave, and hot smoke comes out of it.",
+   "thing": "dragon",
+   "steps": [
+    "In the old stories, a dragon sleeps in a cave on a pile of gold.",
+    "Its belly is as hot as an oven.",
+    "When a thief touches one coin, the dragon wakes up.",
+    "It opens its mouth, and the heat of the belly shoots out as fire.",
+    "In 1335, people in the town of Klagenfurt found a huge skull and were sure that it came from their dragon.",
+    "So an artist built a stone dragon for the town and gave it the head of that skull."
+   ],
+   "surprise": "The skull is still in the museum, and it comes from a woolly rhino of the ice age."
+  },
+  "Why did kings pay a fortune for the horn of a unicorn?": {
+   "about": [
+    "unicorn"
+   ],
+   "also": "horn horns king kings pay fortune magic magical poison work works legend real exist look looks like do does catch narwhal",
+   "moment": "You are a king, and you are afraid that somebody put poison into your cup.",
+   "thing": "unicorn",
+   "steps": [
+    "In the old stories, a unicorn dips its horn into a dirty pond.",
+    "The horn takes the poison out of the water, and all the animals can drink.",
+    "So kings wanted such a horn for their own cup.",
+    "Sailors from the cold north sold them long, white, twisted horns.",
+    "A king paid more for one than for gold.",
+    "In Denmark, a whole throne was made of them."
+   ],
+   "surprise": "The horns came from a whale, the narwhal, and they are not even horns: each is one long tooth."
+  },
+  "Why did sailors see mermaids in the sea?": {
+   "about": [
+    "mermaid"
+   ],
+   "also": "sailor sailors see saw sea ocean sing sings singing work works legend real exist look looks like live lives swim columbus manatee",
+   "moment": "You have been on a ship for months, and somebody waves at you from the water.",
+   "thing": "",
+   "steps": [
+    "In the old stories, a mermaid is a woman down to the belly and a fish below it.",
+    "She sits on a rock and combs her long hair.",
+    "She sings so beautifully that the sailors steer toward her.",
+    "Then the ship hits the rock and sinks.",
+    "In 1493, Columbus wrote that he had seen three mermaids near an island.",
+    "He added that they were not half as beautiful as people paint them."
+   ],
+   "surprise": "What he saw were most likely manatees, big gray sea cows that eat grass under water."
+  },
+  "How does a phoenix come back from its own ashes?": {
+   "about": [
+    "phoenix"
+   ],
+   "also": "ash ashes fire burn burns rise rises reborn die dies live lives come back bird legend real exist look looks like work works egg",
+   "moment": "You wait next to a nest, and the bird in it sets itself on fire.",
+   "thing": "",
+   "steps": [
+    "In the old stories, there is only one phoenix in the whole world.",
+    "It has red and golden feathers, and it lives for five hundred years.",
+    "When it feels old, it builds a nest of sweet spices.",
+    "The sun sets the nest on fire, and the old bird burns with it.",
+    "Out of the ashes climbs a young phoenix.",
+    "The young bird flies away, and the next five hundred years begin."
+   ],
+   "surprise": "Herodotus, who wrote about it 2,400 years ago, said that he had never seen one, only in a painting."
+  },
+  "What was the kraken that sailors were afraid of?": {
+   "about": [
+    "kraken"
+   ],
+   "also": "sailor sailors afraid ship ships sink sinks sea ocean attack attacks squid legend real exist look looks like work works big",
+   "moment": "You are in a small boat, and suddenly an island comes up where there was none.",
+   "thing": "squid",
+   "steps": [
+    "In the old stories of Norway, the kraken is so big that sailors take it for an island.",
+    "It lies at the bottom of the sea, and all the fish gather above it.",
+    "So brave fishermen row right over it, because nowhere are the nets so full.",
+    "But when the water gets shallow, the kraken is coming up, and they row for their lives.",
+    "When it dives again, it makes a whirlpool that pulls ships down."
+   ],
+   "surprise": "Something like it lives down there: the giant squid. Nobody took a photo of a living one in the deep sea until 2004."
+  },
+  "Why does a cyclops have only one eye?": {
+   "about": [
+    "cyclops",
+    "cyclopes"
+   ],
+   "also": "one eye single giant legend real exist look looks like work works greek skull elephant",
+   "moment": "You walk into a cave on an island, and a huge skull with one big hole looks at you.",
+   "thing": "",
+   "steps": [
+    "In the old stories of the Greeks, a cyclops is a giant with one eye in the middle of his forehead.",
+    "He lives in a cave on an island and keeps sheep.",
+    "He rolls a rock in front of the cave, and nobody gets out.",
+    "But on such islands, small elephants lived long ago, and their skulls lay in the caves.",
+    "The skull of an elephant has a big hole in the middle, right where an eye would be."
+   ],
+   "surprise": "The hole is where the trunk begins. Some think that this is how the cyclops was born, but nobody can prove it."
   }
  }
 }

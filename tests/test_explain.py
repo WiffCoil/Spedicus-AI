@@ -251,12 +251,32 @@ class ExplainTests(Base):
         self.assertTrue(explain.meets("When you flip the switch, the tube glows."))
         self.assertFalse(explain.meets("Electricity flows through the tube when you switch it on."))
 
+    def test_a_creature_of_legend_is_told_as_the_stories_tell_it(self):
+        """The griffin broke its egg and flew off, and in the next line the egg was "just a drawing"."""
+        for topic, about in (("how a griffin egg hatches", "griffin"), ("how does a griffin egg work", "griffin"), ("dragons", "dragon"), ("a video about mermaids", "mermaid"), ("is the kraken real", "kraken")):
+            self.assertIn(about, explain.card_of(topic).lower(), topic)
+        for topic in ("how dragons fly", "why dragonflies are so fast", "how a griffin sleeps"):
+            self.assertEqual(explain.card_of(topic), "", topic)
+        for said, is_one in (("how dragons fly", True), ("dragonflies", False), ("the komodo dragon", False), ("dragon fruit", False), ("vampire bats", False), ("a werewolf", True), ("cats", False)):
+            self.assertEqual(bool(explain.LEGEND.search(said)), is_one, said)
+        for say in ("It's just a drawing.", "Griffins do not exist.", "The shell is just flat paper.", "The old stories were made up."):
+            self.assertTrue(explain.NOT_REAL.search(say), say)
+        for card in explain.CARDS.values():
+            for step in (*card["steps"], card["surprise"], card["moment"]):
+                self.assertFalse(card.get("about") and explain.NOT_REAL.search(step), step)
+        film = self.film()
+        film.topic, film.question = "how dragons fly", "How do dragons fly?"
+        self.assertEqual(film.kind(["They flap."]), "legend")
+
     def test_the_twist_is_told_once(self):
         """The gas gets hot in one line, and so the twist that it is the gas and not the glass counted as told."""
-        steps = "- A tube holds a gas.\n- The gas gets hot and glows.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
+        steps = "- A tube holds a gas inside.\n- The gas gets hot and glows.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
         says = ["You see a neon sign.", "The gas inside gets so hot it starts to glow.", "Now the light shines through the glass wall."]
         self.assertTrue(explain.untold(says, steps, "why neon signs glow").startswith("Most people think"))
         self.assertEqual(explain.untold([*says, "But the glass itself is not glowing."], steps, "why neon signs glow"), "")
+        card = explain.CARDS["How did people get hold of a griffin egg?"]
+        legend = "\n".join(f"- {s}" for s in [*card["steps"], card["surprise"]])
+        self.assertEqual(explain.untold([card["moment"], "So the egg in the church is just an ostrich egg."], legend, "griffin egg"), "")
 
     def test_nothing_comes_out_of_nowhere(self):
         steps = "\n".join(["- In every corn there is a tiny drop of water.", "- Around it is a hard shell that lets nothing out.", "- In the heat the water turns to steam.",
