@@ -69,8 +69,9 @@ class StoryboardTests(unittest.TestCase):
             def ask(self, *more):
                 return {"scenes": self.rows}
         steps = ["The gas is in a tube", "It glows"]
-        rows = [{"a_who": w, "b_does": d, "c_new": "Something."} for w, d in (("You", "flip a switch."), ("The power", "races through the gas."), ("The gas", "gets hit and lights up."), ("The tube", "bends into a letter."))]
+        rows = [{"a_who": w, "b_does": d, "c_new": "Something."} for w, d in (("You", "flip a switch."), ("The power", "races through the gas."), ("Gas", "The gas gets hit and lights up."), ("The Tube", "bends into a letter."))]
         self.assertEqual(storyboard.planned(Film(rows), 4, steps, "You flip a switch.")[0], ("You", "You flip a switch.", "Something."))
+        self.assertIn("3. The gas gets hit and lights up. New: Something.", storyboard.told(storyboard.planned(Film(rows), 4, steps, "You flip a switch.")))
         self.assertIn("4. The tube bends into a letter. New: Something.", storyboard.told(storyboard.planned(Film(rows), 4, steps, "You flip a switch.")))
         self.assertEqual(storyboard.planned(Film([rows[0]] * 4), 4, steps, "You flip a switch."), [])
 

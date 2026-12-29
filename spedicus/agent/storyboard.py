@@ -25,7 +25,8 @@ The first scene is what happens to "you", and the last one goes back to it. In b
 - "c_new": what the viewer knows after this scene and did not know before, in at most 10 words."""
 PLANNER = "You plan short films that explain something true, so that a child understands it. You do each task by filling in a form."
 PLANNED = """This is what the pictures show, scene by scene. Line 1 belongs to scene 1, and so on. Each line tells what is seen in its scene and what is new in it, and never what another scene shows. \
-Tell it, do not describe it: nobody says "we see" or "the scene":
+Tell it, do not describe it: nobody says "we see" or "the scene". It stays one story: most lines begin with So, But, Then or Now, because the one before leads to them, one of the \
+first three asks the question, and the last one begins with So, goes back to line 1 and answers it. The scenes:
 {scenes}
 
 """
@@ -133,11 +134,12 @@ def planned(film, count, steps, moment):
     text = {"type": "string", "maxLength": 100}
     made = film.ask(PLANNER, PLAN.format(question=film.question, steps="\n".join(f"- {s}" for s in steps[:-1]), surprise=steps[-1], moment=moment, count=count),
                     cartoon.form(scenes=cartoon.rows(cartoon.form(a_who={"type": "string", "maxLength": 28}, b_does=text, c_new=text), count, count)))
-    scenes = []
+    scenes, names = [], {w for s in steps for w in re.findall(r"(?<=[\w,] )[A-Z]\w+", s)}  # "The Book shows": only what the facts write that way is a name.
     for row in made.get("scenes") or []:
         who, does, new = (" ".join(str(row.get(k, "")).split()) for k in ("a_who", "b_does", "c_new"))
-        if who and not shorts.bare(does).startswith(shorts.bare(who)):
+        if who and not set(shorts.bare(who).split()) & set(shorts.bare(does).split()[:4]):  # "Griffin" and "The griffin sits on it" are one.
             does = f"{who} {does}"
+        does = re.sub(r"(?<=\w )[A-Z][a-z]+", lambda m: m[0] if m[0] in names else m[0].lower(), does)
         if does and not any(film.same(does, other) for _, other, _ in scenes):
             scenes.append((who, does, new))
     return scenes if len(scenes) > 3 else []

@@ -203,6 +203,18 @@ class ExplainTests(Base):
         self.assertIn("- it is not so\n", told)  # What was wrong goes into the story the right way.
         self.assertNotIn("blue", told.split("Now another one")[1])
 
+    def test_a_guess_may_be_wrong_if_the_next_line_says_so(self):
+        """"A baby lion with wings" was left out as not true, and then "that guess is wrong" meant nothing."""
+        for say in ("But nobody has ever seen one, so that guess is wrong.", "Nope. It is the steam.", "But that isn't true.", "That's not it."):
+            self.assertTrue(explain.REFUTED.search(say), say)
+        for say in ("That is right where the steam hides.", "This is true for bread, too.", "The gas is right there.", "Now the toast is done."):
+            self.assertFalse(explain.REFUTED.search(say), say)
+        says = ["You bite into a cocoa bean, and it is bitter.", "Everybody thinks that a cocoa bean is full of sugar.", "Nope, a cocoa bean is full of fat.", "Workers roast them until they smell sweet.", "And that's how a bitter bean becomes chocolate."]
+        script = self.story(says, {says[0], *says[2:]})[1]
+        self.assertIn(says[1], [l["say"] for l in script["lines"]])
+        script = self.story(says, {says[0], *says[3:]})[1]  # Nobody puts it right any more: then it is not said either.
+        self.assertNotIn(says[1], [l["say"] for l in script["lines"]])
+
     def test_a_story_has_a_whole_question_and_an_end(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "Why?", "But farmers dry the beans in the sun for seven days.", "Then the beans go into bags and are shipped."]
         end = "So your chocolate began as something nobody would eat."

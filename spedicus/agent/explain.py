@@ -92,10 +92,12 @@ CHAIN = """You find out how something really works, before a film is made about 
 - "a_question": the one question about it that everybody has asked themselves. It begins with How or Why, and has at most 12 words. It is about a real thing that one can \
 point at. If the film is about something that nobody can see, such as a lesson or an idea, take one real thing in it that does something strange.
 - "b_steps": how it really goes, 5 to 8 short sentences in the right order: what is there at the beginning, what that does, what happens because of it, and so on, \
-until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. In words that a child knows: say "a gas" or "a helper", never the name of a chemical. Only what you know for certain.
+until the question is answered. Each names the thing or the part that does it, and says where it is and what then happens. In words that a child knows: say "a gas" or "a helper", never the name of a chemical. Only what you know for certain. \
+Something that lives only in old stories, such as a dragon or a mermaid, works the way the stories tell it: "In the old stories, ..." Tell what they say it looks like, does and guards. That it does not exist is one step at most.
 - "c_surprise": the one thing about it that most people do not know or have wrong.
 - "d_moment": what you do with it at home or outside, and the strange or bad thing that then happens: "You ..., and ...", in the present tense, at most 14 words. \
 It names the thing the film is about."""
+REFUTED = re.compile(r"\b(?:that|this|the) (?:(?:guess|idea|answer|story) )?(?:(?:is|was|'s) (?:just |totally |completely |all |quite )?(?:wrong|false|not (?:it|true|right))|(?:isn't|wasn't|cannot be|can't be) (?:it|true|right))\b|\bthat's (?:wrong|not (?:it|true|right))\b|^(?:nope|wrong|no)\b", re.I)
 STORY = """You explain things so well that nobody stops watching. You talk to one person, like a funny friend who knows a secret. A film shows what you say, one picture for \
 each line.
 
@@ -365,6 +367,9 @@ class Film(cartoon.Cartoon):
             if say.endswith("?"):  # A question claims nothing.
                 lines.append({**line, "say": say})
                 continue
+            if number < len(says) and REFUTED.search(says[number]):  # What everybody thinks may be wrong: the next line says so.
+                lines.append({**line, "say": say, "guess": True})
+                continue
             proof, why = self.holds(say, before)
             if not proof:  # Once more, now that it is known what was wrong.
                 self.diary.append(f"- Not right: {say}\n  Because: {why}")
@@ -382,6 +387,8 @@ class Film(cartoon.Cartoon):
             if proof:
                 lines.append({**line, "say": say})
                 checked.append((say, proof))
+            elif lines and lines[-1].pop("guess", False):  # Nobody puts it right any more, so it must not be said either.
+                self.diary.append(f"  With it goes: {lines.pop()['say']}")
         for line in lines:
             if (short := self.tidy(line["say"], f"{moment} {' '.join(says[:1])}")) != line["say"]:
                 self.diary.append(f"- Has nothing to do with it: {line['say']}\n  Instead: {short}")
@@ -397,6 +404,8 @@ class Film(cartoon.Cartoon):
             asks["say"] = whole
         elif lines and not asks:
             lines.insert(1, {"say": whole, "show": lines[0]["show"], "ok": True})
+        for line in lines:
+            line.pop("guess", None)
         self.join(lines, checked)
         if len(lines) > 4 and self.ends(lines) and (twice := next((n for n in range(len(lines) - 2, 1, -1) if "?" not in lines[n]["say"] and echoes(lines[-1]["say"], lines[n]["say"])), 0)):
             # The end says again what was just told. The one of the two that closes the story stays.
