@@ -27,10 +27,10 @@ JOKE = "Only a joke or a figure of the story talking"
 BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (?:all )?(?:say|think|believe|blame)s?|you(?:'d| would| might| may) (?:think|say|guess))\b", re.I)
 SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
-DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic"]  # Only a blueprint knows these, see places.py.
+DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic", "mountain", "church", "castle"]  # Only a blueprint knows these, see places.py.
 PLACES = [*cartoon.PLACES, "under the ground", "inside a machine", *DESIGNED]
 HINTS = {"library": "library librarian bookshelf bookshelves", "laboratory": "laboratory lab chemist", "garage": "garage mechanic workbench", "bakery": "bakery baker dough",
-         "museum": "museum", "attic": "attic loft", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
+         "museum": "museum", "attic": "attic loft", "mountain": "mountain mountains peak peaks cliff cliffs cave caves", "church": "church churches cathedral chapel", "castle": "castle castles throne palace", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
          **{place: " ".join(w for w in words.split() if w not in ("outside", "work", "wheel", "drives", "driving", "driver", "store", "living")) for place, words in cartoon.HINTS.items()}}
 # (A motor that drives a wheel is no car, and what works is no office.)
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
@@ -47,7 +47,7 @@ Everything in the film is drawn in one art style: people, things and places belo
 - "a_picture": in one short sentence, what we see somebody do or what we see happen. It has to show exactly what the line says, so that someone \
 without sound understands it too.
 - "b_place": where that is: forest, farm, garden, beach, sea (under water), space, street, park, shop, kitchen, restaurant, office, school, hospital, \
-roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine, library, laboratory, garage, bakery, museum, attic or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
+roof, bedroom, living room, inside the body, under the ground (the earth is cut open), inside a machine, library, laboratory, garage, bakery, museum, attic, mountain (caves too), church, castle or another one of the list. A hot far country is forest or farm, a factory is office. Stay where the story is, until \
 it goes somewhere else. "nowhere" is a bright background, for a number or an idea.
 - "c_night": true if it is dark.
 - "d_who": who does it: farmer, worker, scientist, cook, king, you (who is watching), mom, dad, grandma, kid, friend, boss or nobody. "nobody" if only the thing matters.
@@ -89,6 +89,9 @@ HOME = """Think of {thing}, in a film that answers: {topic}
 - "a_who": who uses it or has it, and what for, in a few words.
 - "b_home": the one place of the list where people normally see it."""  # In one form with the props, he once put a fridge on a farm.
 LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in (*INNER, "attic")])
+TORN = re.compile(r"\btears?(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
+FABLED = ["mountain", "castle", "church", "forest", "sea"]  # Where the old stories happen. He once put a griffin's egg in a car.
+LIVED = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=FABLED)
 NEW = 5  # Things to look up and draw from scratch for one film, at most. Without a graphics card, one drawing takes some 10 minutes, so then it is 1.
 PROPS = cartoon.form(a_things={"type": "array", "items": {"type": "array", "items": {"type": "string", "maxLength": 30}, "maxItems": 3}}, lines={"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}})
 CHAIN = """You find out how something really works, before a film is made about it.
@@ -251,7 +254,7 @@ BEFORE = set("a an the your his her its my our their this that these those one t
 
 def standing(text):
     """[(from, to, thing)]: everything in a text that stands on the stage, in the order in which it is said. A longer name goes before a shorter one."""
-    whole = shorts.bare(text).split()
+    whole = shorts.bare(TORN.sub("rips", text)).split()
     row, found = [one(w) for w in whole], []
     for size in (3, 2, 1):
         for n in range(len(row) - size + 1):
@@ -940,7 +943,7 @@ class Film(cartoon.Cartoon):
         self.star = (star if star in BUILT else called(star)) if star else ""
         if not fetched(self.star, star):
             self.star = ""
-        self.home = "" if moves else self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVES)["b_home"]
+        self.home = "" if moves else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
         room = 1 if self.box.card_room() == 0 else NEW
 
         def learned(word, say):

@@ -723,7 +723,8 @@
     "The griffin guards its young and tears the thieves to pieces.",
     "That made a griffin egg the rarest thing in the world, and churches showed one with pride."
    ],
-   "surprise": "Those griffin eggs were real eggs, but an ostrich had laid them."
+   "surprise": "Those griffin eggs were real eggs, but an ostrich had laid them.",
+   "home": "mountain"
   },
   "How does a dragon breathe fire in the old stories?": {
    "about": [
@@ -740,7 +741,8 @@
     "In 1335, people in the town of Klagenfurt found a huge skull and were sure that it came from their dragon.",
     "So an artist built a stone dragon for the town and gave it the head of that skull."
    ],
-   "surprise": "The skull is still in the museum, and it comes from a woolly rhino of the ice age."
+   "surprise": "The skull is still in the museum, and it comes from a woolly rhino of the ice age.",
+   "home": "castle"
   },
   "Why did kings pay a fortune for the horn of a unicorn?": {
    "about": [
@@ -757,7 +759,8 @@
     "A king paid more for one than for gold.",
     "In Denmark, a whole throne was made of them."
    ],
-   "surprise": "The horns came from a whale, the narwhal, and they are not even horns: each is one long tooth."
+   "surprise": "The horns came from a whale, the narwhal, and they are not even horns: each is one long tooth.",
+   "home": "forest"
   },
   "Why did sailors see mermaids in the sea?": {
    "about": [
@@ -774,7 +777,8 @@
     "In 1493, Columbus wrote that he had seen three mermaids near an island.",
     "He added that they were not half as beautiful as people paint them."
    ],
-   "surprise": "What he saw were most likely manatees, big gray sea cows that eat grass under water."
+   "surprise": "What he saw were most likely manatees, big gray sea cows that eat grass under water.",
+   "home": "sea"
   },
   "How does a phoenix come back from its own ashes?": {
    "about": [
@@ -791,7 +795,8 @@
     "Out of the ashes climbs a young phoenix.",
     "The young bird flies away, and the next five hundred years begin."
    ],
-   "surprise": "Herodotus, who wrote about it 2,400 years ago, said that he had never seen one, only in a painting."
+   "surprise": "Herodotus, who wrote about it 2,400 years ago, said that he had never seen one, only in a painting.",
+   "home": "mountain"
   },
   "What was the kraken that sailors were afraid of?": {
    "about": [
@@ -807,7 +812,8 @@
     "But when the water gets shallow, the kraken is coming up, and they row for their lives.",
     "When it dives again, it makes a whirlpool that pulls ships down."
    ],
-   "surprise": "Something like it lives down there: the giant squid. Nobody took a photo of a living one in the deep sea until 2004."
+   "surprise": "Something like it lives down there: the giant squid. Nobody took a photo of a living one in the deep sea until 2004.",
+   "home": "sea"
   },
   "Why does a cyclops have only one eye?": {
    "about": [
@@ -824,7 +830,8 @@
     "But on such islands, small elephants lived long ago, and their skulls lay in the caves.",
     "The skull of an elephant has a big hole in the middle, right where an eye would be."
    ],
-   "surprise": "The hole is where the trunk begins. Some think that this is how the cyclops was born, but nobody can prove it."
+   "surprise": "The hole is where the trunk begins. Some think that this is how the cyclops was born, but nobody can prove it.",
+   "home": "mountain"
   }
  }
 }

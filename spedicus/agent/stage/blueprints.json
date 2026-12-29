@@ -10,7 +10,8 @@
   "candy": {"is": "pastel and playful, like a toy box", "wall": ["#ffd3dc", "#c9ecd9", "#fbe6a8", "#d3cdf2", "#bfe3f5"], "front": ["#ff9fb0", "#8fd3c0", "#fff3e0", "#a89ce0", "#ffd166"], "top": ["#ffffff", "#ffe9c9"], "wood": ["#dda866", "#f0c9a0"], "metal": ["#ffffff", "#ffc233"], "cloth": ["#ff7a8a", "#5fc0c8", "#ffd84f"], "trim": ["#ffffff"], "walls": ["dots", "stripes", "circles", "two tones"], "floors": ["checker", "boards", "carpet"], "beams": 0},
   "cabin": {"is": "a hut in the woods: logs, wool, a warm lamp", "wall": ["#a87545", "#8f6238", "#bd8a55"], "front": ["#7a4e2c", "#9a3f34", "#4f6a4a"], "top": ["#c98f55", "#5f3f28"], "wood": ["#8a5a33", "#6b4226"], "metal": ["#2a2c2f", "#8d8172"], "cloth": ["#a8322a", "#2f5a3f", "#e9dcc0"], "trim": ["#6b4226", "#d9bd8a"], "walls": ["logs", "planks", "stone"], "floors": ["wide boards", "slabs"], "beams": 0.9},
   "tidy": {"is": "clean and bright, tiles and pale colours", "wall": ["#dfeae6", "#e9e6da", "#cfe0ea", "#f0e2d8"], "front": ["#f2f4f2", "#8fb8b0", "#7f9fc0", "#e8b89a"], "top": ["#e6e8e6", "#b9c4c4"], "wood": ["#dda866", "#c9a47a"], "metal": ["#b9c4cf"], "cloth": ["#4f9fa8", "#e9805f", "#f2d06b"], "trim": ["#ffffff"], "walls": ["tiles", "two tones", "paint"], "floors": ["large tiles", "checker", "terrazzo"], "beams": 0},
-  "faded": {"is": "worn and a bit poor: patched, crooked, a loved mess", "wall": ["#b9b48f", "#a7b0a0", "#c4a98a", "#9fa9b4"], "front": ["#8f8a6a", "#a86f55", "#6f8790", "#cbbf9a"], "top": ["#a9987c", "#7d756a"], "wood": ["#8a6a4a", "#6f5238"], "metal": ["#8d8172", "#6b7584"], "cloth": ["#8f5a4a", "#5f7080", "#b9a04a"], "trim": ["#d9d2bd", "#a79c84"], "walls": ["flowers", "stripes", "paint", "tiles"], "floors": ["boards", "checker", "concrete"], "beams": 0.2}
+  "faded": {"is": "worn and a bit poor: patched, crooked, a loved mess", "wall": ["#b9b48f", "#a7b0a0", "#c4a98a", "#9fa9b4"], "front": ["#8f8a6a", "#a86f55", "#6f8790", "#cbbf9a"], "top": ["#a9987c", "#7d756a"], "wood": ["#8a6a4a", "#6f5238"], "metal": ["#8d8172", "#6b7584"], "cloth": ["#8f5a4a", "#5f7080", "#b9a04a"], "trim": ["#d9d2bd", "#a79c84"], "walls": ["flowers", "stripes", "paint", "tiles"], "floors": ["boards", "checker", "concrete"], "beams": 0.2},
+  "old stone": {"is": "thick walls of stone, dark wood, iron, candles", "own": 1, "wall": ["#a39b8c", "#8d8a86", "#b5a894", "#979ea3"], "front": ["#5a3525", "#4f4436", "#6b4226"], "top": ["#8a5a33", "#5a4a3a"], "wood": ["#6b4226", "#4a2f20", "#7a5232"], "metal": ["#4a4d50", "#c9a45a"], "cloth": ["#8a2f3a", "#2f4f7a", "#c08a2a", "#3f6a4a"], "trim": ["#d8cfbd", "#b9ad98"], "walls": ["stone"], "floors": ["slabs"], "beams": 0.5}
  },
  "parts": {
   "stove": {"at": "wall", "w": [0.62, 0.95], "h": [0.9, 0.94], "d": [0.64, 0.7], "is": "cooks: rings on top, an oven door below"},
@@ -208,7 +209,20 @@
   "vents": {"at": "back", "w": [0.8, 1.2], "h": [0.6, 0.9]},
   "roof garden": {"at": "back", "w": [1.4, 1.8], "h": [0.7, 1.0]},
   "crate": {"at": "seat", "w": [0.6, 0.75], "h": [0.42, 0.5], "holds": 1},
-  "flat rock": {"at": "seat", "w": [0.75, 0.95], "h": [0.36, 0.46], "holds": 1}
+  "flat rock": {"at": "seat", "w": [0.75, 0.95], "h": [0.36, 0.46], "holds": 1},
+  "snowy peak": {"at": "far", "w": [5.0, 6.5], "h": [4.6, 6.2], "is": "a steep mountain with snow on top"},
+  "cave": {"at": "far", "w": [3.0, 3.8], "h": [2.2, 2.9], "is": "a dark hole in the rock"},
+  "cliff": {"at": "back", "w": [1.3, 1.9], "h": [1.3, 2.0], "is": "steep rock with a ledge"},
+  "altar": {"at": "wall", "w": [1.3, 1.6], "h": [0.92, 0.98], "d": [0.5, 0.6], "holds": 1, "is": "a table of stone with a white cloth"},
+  "church window": {"at": "up", "w": [0.6, 0.8], "h": [1.5, 1.8], "y": [1.75, 1.85], "low": 1, "is": "tall and pointed, of coloured glass"},
+  "candle stand": {"at": "corner", "w": [0.45, 0.6], "h": [1.25, 1.5], "d": [0.4, 0.45], "is": "of iron, with many candles"},
+  "font": {"at": "corner", "w": [0.6, 0.75], "h": [0.9, 1.0], "d": [0.6, 0.7], "is": "a big stone bowl on a foot"},
+  "pew": {"at": "wall", "w": [1.2, 1.5], "h": [0.45, 0.5], "d": [0.45, 0.5], "is": "a long bench of wood with a back"},
+  "throne": {"at": "wall", "w": [0.85, 1.0], "h": [1.6, 1.9], "d": [0.65, 0.75], "tall": 1, "is": "the king's chair, red and gold"},
+  "suit of armour": {"at": "corner", "w": [0.55, 0.65], "h": [1.65, 1.8], "d": [0.4, 0.45], "is": "empty, and holds a spear"},
+  "banner": {"at": "up", "w": [0.5, 0.65], "h": [1.1, 1.4], "y": [1.85, 2.0], "is": "long cloth with a sign on it"},
+  "shield": {"at": "up", "w": [0.45, 0.55], "h": [0.55, 0.65], "y": [1.85, 2.05], "is": "with two crossed swords behind it"},
+  "torch": {"at": "up", "w": [0.14, 0.18], "h": [0.4, 0.5], "y": [1.8, 1.95], "is": "burns on the wall"}
  },
  "places": {
   "kitchen": {"is": "where food is cooked and kept", "row": 1, "must": ["stove|old range", "sink", "fridge|larder", "worktop"], "usual": ["window", "wall cupboards", "hood", "shelf", "clock", "ceiling lamp", "hanging pans", "dresser"], "sometimes": ["table", "round table", "island", "plant", "rug", "menu board", "picture", "chair", "string lights", "radiator"], "on": ["coffee machine", "bowl of fruit", "bread", "jars", "microwave", "bottles", "small plant", "radio"]},
@@ -235,6 +249,9 @@
   "forest": {"is": "trees all around", "outside": 1, "ground": ["forest floor", "grass"], "path": 0.5, "must": ["fir|tall tree|round tree", "fir|tall tree|round tree", "fir|tall tree|bare tree"], "usual": ["fir|tall tree", "bush", "tree stump|flat rock", "high grass", "mushrooms|fallen log"], "sometimes": ["rocks", "deer", "squirrel", "tent", "campfire", "pond", "bare tree"], "far": ["wood"], "air": ["leaves", "birds", "butterflies"]},
   "farm": {"is": "where animals and corn are raised", "outside": 1, "ground": ["grass", "earth"], "path": 1, "must": ["barn", "cow|sheep|pig"], "usual": ["fence", "hay bales", "silo|windmill", "hen", "tractor"], "sometimes": ["scarecrow", "apple tree", "round tree", "vegetable rows", "pond", "duck", "wheelbarrow", "hay seat", "sheep"], "far": ["fields", "hills"], "air": ["clouds", "birds"]},
   "beach": {"is": "sand and waves", "outside": 1, "ground": ["sand"], "water": 1, "must": ["parasol|palm|beach hut"], "usual": ["palm|rocks", "deck chair|rowing boat", "sandcastle", "shells"], "sometimes": ["lighthouse", "surfboard", "high grass", "flat rock", "palm", "beach hut", "rocks"], "far": ["sea", "island"], "air": ["clouds", "gulls"]},
-  "roof": {"is": "high above the town", "outside": 1, "ground": ["roof tar", "roof slabs"], "must": ["chimneys|water tank", "vents|aerial"], "usual": ["aerial", "vents", "crate"], "sometimes": ["roof garden", "water tank", "chimneys", "deck chair"], "far": ["skyline"], "air": ["pigeons", "clouds"]}
+  "roof": {"is": "high above the town", "outside": 1, "ground": ["roof tar", "roof slabs"], "must": ["chimneys|water tank", "vents|aerial"], "usual": ["aerial", "vents", "crate"], "sometimes": ["roof garden", "water tank", "chimneys", "deck chair"], "far": ["skyline"], "air": ["pigeons", "clouds"]},
+  "mountain": {"is": "high up between the peaks", "outside": 1, "ground": ["earth", "grass"], "path": 0.6, "must": ["snowy peak", "cliff|rocks", "cave|snowy peak"], "usual": ["rocks", "fir", "flat rock", "cliff"], "sometimes": ["bare tree", "high grass", "campfire", "tent", "stone wall", "sheep", "fallen log"], "far": ["peaks"], "air": ["clouds", "birds"]},
+  "church": {"is": "a high hall of stone with coloured windows", "must": ["altar", "church window", "church window|candle stand"], "usual": ["candle stand", "church window", "pew", "font"], "sometimes": ["picture", "rug", "trunk", "bench", "banner"], "on": ["candle", "books", "vase"], "looks": ["old stone"]},
+  "castle": {"is": "the hall of a king or a knight", "must": ["throne|fireplace", "banner|shield", "torch"], "usual": ["banner", "suit of armour", "shield", "torch", "table|trunk"], "sometimes": ["fireplace", "throne", "tall window", "trunk", "rug", "bookcase", "bench"], "on": ["candle", "books", "jars"], "looks": ["old stone"]}
  }
 }

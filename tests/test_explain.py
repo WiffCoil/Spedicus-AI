@@ -28,7 +28,7 @@ class ExplainTests(Base):
                 return {"lines": [list(p) for p in props]}
             if shape is explain.KIND:
                 return {"kind": explain.FILMS["body"]["kind"]}
-            if shape is explain.LIVES:
+            if shape in (explain.LIVES, explain.LIVED):
                 return {"b_home": "kitchen"}
             self.assertNotIn("hugs", shape["properties"]["e_does"]["enum"])
             self.assertNotIn("talks", shape["properties"]["h_thing_does"]["enum"])
@@ -264,6 +264,9 @@ class ExplainTests(Base):
         for card in explain.CARDS.values():
             for step in (*card["steps"], card["surprise"], card["moment"]):
                 self.assertFalse(card.get("about") and explain.NOT_REAL.search(step), step)
+            self.assertTrue(not card.get("about") or card["home"] in explain.FABLED)
+        self.assertEqual(explain.built("But the griffin tears the thief to pieces."), "griffin")  # Nobody cries there.
+        self.assertEqual([explain.cartoon.place_of(say, explain.HINTS) for say in ("You walk into a church.", "Up on the mountain peak, it builds a nest.", "Far away, in a cave.")], ["church", "mountain", "mountain"])
         film = self.film()
         film.topic, film.question = "how dragons fly", "How do dragons fly?"
         self.assertEqual(film.kind(["They flap."]), "legend")

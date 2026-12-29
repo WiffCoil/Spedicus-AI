@@ -14,6 +14,7 @@ from pathlib import Path
 
 BOOK = json.loads((Path(__file__).with_name("stage") / "blueprints.json").read_text(encoding="utf-8"))
 PARTS, PLACES, LOOKS = BOOK["parts"], BOOK["places"], BOOK["looks"]
+COMMON = [n for n in LOOKS if not LOOKS[n].get("own")]  # Old stone belongs to churches and castles.
 WALL, LEFT, RIGHT = -2.3, -2.0, 2.1  # Where the back wall is, and how much of it is seen.
 TIMES = {"morning": ["#7fb2d9", "#ffe1c2"], "noon": ["#5a94cf", "#dbe8ee"], "afternoon": ["#6fa3cf", "#fbe9c9"], "sunset": ["#5b5f9f", "#ffae73"], "grey day": ["#94a3ad", "#d5dadb"]}
 SEASONS = {"spring": {"leaf": ["#7da84a", "#93b95a", "#e9b7c8"], "grass": ["#86ab4e", "#5f8a3a"]}, "summer": {"leaf": ["#55793a", "#6f9247", "#4d7a45"], "grass": ["#7d9a48", "#56762f"]},
@@ -43,7 +44,7 @@ def told(place):
     if b.get("on"):
         out.append(f"On top of things: {tidy(b['on'])}.")
     if not b.get("outside"):
-        out.append("How it can look:\n" + "\n".join(f"- {n}: {LOOKS[n]['is']}" for n in b.get("looks", LOOKS)))
+        out.append("How it can look:\n" + "\n".join(f"- {n}: {LOOKS[n]['is']}" for n in b.get("looks", COMMON)))
     return "\n".join(out)
 
 
@@ -57,7 +58,7 @@ def shape(place, form, rows, used=()):
     more = {"b_special": rows({"type": "string", "enum": options(place)}, 2, 4)}
     if PLACES[place].get("outside"):
         return form(a_whose={"type": "string", "maxLength": 90}, **more, c_season=list(SEASONS), d_time=list(TIMES))
-    return form(a_whose={"type": "string", "maxLength": 90}, **more, c_look=[n for n in PLACES[place].get("looks", LOOKS) if n not in used])
+    return form(a_whose={"type": "string", "maxLength": 90}, **more, c_look=[n for n in PLACES[place].get("looks", COMMON) if n not in used] or PLACES[place].get("looks", COMMON))
 
 
 def request(place, question, said):
@@ -322,7 +323,7 @@ def plan(place, seed, wish=None, avoid=(), used=()):
     wants = [w for w in wish.get("b_special", []) if w in PARTS]
     if PLACES[place].get("outside"):
         return outside(place, r, wish.get("c_season") or r.choice(list(SEASONS)[:3] * 3 + ["winter"]), wish.get("d_time") or r.choice(list(TIMES)), wants, avoid)
-    looks = [n for n in PLACES[place].get("looks", LOOKS) if n not in used] or list(LOOKS)
+    looks = [n for n in PLACES[place].get("looks", COMMON) if n not in used] or PLACES[place].get("looks", COMMON)
     return room(place, r, wish.get("c_look") or r.choice(looks), wants, avoid)
 
 
@@ -337,7 +338,7 @@ class Rooms:
             self.had = {}
 
     def used(self, place):
-        return self.had.get(place, [])[-max(1, len(PLACES[place].get("looks", LOOKS)) // 2):] if not PLACES[place].get("outside") else []
+        return self.had.get(place, [])[-max(1, len(PLACES[place].get("looks", COMMON)) // 2):] if not PLACES[place].get("outside") else []
 
     def design(self, places, question, lines, avoid, ask=None):
         """One plan for every place of a film that has a blueprint. ask(request, shape) lets him choose. Without it, chance does."""
