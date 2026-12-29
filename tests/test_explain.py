@@ -186,7 +186,7 @@ class ExplainTests(Base):
                 "Then a machine grinds them into a paste.", "And that's how a bitter bean becomes chocolate."]
         again = "Workers roast them until they smell sweet and turn brown."
         film, script, asked = self.story(says, {says[0], says[1], says[3], says[4], again})
-        self.assertEqual([l["say"] for l in script["lines"]], [says[0], "So how is chocolate made?", says[1], again, says[3], says[4]])  # The question comes in any case.
+        self.assertEqual([l["say"] for l in script["lines"]], [says[0], "So how is chocolate made?", "Farmers" + says[1][10:], again, says[3], says[4]])  # The question comes in any case.
         self.assertIn("it is not so", next(a for a in asked if "Write that line again" in a))
         self.assertEqual((script["title"], script["caption"]), (says[0].rstrip("."), f"{says[0]} How is chocolate made?"))  # What was made up is not posted.
         report = film.report()
@@ -202,6 +202,27 @@ class ExplainTests(Base):
         told = next(a for a in asked if a.startswith("You explain things so well"))
         self.assertIn("- it is not so\n", told)  # What was wrong goes into the story the right way.
         self.assertNotIn("blue", told.split("Now another one")[1])
+
+    def test_the_end_gives_the_reason_that_the_film_gave(self):
+        """"So the egg hatches because a griffin never existed to do it" fits every single fact, and it is nonsense."""
+        film = explain.Film.__new__(explain.Film)
+        film.question = "Why does a griffin egg hatch?"
+        film.steps = "\n".join(("- In the old stories, a griffin guards the egg.", "- The griffin sits on the nest and keeps it warm.", "- Then the egg cracks open.", "- Griffins do not exist."))
+        for end in ("So now we know the egg hatches because a griffin never existed to do it.", "So the egg hatches because stories made it true.", "So the real answer is that the egg never hatches alone."):
+            self.assertTrue(film.astray(end), end)
+        for end in ("So the egg cracks because a griffin kept it warm the whole time.", "So that griffin is just a very big, very grumpy heater.", "So don't wake the griffin."):
+            self.assertFalse(film.astray(end), end)
+
+    def test_an_end_that_answers_something_else_is_told_again(self):
+        says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "Workers roast them until they smell sweet and turn brown.", "Then a mill grinds them.", "So chocolate is made because the moon shines."]
+        film, script, _ = self.story(says, set(says))
+        self.assertNotIn(says[-1], [l["say"] for l in script["lines"]])
+        self.assertTrue(any("does not answer the question" in d for d in film.diary))
+
+    def test_two_lines_in_a_row_do_not_begin_the_same(self):
+        says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "So workers roast them until they smell sweet and turn brown.", "Then a mill grinds them.", "And that's how a bitter bean becomes chocolate."]
+        told = [l["say"] for l in self.story(says, set(says))[1]["lines"]]
+        self.assertIn("Workers roast them until they smell sweet and turn brown.", told)
 
     def test_the_ground_is_no_thing_to_draw(self):
         """For a line about an egg in the dirt he painted "dirt", which took ten minutes and lay beside the egg."""
