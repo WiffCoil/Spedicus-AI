@@ -23,7 +23,7 @@ LONG, RATE, MOMENTS = 3.0, 30, (.5, 1.4, 2.7)
 SHOT = {"place": "kitchen", "night": False, "who": "nobody", "does": "points", "feels": "happy", "thing": "egg", "also": "nest", "thing_does": "sits", "thing_feels": "calm",
         "size": "big", "camera": "still", "when": "", "shout": "", "alive": False, "speaker": "narrator", "near": False, "label": "", "wears": [], "scene": "", "marks": []}
 MARKS = ["warm egg", "thin shell", "nest", "chick"]
-DEEDS = (("cracks open", "egg", "nest"), ("rolls", "egg", ""), ("slides", "refrigerator", ""), ("freezes", "bread", ""), ("goes dark", "lamp", ""), ("is built", "nest", ""),
+DEEDS = (("cracks open", "egg", "nest"), ("rolls", "egg", ""), ("slides", "refrigerator", ""), ("freezes", "bread", ""), ("goes dark", "electric light bulb", ""), ("is built", "nest", ""),
          ("goes in", "bread", "basket"), ("comes out", "egg", "nest"))
 
 
@@ -43,7 +43,7 @@ def main():
     ask.add_argument("style", help="its id in stage/styles.json, such as neon")
     ask.add_argument("picture", type=Path)
     ask.add_argument("--deeds", action="store_true")
-    ask.add_argument("--who", default="woman", help="who is in the scenes that have somebody, or nobody")
+    ask.add_argument("--who", default="mom", help="who is in the scenes that have somebody, or nobody")
     ask.add_argument("--browser")
     ask.add_argument("--ffmpeg", default=shutil.which("ffmpeg"))
     told = ask.parse_args()

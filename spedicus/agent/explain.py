@@ -97,7 +97,7 @@ Something that lives only in old stories, such as a dragon or a mermaid, works t
 - "c_surprise": the one thing about it that most people do not know or have wrong.
 - "d_moment": what you do with it at home or outside, and the strange or bad thing that then happens: "You ..., and ...", in the present tense, at most 14 words. \
 It names the thing the film is about."""
-NO_THING = re.compile(r"\b(?:dirt|ground|floor|sky|air|wall|world|place|land|nature|inside|outside|side|top|bottom|middle|surface|space|area|spot|way|dark|darkness)$", re.I)  # It is around the things, and no thing that lies there.
+NO_THING = re.compile(r"\b(?:dirt|ground|floor|sky|air|wall|world|place|land|nature|inside|outside|side|top|bottom|middle|surface|space|area|spot|way|dark|darkness|stor(?:y|ies)|tales?|legends?|myths?|times?|years?|things?)$", re.I)  # It is around the things, and no thing that lies there.
 REFUTED = re.compile(r"\b(?:that|this|the) (?:(?:guess|idea|answer|story) )?(?:(?:is|was|'s) (?:just |totally |completely |all |quite )?(?:wrong|false|not (?:it|true|right))|(?:isn't|wasn't|cannot be|can't be) (?:it|true|right))\b|\bthat's (?:wrong|not (?:it|true|right))\b|^(?:nope|wrong|no)\b", re.I)
 STORY = """You explain things so well that nobody stops watching. You talk to one person, like a funny friend who knows a secret. A film shows what you say, one picture for \
 each line.
@@ -132,6 +132,14 @@ END = """A short film answers: {question}
 Only its last line is missing. "say": one spoken sentence of 8 to 18 everyday words that begins with "So". It goes back to the first moment in new words, and now that \
 we know the answer it looks different, a little funny. Nothing new, no lesson and no goodbye. The film "{asked}" began with "{first}" and ended with "{last}" \
 Yours is about other things."""
+ANSWERS = """A film asks: {question}
+This is how it really goes, step by step:
+{steps}
+
+"say": the answer, in one spoken sentence of 8 to 16 everyday words with "because", taken from the steps."""
+REASON = re.compile(r"\bbecause (?:of )?(.+)|\bthanks to (.+)|\bjust (?:by|when) (.+)", re.I)
+TALES = stories.telling("a story, stories, a tale, tales, legends say it is told and true")
+DENIED = re.compile(r"\b(?:never|not|no|nobody|nothing|none)\b|n't\b", re.I)
 PACK = """This is what a short film says:
 {lines}
 
@@ -408,17 +416,34 @@ class Film(cartoon.Cartoon):
         for line in lines:
             line.pop("guess", None)
         self.join(lines, checked)
+        for first, two in zip(lines, lines[1:]):  # "So ... So ..." sounds like somebody who reads a list.
+            begins = re.match(r"(so|but|now|then|and)\b,? ", two["say"], re.I)
+            if begins and re.match(rf"{begins[1]}\b", first["say"], re.I) and two is not lines[-1] and "?" not in two["say"]:
+                short = two["say"][begins.end():]
+                checked[:] = [(short[:1].upper() + short[1:], p) if s == two["say"] else (s, p) for s, p in checked]
+                two["say"] = short[:1].upper() + short[1:]
         if len(lines) > 4 and self.ends(lines) and (twice := next((n for n in range(len(lines) - 2, 1, -1) if "?" not in lines[n]["say"] and echoes(lines[-1]["say"], lines[n]["say"])), 0)):
             # The end says again what was just told. The one of the two that closes the story stays.
             gone = lines.pop(twice)["say"]
             self.diary.append(f"- The end says that again: {gone}")
             checked[:] = [(s, p) for s, p in checked if s != gone]
+        if len(lines) > 4 and self.steps and self.ends(lines) and self.astray(lines[-1]["say"]):  # The end is what one remembers. It may not say something else than the film.
+            wrong = lines.pop()["say"]
+            checked[:] = [(s, p) for s, p in checked if s != wrong]
+            right = " ".join(self.ask(ROLE, ANSWERS.format(question=self.question, steps=self.steps), shorts.LINE)["say"].split())
+            right = "" if self.astray(right) else right
+            self.diary.append(f"- The end does not answer the question: {wrong}\n  The answer: {right}")
+        else:
+            right = ""
         if len(lines) > 3 and not self.ends(lines):  # Without an end, it just stops.
-            end = " ".join(self.ask(ROLE, END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
+            end = " ".join(self.ask(ROLE, (f"The answer, which the last line has to give: {right}\n\n" if right else "") + END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
             borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
-            if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and (proof := self.holds(end, lines[-1]["say"])[0]):
+            if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and not (right and self.astray(end)) and (proof := self.holds(end, lines[-1]["say"])[0]):
                 lines.append({"say": end, "show": lines[0]["show"], "ok": True})
                 checked.append((end, proof))
+            elif right and (proof := self.holds(right, lines[-1]["say"])[0]):  # Plain, but true.
+                lines.append({"say": right if LINKED.match(right) else "So " + right[:1].lower() + right[1:], "show": lines[0]["show"], "ok": True})
+                checked.append((lines[-1]["say"], proof))
         if len(lines) < max(4, count * 0.6):
             self.question = self.steps = ""
             return super().tell(topic, seconds, facts) if facts else None
@@ -577,6 +602,17 @@ class Film(cartoon.Cartoon):
         if any(n not in shorts.bare(f"{notes} {self.steps if self.card else ''}").split() for n in COUNTED.findall(say.lower())):  # A number is quickly made up.
             return None, NO_NUMBER
         return {"ok": True, "copied": found["a_how"], "where": STORYBOOK if self.card else COMMON}, ""
+
+    def astray(self, end):
+        """Whether the last line gives another reason than the film, or denies what the film showed: "The egg hatches because a griffin never existed."
+        The program compares the words, because a small model finds every end right."""
+        steps = self.steps.splitlines()[:-1]  # The last one is the surprise, and that is no reason.
+        known, asked = stories.telling(" ".join(steps)), stories.telling(self.question)
+        if DENIED.search(end) and len(stories.telling(end) & asked) > 1 and not DENIED.search(f"{self.question} {' '.join(steps)}"):
+            return True
+        why = REASON.search(end)
+        words = stories.telling(next(filter(None, why.groups()))) if why else set()
+        return bool(words) and not words & (known - asked - TALES)  # One thing that did it is enough: "because the steam has nowhere else to go".
 
     def report(self):
         text = shorts.Line.report(self)
