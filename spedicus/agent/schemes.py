@@ -54,7 +54,7 @@ def scales(thing, also):
 def fits(scene, shot, say, words):
     """Whether a kind of scene can show this line at all."""
     need, person = scene["needs"], shot["who"] != "nobody"
-    if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"]:
+    if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"] and not (scene.get("alone") and person):  # "alone": with people it is a picture even without a thing.
         return False
     return {"": True, "thing": bool(shot["thing"]), "number": bool(shot["shout"]), "steps": bool(STEPS.search(say)) and len(words) > 2, "contrast": bool(CONTRAST.search(say)), "people": bool(BELIEF.search(say)),
             "chase": bool(shot["thing"]) and bool(CHASE.search(say)), "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say) and right(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]

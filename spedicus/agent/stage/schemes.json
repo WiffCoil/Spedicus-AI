@@ -6,12 +6,12 @@
   "scenery": {"acts": true, "is": "a wide landscape slides by in layers, the sun comes up, and somebody is there with the thing", "needs": "", "marks": 0, "often": true, "both": true},
   "pasted": {"acts": true, "is": "somebody pastes the poster on a wall, sheet by sheet", "needs": "", "marks": 1},
   "suitcase": {"is": "an old suitcase with the thing on it, and a sticker for every word. For its parts", "needs": "thing", "marks": 4},
-  "route": {"is": "a train goes down the line, and every stop is a step. For first this, then that", "needs": "steps", "marks": 4},
-  "window": {"is": "out of the window of a train the country changes while we go. For what changes with time", "needs": "change", "marks": 3},
-  "halves": {"becomes": true, "is": "half of the poster is day, and the other half is night. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "flaps": {"acts": true, "later": true, "is": "the board in the station flips its letters from the wrong word to the right one", "needs": "truth", "marks": 2},
-  "number": {"acts": true, "is": "the number stands in the landscape, as tall as a building", "needs": "number", "marks": 1},
-  "storm": {"acts": true, "is": "a storm comes up with rain and lightning. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "route": {"is": "a train goes down the line, and every stop is a step. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "window": {"is": "out of the window of a train the country changes while we go. For what changes with time", "needs": "change", "marks": 3, "alone": true},
+  "halves": {"becomes": true, "is": "half of the poster is day, and the other half is night. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
+  "flaps": {"acts": true, "later": true, "is": "the board in the station flips its letters from the wrong word to the right one", "needs": "truth", "marks": 2, "alone": true},
+  "number": {"acts": true, "is": "the number stands in the landscape, as tall as a building", "needs": "number", "marks": 1, "alone": true},
+  "storm": {"acts": true, "is": "a storm comes up with rain and lightning. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "travellers": {"is": "people in a compartment, and each has a ticket with what they say", "needs": "people", "marks": 3},
   "balloon": {"is": "a balloon goes up with what somebody dreams of", "needs": "belief", "marks": 1}
  }
@@ -23,12 +23,12 @@
   "window": {"acts": true, "is": "the light goes on behind a church window, and somebody stands in it with something", "needs": "", "marks": 0, "often": true, "both": true},
   "lantern": {"acts": true, "is": "a glass lantern swings in the dark, and what is in it lights up", "needs": "", "marks": 1},
   "rose": {"is": "a round window with the thing in the middle, and a petal lights up for every word. For its parts", "needs": "thing", "marks": 4},
-  "ladder": {"is": "a tall window with one picture under the other, and the light climbs down. For first this, then that", "needs": "steps", "marks": 4},
+  "ladder": {"is": "a tall window with one picture under the other, and the light climbs down. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "hours": {"is": "the sun wanders past three windows, and in each it is later. For what changes with time", "needs": "change", "marks": 3},
   "twins": {"becomes": true, "is": "two windows: one falls asleep, and the other wakes. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "pane": {"acts": true, "later": true, "is": "the pane with the wrong word cracks and falls out, and behind it is the right one", "needs": "truth", "marks": 2},
-  "number": {"acts": true, "is": "the number in a sun of glass", "needs": "number", "marks": 1},
-  "shatter": {"acts": true, "is": "something hits the window, and it falls apart. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "pane": {"acts": true, "later": true, "is": "the pane with the wrong word cracks and falls out, and behind it is the right one", "needs": "truth", "marks": 2, "alone": true},
+  "number": {"acts": true, "is": "the number in a sun of glass", "needs": "number", "marks": 1, "alone": true},
+  "shatter": {"acts": true, "is": "something hits the window, and it falls apart. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "choir": {"is": "windows beside each other, and in each somebody who says something", "needs": "people", "marks": 3},
   "halo": {"acts": true, "is": "somebody looks up, and what is believed appears in a halo of light", "needs": "belief", "marks": 1}
  }
@@ -40,12 +40,12 @@
   "oneline": {"acts": true, "is": "the pen runs along and becomes somebody and something", "needs": "", "marks": 0, "often": true, "both": true},
   "journey": {"is": "the line winds through hills from somebody to the thing. For a way, a place, or where something comes from", "needs": "", "marks": 1},
   "mobile": {"is": "the thing hangs on lines like a mobile, and at each end there is a word. For its parts", "needs": "thing", "marks": 4},
-  "loops": {"is": "the line loops from one step to the next. For first this, then that", "needs": "steps", "marks": 4},
-  "rise": {"is": "a curve that goes up, and the thing stands on it at every point. For what grows or changes with time", "needs": "change", "marks": 3},
-  "untangled": {"becomes": true, "is": "first the line is a knot, then it runs clear. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "strike": {"acts": true, "later": true, "is": "the wrong word is crossed out, and the same line goes on to the right one", "needs": "truth", "marks": 2},
-  "number": {"acts": true, "is": "the number in a circle, and the line goes under it twice", "needs": "number", "marks": 1},
-  "tangle": {"acts": true, "is": "the line gets into a knot around the thing. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "loops": {"is": "the line loops from one step to the next. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "rise": {"is": "a curve that goes up, and the thing stands on it at every point. For what grows or changes with time", "needs": "change", "marks": 3, "alone": true},
+  "untangled": {"becomes": true, "is": "first the line is a knot, then it runs clear. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
+  "strike": {"acts": true, "later": true, "is": "the wrong word is crossed out, and the same line goes on to the right one", "needs": "truth", "marks": 2, "alone": true},
+  "number": {"acts": true, "is": "the number in a circle, and the line goes under it twice", "needs": "number", "marks": 1, "alone": true},
+  "tangle": {"acts": true, "is": "the line gets into a knot around the thing. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "faces": {"is": "people drawn without lifting the pen, and each says something", "needs": "people", "marks": 3},
   "thought": {"acts": true, "is": "from a head a line winds up into what somebody thinks", "needs": "belief", "marks": 1}
  }
@@ -58,12 +58,12 @@
   "postcard": {"acts": true, "is": "a painted postcard from a place, with a stamp on it. For where something is or comes from", "needs": "", "marks": 1},
   "sketchbook": {"is": "the book of somebody who studies nature: the thing from all sides and cut open, with notes beside it", "needs": "thing", "marks": 4},
   "paintbox": {"is": "a box of paints, a brush goes from pan to pan, and each has its word. For parts or kinds of the thing", "needs": "thing", "marks": 4},
-  "stroke": {"is": "one long brush stroke, and at every step a pool of colour. For first this, then that", "needs": "steps", "marks": 4},
-  "layers": {"is": "one layer of paint over the other, and with each the picture is further along. For what changes with time", "needs": "change", "marks": 3},
-  "taped": {"becomes": true, "is": "the tape is pulled off, and the sheet has two sides. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "washedout": {"acts": true, "later": true, "is": "water runs over the wrong word, and the right one is painted there", "needs": "truth", "marks": 2},
-  "number": {"acts": true, "is": "the number, painted so wet that it runs down the paper", "needs": "number", "marks": 1},
-  "spill": {"acts": true, "is": "a glass of water falls over, and the whole picture runs. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "stroke": {"is": "one long brush stroke, and at every step a pool of colour. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "layers": {"is": "one layer of paint over the other, and with each the picture is further along. For what changes with time", "needs": "change", "marks": 3, "alone": true},
+  "taped": {"becomes": true, "is": "the tape is pulled off, and the sheet has two sides. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
+  "washedout": {"acts": true, "later": true, "is": "water runs over the wrong word, and the right one is painted there", "needs": "truth", "marks": 2, "alone": true},
+  "number": {"acts": true, "is": "the number, painted so wet that it runs down the paper", "needs": "number", "marks": 1, "alone": true},
+  "spill": {"acts": true, "is": "a glass of water falls over, and the whole picture runs. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "blot": {"is": "a folded blot of ink, and everybody sees something else in it. For what people think", "needs": "people", "marks": 3}
  }
 },
@@ -76,12 +76,12 @@
   "tapestry": {"acts": true, "is": "a long old tapestry goes by, with hills, trees and somebody walking. For what was long ago, or a way that somebody goes", "needs": "", "marks": 2, "both": false},
   "patches": {"is": "patches are sewn on a pair of jeans one after another, each with its word. For parts or kinds of the thing", "needs": "thing", "marks": 4},
   "wrongside": {"is": "the neat picture is turned round, and one sees the mess of threads that makes it. For what nobody sees", "needs": "thing", "marks": 2},
-  "thread": {"is": "one thread runs from the spool to station after station. For first this, then that", "needs": "steps", "marks": 4},
-  "machine": {"is": "a sewing machine runs, and the cloth with everything on it goes by under its needle. For what changes with time", "needs": "change", "marks": 3},
-  "zip": {"becomes": true, "is": "a zip opens, and behind the one cloth is the other one. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "unpicked": {"acts": true, "later": true, "is": "the wrong word is unpicked thread by thread, and the right one is sewn in its place", "needs": "truth", "marks": 2},
-  "sampler": {"acts": true, "is": "the number in small crosses, with a border that grows around it", "needs": "number", "marks": 1},
-  "rip": {"acts": true, "is": "the cloth rips right through the picture. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "thread": {"is": "one thread runs from the spool to station after station. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "machine": {"is": "a sewing machine runs, and the cloth with everything on it goes by under its needle. For what changes with time", "needs": "change", "marks": 3, "alone": true},
+  "zip": {"becomes": true, "is": "a zip opens, and behind the one cloth is the other one. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
+  "unpicked": {"acts": true, "later": true, "is": "the wrong word is unpicked thread by thread, and the right one is sewn in its place", "needs": "truth", "marks": 2, "alone": true},
+  "sampler": {"acts": true, "is": "the number in small crosses, with a border that grows around it", "needs": "number", "marks": 1, "alone": true},
+  "rip": {"acts": true, "is": "the cloth rips right through the picture. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "quilt": {"is": "a quilt, and in every field sits somebody with another idea. For what people think", "needs": "people", "marks": 3}
  }
 },
@@ -93,11 +93,11 @@
   "parts": {"acts": true, "is": "the thing seen through, and its parts light up one after another with their names. For what is inside", "needs": "thing", "marks": 4},
   "slices": {"is": "slice after slice through the thing, as in a big scanner. For what it is like deep inside", "needs": "thing", "marks": 1},
   "target": {"is": "a target closes in on one spot of the thing, very near. For something small that matters", "needs": "thing", "marks": 1},
-  "tracer": {"is": "something bright runs through a tube, and station after station lights up. For first this, then that", "needs": "steps", "marks": 4},
+  "tracer": {"is": "something bright runs through a tube, and station after station lights up. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "lightbox": {"becomes": true, "is": "two films beside each other on a light box. For a contrast, or before and after", "needs": "contrast", "marks": 2},
   "diagnosis": {"later": true, "is": "the first film is stamped wrong and falls off, and the second one shows what is true", "needs": "truth", "marks": 2},
-  "reading": {"is": "a gauge runs up to the number", "needs": "number", "marks": 1},
-  "alarm": {"acts": true, "is": "red light, and the line on the monitor goes wild. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "reading": {"is": "a gauge runs up to the number", "needs": "number", "marks": 1, "alone": true},
+  "alarm": {"acts": true, "is": "red light, and the line on the monitor goes wild. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "waiting": {"is": "skeletons in the waiting room, and each has another idea. For what people think", "needs": "people", "marks": 3}
  }
 },
@@ -109,11 +109,11 @@
   "scroll": {"acts": true, "is": "a scroll is unrolled from the ceiling, with the thing on it and its name. To introduce it", "needs": "thing", "marks": 1},
   "fan": {"acts": true, "is": "a fan snaps open, and the thing is painted on it, very large", "needs": "thing", "marks": 1},
   "blocks": {"is": "blocks of wood stamp one color after another on the thing, and every color names one part. For what it is made of", "needs": "thing", "marks": 3},
-  "journey": {"is": "a long scroll is drawn past, with a sign at each station of the road. For first this, then that", "needs": "steps", "marks": 4},
-  "wave": {"acts": true, "is": "the thing in a small boat, and behind it the great wave rises. For when something goes wrong", "needs": "trouble", "marks": 1},
-  "mask": {"later": true, "is": "the mask of an actor with the wrong idea falls, and what is true is behind it", "needs": "truth", "marks": 2},
-  "screen": {"becomes": true, "is": "a folding screen opens, with this on one half and that on the other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "sun": {"is": "a red sun rises with its rays, and the number is in it", "needs": "number", "marks": 1},
+  "journey": {"is": "a long scroll is drawn past, with a sign at each station of the road. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "wave": {"acts": true, "is": "the thing in a small boat, and behind it the great wave rises. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "mask": {"later": true, "is": "the mask of an actor with the wrong idea falls, and what is true is behind it", "needs": "truth", "marks": 2, "alone": true},
+  "screen": {"becomes": true, "is": "a folding screen opens, with this on one half and that on the other. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
+  "sun": {"is": "a red sun rises with its rays, and the number is in it", "needs": "number", "marks": 1, "alone": true},
   "lanterns": {"is": "lanterns are lit one after another, and on each stands what somebody says. For what people think", "needs": "people", "marks": 3}
  }
 },
@@ -127,9 +127,9 @@
   "shadow": {"acts": true, "is": "the thing on the floor, and its shadow on the wall is huge. For something that is more than it seems", "needs": "thing", "marks": 0},
   "torch": {"is": "darkness, and a torch searches until it finds the thing. For a secret, or something that nobody sees", "needs": "thing", "marks": 1},
   "board": {"is": "notes on a board, and a red thread that leads from one to the next. For how one thing leads to another", "needs": "steps", "marks": 4},
-  "questioning": {"later": true, "is": "a lamp swings over the table, the wrong idea is stamped false and then the truth is typed", "needs": "truth", "marks": 2},
-  "lineup": {"becomes": true, "is": "two suspects beside each other, and the light goes from one to the other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
-  "headline": {"is": "a newspaper comes flying in, and the number is its headline", "needs": "number", "marks": 1},
+  "questioning": {"later": true, "is": "a lamp swings over the table, the wrong idea is stamped false and then the truth is typed", "needs": "truth", "marks": 2, "alone": true},
+  "lineup": {"becomes": true, "is": "two suspects beside each other, and the light goes from one to the other. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
+  "headline": {"is": "a newspaper comes flying in, and the number is its headline", "needs": "number", "marks": 1, "alone": true},
   "witnesses": {"is": "witnesses in a row, and what each of them says. For what people think", "needs": "people", "marks": 3},
   "chase": {"is": "a chase over the roofs in the rain, and the thing comes behind", "needs": "chase", "marks": 0}
  }
@@ -144,10 +144,10 @@
   "views": {"is": "the same thing from the front, from the side and from above. To introduce a thing", "needs": "thing", "marks": 1},
   "detail": {"is": "a small circle on the thing, and next to it that spot, much larger. For something small that matters", "needs": "thing", "marks": 1},
   "machine": {"acts": true, "is": "the thing stands on a belt that is driven by gears, and something is done to it. For how it works", "needs": "thing", "marks": 2},
-  "flow": {"is": "boxes with pipes between them, through which something runs. For first this, then that", "needs": "steps", "marks": 4},
+  "flow": {"is": "boxes with pipes between them, through which something runs. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "revision": {"later": true, "is": "the wrong idea is crossed out with a red pencil, and what is true is taped over it", "needs": "truth", "marks": 2},
-  "size": {"is": "a huge measure from one edge of the sheet to the other counts up to the number", "needs": "number", "marks": 1},
-  "variants": {"becomes": true, "is": "sheet A and sheet B beside each other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "size": {"is": "a huge measure from one edge of the sheet to the other counts up to the number", "needs": "number", "marks": 1, "alone": true},
+  "variants": {"becomes": true, "is": "sheet A and sheet B beside each other. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
   "meeting": {"is": "four figures round the plan, and each has another opinion. For what people think", "needs": "people", "marks": 3}
  }
 },
@@ -160,11 +160,11 @@
   "giant": {"acts": true, "is": "the thing as big as a tower, and tiny people run about below it. For something mighty, frightening or huge", "needs": "thing", "marks": 0},
   "quill": {"is": "a hand with a quill draws the thing on empty parchment, and names two parts of it", "needs": "thing", "marks": 2},
   "chart": {"is": "the thing inside a round chart as astronomers had them, with ribbons that name what is in it. For what is inside or what it is made of", "needs": "thing", "marks": 3},
-  "wheel": {"is": "the wheel of fortune, turned by somebody, with a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4},
-  "two": {"becomes": true, "is": "two painted arches side by side, one against the other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "wheel": {"is": "the wheel of fortune, turned by somebody, with a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4, "alone": true},
+  "two": {"becomes": true, "is": "two painted arches side by side, one against the other. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
   "crowd": {"is": "townspeople gossip, and ribbons with their words come out of their mouths. For what people say or believe", "needs": "people", "marks": 3},
   "card": {"is": "a card is turned over like a tarot card, with the thing on it and its name below. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
-  "wall": {"is": "a wall of many little paintings, and the number in front of it", "needs": "number", "marks": 1},
+  "wall": {"is": "a wall of many little paintings, and the number in front of it", "needs": "number", "marks": 1, "alone": true},
   "margin": {"is": "the thing has got legs and chases somebody along the edge of the page. For trouble that comes closer, and for a joke", "needs": "chase", "marks": 0}
  }},
 "chalkboard": {
@@ -173,12 +173,12 @@
  "scenes": {
   "sketch": {"acts": true, "is": "a stick figure does something with the thing, drawn while we look", "needs": "", "marks": 0, "often": true, "both": true},
   "arrows": {"acts": true, "is": "the thing in the middle, and chalk arrows that name its parts or what goes in and out", "needs": "thing", "marks": 3},
-  "chain": {"is": "words in circles, one arrow leads to the next. For first this, then that", "needs": "steps", "marks": 4},
+  "chain": {"is": "words in circles, one arrow leads to the next. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "sum": {"is": "a sum: the thing plus something else is what comes out of it. The last word is the result", "needs": "contrast", "marks": 2},
   "wrong": {"later": true, "is": "what everybody believes is written down and then crossed out in red. The first words are the wrong idea", "needs": "belief", "marks": 1},
-  "curve": {"is": "a curve that goes up or down, and the thing rides on it. For more and more, or less and less", "needs": "change", "marks": 1},
-  "count": {"is": "chalk strokes are counted until the number stands there", "needs": "number", "marks": 0},
-  "strip": {"becomes": true, "is": "three little drawings one below the other, like a strip: before, then, after", "needs": "steps", "marks": 3}
+  "curve": {"is": "a curve that goes up or down, and the thing rides on it. For more and more, or less and less", "needs": "change", "marks": 1, "alone": true},
+  "count": {"is": "chalk strokes are counted until the number stands there", "needs": "number", "marks": 0, "alone": true},
+  "strip": {"becomes": true, "is": "three little drawings one below the other, like a strip: before, then, after", "needs": "steps", "marks": 3, "alone": true}
  }},
 "pixel": {
  "idea": "An old video game. The story is played: levels, a boss, a chest, a map, a quiz. Everything is made of big squares.",
@@ -187,13 +187,13 @@
   "level": {"acts": true, "is": "the hero runs through the place until they reach the thing", "needs": "", "marks": 0, "often": true, "both": true},
   "boss": {"is": "the thing is the boss of the level, with angry eyes and a life bar. For the one who causes the trouble", "needs": "thing", "marks": 1},
   "chest": {"is": "a chest opens and the thing comes out: you found it. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
-  "map": {"is": "a map, and the hero walks from stop to stop. For a way that something takes, or first this, then that", "needs": "steps", "marks": 4},
+  "map": {"is": "a map, and the hero walks from stop to stop. For a way that something takes, or first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "stats": {"is": "the thing turns on a menu, with bars that fill up. For what it is made of or what it can do", "needs": "thing", "marks": 4},
   "pipes": {"is": "pipes in a ring around the thing with something flowing through them. For what goes round and round inside", "needs": "steps", "marks": 4},
-  "versus": {"becomes": true, "is": "two fighters, one against the other. For a contrast", "needs": "contrast", "marks": 2},
-  "quiz": {"is": "a quiz box, the wrong answer turns red and the right one green. First the wrong idea, last what is true", "needs": "truth", "marks": 2},
-  "score": {"is": "coins rain down and the score runs up to the number", "needs": "number", "marks": 1},
-  "game over": {"is": "the hero falls over and it says game over. For what goes wrong", "needs": "trouble", "marks": 1}
+  "versus": {"becomes": true, "is": "two fighters, one against the other. For a contrast", "needs": "contrast", "marks": 2, "alone": true},
+  "quiz": {"is": "a quiz box, the wrong answer turns red and the right one green. First the wrong idea, last what is true", "needs": "truth", "marks": 2, "alone": true},
+  "score": {"is": "coins rain down and the score runs up to the number", "needs": "number", "marks": 1, "alone": true},
+  "game over": {"is": "the hero falls over and it says game over. For what goes wrong", "needs": "trouble", "marks": 1, "alone": true}
  }},
 "neon": {
  "idea": "A wet street at night, and the whole story hangs on its walls as neon signs. Signs do not move, they switch from one tube to the next.",
@@ -201,11 +201,11 @@
  "scenes": {
   "street": {"acts": true, "is": "a glowing person does something with the thing on the wall", "needs": "", "marks": 0, "often": true, "both": true},
   "billboard": {"acts": true, "is": "one huge sign on a roof with the thing and its name, and lamps run round it. For the answer, a name or a reveal", "needs": "thing", "marks": 1},
-  "signs": {"is": "signs hang below one another, each comes on when it is named, and a cable leads to the next. For first this, then that", "needs": "steps", "marks": 4},
+  "signs": {"is": "signs hang below one another, each comes on when it is named, and a cable leads to the next. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "arrows": {"acts": true, "is": "arrows of light that point at the thing and name its parts, or what goes in and out", "needs": "thing", "marks": 3},
-  "switch": {"is": "a red sign with the wrong idea goes out, and a green one with what is true comes on", "needs": "truth", "marks": 2},
-  "number": {"is": "the number on a huge sign with running lamps", "needs": "number", "marks": 1},
-  "windows": {"becomes": true, "is": "two shop windows side by side. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "switch": {"is": "a red sign with the wrong idea goes out, and a green one with what is true comes on", "needs": "truth", "marks": 2, "alone": true},
+  "number": {"is": "the number on a huge sign with running lamps", "needs": "number", "marks": 1, "alone": true},
+  "windows": {"becomes": true, "is": "two shop windows side by side. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
   "city": {"acts": true, "is": "the thing glows above the whole city like a moon. For something that is everywhere, or for all people", "needs": "thing", "marks": 1}
  }},
 "shadow": {
@@ -216,9 +216,9 @@
   "looming": {"is": "the shadow of the thing grows until it fills the whole cloth, with glowing eyes. For something frightening, mighty or hidden", "needs": "thing", "marks": 0},
   "journey": {"is": "a puppet walks and the land runs by, with signs along the way. For a way, or for time that goes by", "needs": "", "marks": 3},
   "hands": {"acts": true, "is": "the hands of the player show the thing, with signs that name two parts of it", "needs": "thing", "marks": 2},
-  "wheel": {"is": "a big wheel of card turns and has a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4},
-  "lamps": {"becomes": true, "is": "two circles of light, a warm and a cold one. For a contrast, or what they think and what is true", "needs": "contrast", "marks": 2},
+  "wheel": {"is": "a big wheel of card turns and has a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4, "alone": true},
+  "lamps": {"becomes": true, "is": "two circles of light, a warm and a cold one. For a contrast, or what they think and what is true", "needs": "contrast", "marks": 2, "alone": true},
   "audience": {"is": "we sit behind the heads of the audience, who hold up signs with their words. For what people say or believe", "needs": "people", "marks": 3},
-  "parade": {"is": "a row of the things runs past while the number is counted", "needs": "number", "marks": 1}
+  "parade": {"is": "a row of the things runs past while the number is counted", "needs": "number", "marks": 1, "alone": true}
  }}
 }

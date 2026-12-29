@@ -31,6 +31,15 @@ class PlacesTest(unittest.TestCase):
 
 
 class SchemesTest(unittest.TestCase):
+    def test_a_line_about_people_needs_no_thing(self):
+        """The dancing town of 1518 has nothing to show but people. It still gets more than one kind of picture."""
+        shot, say = {"who": "friend", "folk": ["mom", "farmer"], "thing": "", "shout": "400"}, "Then dozens of people danced, and later there were 400."
+        for style, scheme in schemes.ALL.items():
+            can = [n for n, scene in scheme["scenes"].items() if schemes.fits(scene, shot, say, schemes.words_of(say))]
+            self.assertGreaterEqual(len(can), 2, style)
+            nobody = [n for n in can if schemes.fits(scheme["scenes"][n], {**shot, "who": "nobody"}, say, schemes.words_of(say))]
+            self.assertFalse([n for n in nobody if scheme["scenes"][n].get("alone")], style)
+
     def test_every_scheme_is_drawn_and_has_scenes_of_its_own(self):
         drawn = {f.stem[7:] for f in STAGE.glob("scheme_*.js")}
         self.assertEqual(drawn, set(schemes.ALL))
