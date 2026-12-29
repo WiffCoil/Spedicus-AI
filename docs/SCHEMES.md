@@ -68,3 +68,6 @@ return {scenes, tale: {scene: 'scenery', y: FLOOR, put: (cut, tall) => S.put(cut
 
 `scene` is the plainest scene of the scheme, which is drawn without anybody in it, `y` is the floor, and `put` paints one thing as tall as it is told.
 A new performance needs a function in `tale.js` and a line in `ACTS`; `tests/test_silent.py` checks that both are there.
+
+`stage/eyes.json` says where the eyes are in each animal's picture: x, y and size, as parts of its width and height. `tale.js` draws living eyes there,
+which look at what matters, blink, cry and glare. Whoever is to act needs an entry, and the same test checks that.
