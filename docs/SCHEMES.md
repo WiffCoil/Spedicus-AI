@@ -34,6 +34,14 @@ Styles without a `scheme_ID.js` still paint over the usual 3D film with a filter
 To add one, write its scenes into `schemes.json` and draw them in `scheme_ID.js`, with `end`, `turn`, `caption` and `cover`. If a scene would
 work just as well in another style, it is not finished. `tests/test_places_and_schemes.py` checks that nothing is missing.
 
+To see a whole style on one picture, without a story or a model:
+
+```bash
+python scripts/look_at_style.py neon neon.jpg
+```
+
+With `--deeds` it shows everything that can happen to a thing instead: it cracks open, rolls, goes dark. Look at both before a style is finished.
+
 ## The storyboard (`storyboard.py`)
 
 A small model that looks for pictures afterwards takes a word of the line and shows that. So the pictures come first:
