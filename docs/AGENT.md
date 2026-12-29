@@ -211,8 +211,9 @@ folder.
   a list of facts: something has a job, something is in its way, and one thing leads to the next. After the middle comes a surprise, and the
   last line goes back to the first moment. Spedicus first finds out step by step how it really goes and checks that, then tells it, and
   then checks every line again. The voice takes its time, about 130 words a minute.
-- **Four kinds of stories:** a riddle (*why doesn't a gecko fall off the ceiling?*), a case with suspects (*who stole your sleep?*), an invention
-  (*why is the pipe under your sink bent?*) and a mystery from history (*why did monks draw knights who fight snails?*). The question decides which
+- **Five kinds of stories:** a riddle (*why doesn't a gecko fall off the ceiling?*), a case with suspects (*who stole your sleep?*), an invention
+  (*why is the pipe under your sink bent?*), a mystery from history (*why did monks draw knights who fight snails?*) and a creature of legend
+  (*how did people get hold of a griffin egg?*), told the way the old stories tell it, with what was really behind it. The question decides which
   one it is. Each has its own turns and a finished film to learn from, in `spedicus/agent/storybook.json`; more can be added there.
   He tells every story three times and takes the one that hangs together best. Lines that repeat something or give away the end go out, and a
   line that comes out of nowhere is tied to the one before.
