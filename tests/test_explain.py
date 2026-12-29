@@ -512,6 +512,34 @@ class ExplainTests(Base):
         self.assertEqual(shots[3]["thing"], "nest")
         self.assertEqual([explain.built(s) for s in ("a red sign inside a glass tube", "The clear gas glows.", "You flip a switch.", "They switch sides.", "Look through the glass.")], ["neon sign", "gas", "light switch", "", ""])
 
+    def test_ostrich_eggs_are_eggs_and_all_that_is_named_is_there(self):
+        """"They glued ostrich eggs to the gold" showed an ostrich and no egg, "fossils dug from the mountains" a mountain and nothing else, and of "lions and eagles" there was one."""
+        says = ["You hold a heavy golden egg.", "So why did old stories say that a griffin laid it?", "But they glued real ostrich eggs to the gold.", "And some eggs were dinosaur fossils dug from the mountains.",
+                "Lions and eagles never looked like that.", "So it is a shiny egg with a dinosaur inside."]
+        film = self.film([["\U0001f95a"]] * 6)
+        film.topic, ask = "how a griffin egg works", film.ask
+        film.ask = lambda role, request, shape, **more: {**ask(role, request, shape, **more), **({"a_things": [["egg"], ["griffin"], ["ostrich"], ["mountain"], ["lion"], ["dinosaur"]]} if shape is explain.PROPS else {})}
+        lines = [{"say": s, "show": "", "who": "narrator"} for s in says]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            shots = film.direct(lines, film.props(lines))
+        self.assertEqual((shots[2]["thing"], shots[2]["also"]), ("egg", "ostrich"))
+        self.assertEqual({shots[3]["thing"], shots[3]["also"]}, {"egg", "dinosaur"})
+        self.assertEqual({shots[4]["thing"], shots[4]["also"]}, {"lion", "eagle"})
+        self.assertEqual(explain.headed([(0, 1, "ostrich"), (1, 2, "egg"), (3, 4, "nest")]), {"ostrich": "egg"})
+        self.assertTrue(explain.at_place("fossils dug from the mountains", "snow-capped mountain"))
+        self.assertFalse(explain.at_place("the mountain is high", "snow-capped mountain"))
+
+    def test_a_line_that_tells_more_takes_the_place_of_the_one_before(self):
+        """The line that said why the egg gets warm was left out, because the line before had said that the griffin sits on it."""
+        says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "But farmers put the beans in the sun.", "Because the sun is inside the beans.", "Then a mill grinds them.", "And that's how a bitter bean becomes chocolate."]
+        again = "Farmers put the beans in the sun until they are dry."
+        steps = ("The beans lie in the sun.", "The beans get dry.", "A mill grinds them.", "Sugar goes in.")
+        film, script, _ = self.story(says, {*steps, says[0], says[2], says[4], says[5], again, f"But farmers{again[7:]}"}, again, steps)
+        told = [l["say"] for l in script["lines"]]
+        self.assertIn(f"But farmers{again[7:]}", told)
+        self.assertNotIn(says[2], told)
+        self.assertIn(f"But farmers{again[7:]}", [s for s, _ in film.checked])
+
     def test_what_a_line_tells_happens_to_the_right_thing(self):
         film, props = self.film(), ["nest", "egg", "light switch", "neon sign", "gas", "candle"]
         cast = {name: {"alive": False, "looks": name} for name in props}

@@ -247,6 +247,18 @@ def says(say, name):
     return bool(words) and one(shorts.bare(words[-1])) in {one(w) for w in shorts.bare(say).split()}
 
 
+def headed(spans):
+    """{"ostrich": "egg"} for "ostrich eggs": of two things without a word between them, the second one is meant. Not if it is named by itself as well."""
+    pairs = {a[2]: b[2] for a, b in zip(spans, spans[1:]) if a[1] == b[0] and a[2] != b[2]}
+    return {a: b for a, b in pairs.items() if sum(q[2] == a for q in spans) == 1}
+
+
+def at_place(say, name):
+    """Whether a line names a thing only as the place where something is: "dug from the mountains"."""
+    word = re.escape(one(shorts.bare(name).split()[-1]))
+    return re.search(rf"\b(?:from|in|into|on|onto|at|near|under|over|behind|among|between|through|across) (?:the |a |an |some |old |high |deep |big )*{word}(?:e?s)?\b", say, re.I)
+
+
 def whose(say, thing, verb):
     """Whether what a line tells happens to this thing, and not to another one: "the nest is huge and the egg is heavy enough to roll" rolls no nest."""
     if not (hit := re.search(verb, say, re.I)):
@@ -409,6 +421,16 @@ class Film(cartoon.Cartoon):
                                           ". It is the first line: a moment at home in which something strange happens, told to somebody: \"You ...\". One sentence of 7 to 16 everyday words. Do not explain it yet."), shorts.LINE)["say"].split())
                 if not any(self.same(again, other) for other in [*(l["say"] for l in lines), *later]):
                     say, proof = again, self.holds(again, before)[0]
+                elif len(lines) > 2 and "?" not in before and not any(self.same(again, other) for other in [*(l["say"] for l in lines[:-1]), *later]) and (
+                        stories.telling(again) - stories.telling(before) & stories.telling(self.steps)) and (better := self.holds(again, lines[-2]["say"])[0]):
+                    # "The griffin sits on the egg to keep it warm" tells what the line before told, and why. So it takes the place of that one.
+                    began = LINKED.match(before)
+                    again = again if LINKED.match(again) or not began or not began[0].strip().isalpha() else f"{began[0].strip()} {again[:1].lower()}{again[1:]}"
+                    checked[:] = [(s, p) for s, p in checked if s != before]
+                    self.diary.append(f"  It takes the place of the line before, because it tells more: {again}")
+                    lines[-1]["say"] = again
+                    checked.append((again, better))
+                    continue
                 if not proof and number == 1 and not self.same(moment, later[0] if later else ""):  # Without its first moment, a story begins in the air.
                     say, proof = moment, {"ok": True, "copied": chain["b_steps"][0], "where": STORYBOOK if self.card else COMMON} if self.card else self.holds(moment)[0]
                 self.diary.append(f"  Instead: {say}" if proof else f"  Left out. This was no better: {again}")
@@ -779,11 +801,18 @@ class Film(cartoon.Cartoon):
         often += [wordbook.tidy(w) for row in boards for w in row]
         there = {(n, w): seen(w, told[n][0]) for n, w in sorted(((n, w) for n, row in enumerate(names) for w in row), key=lambda q: -often.count(wordbook.tidy(q[1])))}
 
+        # A small model forgets some. An animal that a line calls by its name is there, "lions and eagles" are two.
+        for n, (say, like) in enumerate(told):
+            for word in dict.fromkeys(shorts.bare(say).split()):
+                emoji = art.by_name(word) if len(word) > 2 else ""
+                if emoji and ord(emoji[0]) in art.ANIMALS and one(called(emoji).split()[0]) == one(word) and word not in shorts.bare(like).split() and not any(says(word, w) for w in names[n]):
+                    names[n].append(name := called(emoji).split()[0])
+                    there[n, name] = seen(name, say)
         drew = {(n, w): seen(w, so_far[n]) for n, row in enumerate(boards) for w in row}
 
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
             own = [thing for a, b, thing in sorted(standing(say)) if shorts.bare(say).split()[a:b] != ["heat"]]
-            own = list(dict.fromkeys(n for n in [*own, *(there.get((number, w), "") for w in names[number])] if n and fetched(n)))
+            own = list(dict.fromkeys(n for n in [*own, *(there.get((number, w), "") for w in names[number]), *(q[2] for q in self.spans(say, cast) if q[2] in self.drawn)] if n and fetched(n)))
             line["named"] = own
             wanted = [e for t in (made["lines"][number] if number < len(made["lines"]) else []) for e in art.EMOJI.findall(t) if not PERSON.match(e)][:2]
             # "Like a dog that barks" brings no dog. It would lie beside the phone for one picture, and be gone in the next.
@@ -909,9 +938,11 @@ class Film(cartoon.Cartoon):
         own = [n for n in line.get("named", ()) if n in mine]
         main = [s["thing"] for s in self.taken]
         if before and "?" not in say and shot["thing"] in main and not (who and built(who[1]) == shot["thing"]) and (other := next(
-                (n for n in own if n not in main), "") or shot["thing"] == main[-1] and next((n for n in own if n not in (shot["thing"], before.get("also"))), "")):
+                (n for n in sorted(own, key=lambda n: bool(at_place(say, n))) if n not in main), "") or shot["thing"] == main[-1] and next((n for n in own if n not in (shot["thing"], before.get("also"))), "")):
             shot["thing"] = other  # "Look at the big nest where an ostrich lays her egg": the egg was seen just now.
             shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
+        if (head := headed(self.spans(say, cast)).get(shot["thing"])) and head in own:  # "Real ostrich eggs" are eggs. The ostrich stands beside them.
+            shot["thing"] = head
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         shot["place"] = cartoon.place_of(say, HINTS) or (self.home if self.home and not inner else made["b_place"])
         if self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
