@@ -382,6 +382,38 @@ Honey production has beginnings in prehistoric times. Short one."""
         self.assertEqual([round(a["from"], 2) for a in late["art"]], [-0.4, 0.3, 0.3])
         self.assertEqual(late["art"][0]["stop"], 0.6)
 
+    def test_he_looks_up_the_question_and_not_only_the_thing(self):
+        """He read all about cats and nothing about why they knock things off tables, so he made that up."""
+        ask = "why do cats knock things off tables"
+        cat = ("Cat - Wikipedia", "https://en.m.wikipedia.org/wiki/Cat", "The cat is a small animal.")
+        answer = ("Why cats knock things off tables", "https://vet.test/a", "Cats knock things off tables because it moves, and because you come running.")
+        closed = ("Cats that knock things off", "https://closed.test/b", "Cats love to knock things off tables: a paw is how they find out what something is.")
+        novel = ("The Cat Who Read", "https://en.wikipedia.org/wiki/Novel", "to the old tables, where the cat knocks things off the counter and leaves")
+        self.box.online = True
+
+        def search(query):
+            return "", [novel, closed, answer] if "knock" in query else [cat, ("Cat", "https://en.wikipedia.org/wiki/Cat", "")]
+
+        def read(address):
+            if "closed" in address:
+                raise web.WebError("It does not open.")
+            return address, address.rsplit("/", 1)[-1], "Coordinates: 40\u00b0 N, a long way from here and from everything else there is.\n\u2191 Montoya, M. (2023). Life tables of cats, in a journal that nobody reads aloud.\n" + "Cats are small animals that sleep for most of the day and hunt at night. " * 3
+        with mock.patch.object(web, "search", search), mock.patch.object(web, "read", read):
+            line = self.line({"search": "cat behavior", "thing": "cat"}, {"about": [1, 2, 3, 4]})
+            facts = line.research(ask)
+        names = [n for n, _ in line.sources]
+        self.assertEqual([n for n in names if "/Cat" in n], names[-1:])  # Once, not once more as the page for phones.
+        self.assertTrue(names[0].startswith("Cats that knock"))  # The page does not open, but what the search shows of it is an answer.
+        self.assertIn("a paw is how they find out", facts)
+        self.assertNotIn("Montoya", facts)
+        self.assertNotIn("Coordinates", facts)
+        self.assertFalse([n for n in line.notes if "answers this question" in n])
+        self.assertLess(shorts.answering(ask, novel[0], novel[2]), .6)  # A piece out of the middle of a page answers nothing.
+        with mock.patch.object(web, "search", lambda q: ("", [cat])), mock.patch.object(web, "read", read):
+            line = self.line({"search": "cat behavior", "thing": "cat"}, {"about": [1]})
+            line.research(ask)
+        self.assertTrue([n for n in line.notes if "answers this question" in n])  # He says so when he found only pages about cats.
+
     def test_pages_have_to_be_about_the_topic(self):
         pages = [("Pink Flamingos", "a", "A film."), ("Flamingo", "b", "A bird."), ("FP-5 Flamingo", "c", "A missile.")]
         self.assertEqual(self.line({"about": [2, 9, 2]}).fitting("why flamingos are pink", pages), [pages[1]])
@@ -399,7 +431,7 @@ Honey production has beginnings in prehistoric times. Short one."""
                 mock.patch.object(web, "read", lambda a: (a, {"b": "Flamingo"}.get(a, "Other"), texts.get(a, "Nothing here."))):
             line = self.line(find, about)
             line.research("why flamingos are pink")
-        self.assertEqual((asked, [n for n, _ in line.sources]), (["flamingos", find["search"]], ["Flamingo, b"]))
+        self.assertEqual((asked, [n for n, _ in line.sources]), (["why flamingos are pink", "flamingos pink", "flamingos", find["search"]], ["Flamingo, b"]))  # The question itself first.
 
     def test_copied_and_repeated_lines_are_not_said(self):
         source = "Octopuses have three hearts."
