@@ -768,6 +768,12 @@ class ExplainTests(Base):
         for look in explain.CREW.values():
             self.assertTrue({"age", "build", "hair", "cut", "top", "wear"} <= set(look))
 
+    def test_six_piglets_are_six_small_pigs(self):
+        for say, thing, count in (("Her six piglets were charged too.", "piglet", 6), ("About twenty thousand big birds walked in.", "emu", 10), ("Thousands of tiny drops hang there.", "droplet", 0), ("You put ten socks in.", "sock", 10),
+                                  ("In 1457 a pig was charged.", "pig", 0), ("Two kinds of keys are there.", "key", 0), ("The pig sleeps.", "pig", 0), ("Nothing.", "", 0)):
+            self.assertEqual(explain.many(say, thing), count, say)
+        self.assertEqual([explain.young(n) for n in ("piglets", "puppies", "kitten", "calves", "pig", "")], ["pig", "dog", "cat", "cow", "", ""])
+
     def test_an_animal_does_not_vanish_because_he_drew_it_so(self):
         self.assertTrue(explain.alive("pig") and explain.alive("griffin"))
         self.assertFalse(explain.alive("coin") or explain.alive(""))
