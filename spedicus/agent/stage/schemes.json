@@ -1,4 +1,21 @@
 {
+"blueprint": {
+ "idea": "The drawing table of an engineer, full of blue sheets. Everything is planned on them with white lines, measured, taken apart and corrected with a red pencil, and to go on the sheet on top is rolled up.",
+ "people": "jointed figures as draughtsmen use them, who move from one position to the next like a mechanism",
+ "scenes": {
+  "plan": {"acts": true, "is": "the plan of somebody with the thing, drawn line by line and measured", "needs": "", "marks": 0, "often": true, "both": true},
+  "parts": {"acts": true, "is": "the thing with numbers on its parts, and under it the list that says what each number is", "needs": "thing", "marks": 4},
+  "exploded": {"is": "the thing is pulled apart along its axis, slice by slice. For what is inside, or what it is made of", "needs": "thing", "marks": 3},
+  "views": {"is": "the same thing from the front, from the side and from above. To introduce a thing", "needs": "thing", "marks": 1},
+  "detail": {"is": "a small circle on the thing, and next to it that spot, much larger. For something small that matters", "needs": "thing", "marks": 1},
+  "machine": {"acts": true, "is": "the thing stands on a belt that is driven by gears, and something is done to it. For how it works", "needs": "thing", "marks": 2},
+  "flow": {"is": "boxes with pipes between them, through which something runs. For first this, then that", "needs": "steps", "marks": 4},
+  "revision": {"later": true, "is": "the wrong idea is crossed out with a red pencil, and what is true is taped over it", "needs": "truth", "marks": 2},
+  "size": {"is": "a huge measure from one edge of the sheet to the other counts up to the number", "needs": "number", "marks": 1},
+  "variants": {"becomes": true, "is": "sheet A and sheet B beside each other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "meeting": {"is": "four figures round the plan, and each has another opinion. For what people think", "needs": "people", "marks": 3}
+ }
+},
 "manuscript": {
  "idea": "A painted book from the Middle Ages. Every picture is a page, a card or a drawing in the margin, and to go on the page is turned.",
  "people": "medieval people in hoods, wimples and gowns, with big calm faces, who move in small stiff jerks",

@@ -191,7 +191,7 @@ class ExplainTests(Base):
         self.assertEqual((script["title"], script["caption"]), (says[0].rstrip("."), f"{says[0]} How is chocolate made?"))  # What was made up is not posted.
         report = film.report()
         self.assertTrue(film.sure and report.startswith(explain.CHECKED))
-        self.assertIn(f"OK: {says[1]}\n    Cocoa, https://example.org: Farmers dry", report)
+        self.assertIn("OK: Farmers dry the beans in the sun for seven days.\n    Cocoa, https://example.org: Farmers dry", report)
         self.assertIn(f"OK: {says[3]}\n    {explain.COMMON}: ", report)
 
     def test_the_story_is_made_of_steps_that_are_true(self):
