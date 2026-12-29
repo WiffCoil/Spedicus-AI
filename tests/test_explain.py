@@ -219,6 +219,28 @@ class ExplainTests(Base):
         self.assertNotIn(says[-1], [l["say"] for l in script["lines"]])
         self.assertTrue(any("does not answer the question" in d for d in film.diary))
 
+    def test_what_a_line_denies_is_asked_plainly(self):
+        """"Everyone thought it was magic, because lions and eagles don't lay eggs" went through. He knows that eagles lay eggs, if one only asks."""
+        for say, asked in (("Everyone thought it was magic, because lions and eagles don't lay eggs.", ["Do lions lay eggs?", "Do eagles lay eggs?"]), ("It turns out that bats never sleep at night.", ["Do bats ever sleep at night?"]),
+                           ("A neon sign doesn't glow without power.", ["Does a neon sign glow without power?"]), ("Penguins can't fly, so they swim.", ["Can penguins fly?"]),
+                           ("You don't see it, but the egg never hatches.", []), ("Eagles lay eggs.", [])):
+            self.assertEqual(explain.denials(say), asked, say)
+        film, heard = self.film(), []
+        def ask(role, request, shape, **more):
+            if "b_answer" not in json.dumps(shape):
+                return {"a_how": "It is so.", "b_true": "yes"}
+            heard.append(request)
+            return {"a_fact": "Eagles lay eggs." if "eagles" in request else "Lions have live young.", "b_answer": "yes" if "eagles" in request else "no"}
+        film.ask = ask
+        self.assertEqual(film.holds("Everyone thought it was magic, because lions and eagles don't lay eggs."), (None, "Eagles lay eggs."))
+        self.assertEqual(len(heard), 2)
+        self.assertTrue(film.holds("Magic, because lions don't lay eggs.")[0])
+
+    def test_what_something_is_not_makes_no_new_line(self):
+        film = self.film()
+        self.assertTrue(film.same("Some eggs were real ostrich eggs, not bird eggs pretending to be griffins.", "But look at the story; they glued real ostrich eggs to the gold."))
+        self.assertFalse(film.same("The steam pushes on the shell, not on the water.", "But look at the story; they glued real ostrich eggs to the gold."))
+
     def test_two_lines_in_a_row_do_not_begin_the_same(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "So workers roast them until they smell sweet and turn brown.", "Then a mill grinds them.", "And that's how a bitter bean becomes chocolate."]
         told = [l["say"] for l in self.story(says, set(says))[1]["lines"]]

@@ -178,6 +178,25 @@ BUILT = json.loads((Path(__file__).with_name("stage") / "things.json").read_text
 ODD = {"leaves": "leaf", "knives": "knif", "teeth": "tooth", "axes": "axe", "mice": "mous", "loaves": "loaf", "wolves": "wolf"}
 
 
+# "Lions and eagles don't lay eggs": who, how it is denied, and what. A pronoun says nothing by itself, and "the egg" is one that only this film knows.
+DENIAL = re.compile(r"(?:^|\b(?:because|since|that|but|so|if|when|while|although|though|and yet)\b|[,;:])\s*((?:[\w'-]+ ){0,4}?[\w'-]+) (don't|do not|doesn't|does not|can't|cannot|can not|never) ([^,.;:!?]+)", re.I)
+NOBODY = re.compile(r"^(?:the|your|my|its|his|her|our|their) |\b(i|you|he|she|it|we|they|this|that|these|those|there|who|which|what|nobody|everyone|everybody|people|one|some|most|many)\b", re.I)
+NOT_SO = re.compile(r",? (?:and )?(?:not|instead of|rather than)\b (?!only|just)[^,.;!?]*", re.I)  # The part of a line that says what something is not.
+
+
+def denials(say):
+    """The plain questions behind what a line denies: "Do lions lay eggs?", "Do eagles lay eggs?". Yes to one of them, and the line is wrong."""
+    asked = []
+    for who, how, what in DENIAL.findall(say):
+        who = re.sub(r"^(?:.* )?(?:and yet|because|since|that|but|so|if|when|while|although|though|now|then|also) ", "", who.strip(), flags=re.I)
+        if NOBODY.search(who):
+            continue
+        for name in re.split(r" (?:and|or) ", who):
+            lone = "does" in how.lower() or bool(re.match(r"(?:a|an) ", name, re.I))
+            asked.append(f"{'Can' if 'can' in how.lower() else 'Does' if lone else 'Do'} {name.lower()} {'ever ' if how.lower() == 'never' else ''}{what.strip()}?")
+    return asked[:4]
+
+
 def one(word):
     """A word as it is looked up, the same for one and many. Cut down any further, "see" was a seed and "tired" a tire, and both stood in a film about numbers."""
     if word in ODD:
@@ -521,6 +540,7 @@ class Film(cartoon.Cartoon):
 
     def same(self, say, other):
         """Whether a line tells what another one tells, in whatever order. It takes the thread away if the end is told in the middle."""
+        say, other = (NOT_SO.sub("", s) for s in (say, other))  # "Some eggs were real, not pretending to be griffins" tells no more than "some eggs were real".
         one, two = (stories.telling(s) - TURN for s in (say, other))
         return shorts.repeats(say, other) or len(one & two) > 2 and len(one & two) >= .6 * min(len(one), len(two))
 
@@ -599,6 +619,10 @@ class Film(cartoon.Cartoon):
         for sentence in notes.split("\n") if notes else ():
             if not shorts.new_words(say, sentence, sentence):  # A source says it in nearly the same words.
                 return {"ok": True, "copied": sentence, "where": next((name for name, text in self.whole or self.sources if sentence[:60] in text), "The sources")}, ""
+        for asked in () if self.card else denials(say):  # He calls a wrong sentence true, but he knows the answer when he is asked plainly.
+            known = self.ask("You answer for the real world.", f'{asked} "a_fact": the plain fact in at most 8 words. "b_answer": yes or no.', cartoon.form(a_fact={"type": "string", "maxLength": 80}, b_answer=["yes", "no"]))
+            if known["b_answer"] == "yes":
+                return None, known["a_fact"]
         if any(n not in shorts.bare(f"{notes} {self.steps if self.card else ''}").split() for n in COUNTED.findall(say.lower())):  # A number is quickly made up.
             return None, NO_NUMBER
         return {"ok": True, "copied": found["a_how"], "where": STORYBOOK if self.card else COMMON}, ""
