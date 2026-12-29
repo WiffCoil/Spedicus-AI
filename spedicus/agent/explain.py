@@ -184,6 +184,19 @@ NOBODY = re.compile(r"^(?:the|your|my|its|his|her|our|their) |\b(i|you|he|she|it
 NOT_SO = re.compile(r",? (?:and )?(?:not|instead of|rather than)\b (?!only|just)[^,.;!?]*", re.I)  # The part of a line that says what something is not.
 
 
+def mixed_up(say, steps):
+    """The fact, if a line denies it of the wrong thing. "A corn with a tiny crack never pops" became "the crack never pops", and no crack ever does."""
+    for step in steps.splitlines():
+        step = step.lstrip("- ")
+        for who, what in re.findall(r"^((?:[\w'-]+ ){1,12}?)(?:don't|do not|doesn't|does not|can't|cannot|can not|never) ([^,.;:!?]+)", step, re.I):
+            main, *more = re.split(r"\b(?:with|without|that|which|who|of|in|on)\b", who, maxsplit=1)
+            main, more = stories.telling(main), stories.telling(" ".join(more))
+            for said, _, does in DENIAL.findall(say):
+                if main and stories.telling(said) & more and not stories.telling(said) & main and stories.telling(does.split(" because ")[0]) & stories.telling(what):
+                    return step
+    return ""
+
+
 def denials(say):
     """The plain questions behind what a line denies: "Do lions lay eggs?", "Do eagles lay eggs?". Yes to one of them, and the line is wrong."""
     asked = []
@@ -470,6 +483,12 @@ class Film(cartoon.Cartoon):
             line.pop("guess", None)
         self.join(lines, checked)
         for n, line in enumerate(lines):
+            if fact := mixed_up(line["say"], self.steps):
+                begins = re.match(r"(?:So|But|Then|Now|And)\b", line["say"])
+                right = f"{begins[0]} {fact[0].lower()}{fact[1:]}" if begins else fact
+                self.diary.append(f"- It is not the same: {line['say']}\n  How it is: {right}")
+                checked[:] = [(right, p) if s == line["say"] else (s, p) for s, p in checked]
+                line["say"] = right
             if (short := pointed(line["say"], " ".join(l["say"] for l in lines[:n]), self.steps)) != line["say"]:
                 checked[:] = [(short, p) if s == line["say"] else (s, p) for s, p in checked]
                 line["say"] = short

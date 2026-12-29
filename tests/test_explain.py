@@ -219,6 +219,16 @@ class ExplainTests(Base):
         self.assertNotIn(says[-1], [l["say"] for l in script["lines"]])
         self.assertTrue(any("does not answer the question" in d for d in film.diary))
 
+    def test_a_fact_is_not_told_of_the_wrong_thing(self):
+        steps = "- The steam pushes against the shell.\n- A corn with a tiny crack never pops, because its steam gets out."
+        fact = "A corn with a tiny crack never pops, because its steam gets out."
+        self.assertEqual(explain.mixed_up("So the crack never pops because the steam escapes, but now it's all jelly.", steps), fact)
+        for say in ("So a corn with a crack never pops.", "The corn never pops.", "The crack lets the steam out.", "The shell never pops.", "It never pops."):
+            self.assertEqual(explain.mixed_up(say, steps), "", say)
+        says = ["You put a bag of corn in the microwave, and it shoots.", "So why does popcorn pop?", "The water in the corn turns to steam.", "The steam pushes against the shell.", "So the crack never pops because the steam escapes."]
+        film, script, _ = self.story(says, set(says), steps=["Water in the corn turns to steam", "The steam pushes against the shell", "The shell bursts", fact.rstrip(".")])
+        self.assertIn("So a corn with a tiny crack never pops, because its steam gets out", script["lines"][-1]["say"])
+
     def test_what_a_line_denies_is_asked_plainly(self):
         """"Everyone thought it was magic, because lions and eagles don't lay eggs" went through. He knows that eagles lay eggs, if one only asks."""
         for say, asked in (("Everyone thought it was magic, because lions and eagles don't lay eggs.", ["Do lions lay eggs?", "Do eagles lay eggs?"]), ("It turns out that bats never sleep at night.", ["Do bats ever sleep at night?"]),
