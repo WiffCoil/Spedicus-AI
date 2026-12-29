@@ -92,6 +92,7 @@ LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p 
 LOOK_THERE = re.compile(r"^\W*(?:(?:but|so|now|then|and|here),? )*(?:look at|look closely at|see|watch|notice|imagine|picture)\b", re.I)  # The film shows it. The voice tells it.
 POINTS = re.compile(r"^((?:(?:but|so|now|then|and),? )*)(?:look (?:closely )?at|see|watch|picture) ((?:the|a|an|this|that|your) [^,]{2,40}), (where|and (?:it|he|she|they)) (.+)$", re.I)
 TORN = re.compile(r"\btears?(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
+MIXED = re.compile(r"\b(?:half|part)[- ](?:an? )?\w+\W+(?:and |with )?(?:half|part)[- ](?:an? )?\w+", re.I)
 BACKDROP = {"mountain": ("snow-capped mountain", "mountain"), "church": ("church",), "castle": ("castle", "european castle")}
 FABLED = ["mountain", "castle", "church", "forest", "sea"]  # Where the old stories happen. He once put a griffin's egg in a car.
 LIVED = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=FABLED)
@@ -1031,6 +1032,8 @@ class Film(cartoon.Cartoon):
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
             own = [thing for a, b, thing in sorted(standing(say)) if shorts.bare(say).split()[a:b] != ["heat"]]
             own = list(dict.fromkeys(n for n in [*own, *(there.get((number, w), "") for w in names[number]), *(q[2] for q in self.spans(say, cast) if q[2] in self.drawn)] if n and fetched(n)))
+            if parts := self.star and MIXED.search(say):  # "It is half eagle and half lion": that is one griffin, and no eagle beside a lion.
+                own = [self.star, *(n for n in own if n != self.star and not says(parts[0], n))]
             line["named"] = own
             wanted = [e for t in (made["lines"][number] if number < len(made["lines"]) else []) for e in art.EMOJI.findall(t) if not PERSON.match(e)][:2]
             # "Like a dog that barks" brings no dog. It would lie beside the phone for one picture, and be gone in the next.
@@ -1044,7 +1047,7 @@ class Film(cartoon.Cartoon):
             if not built(show) and not any(says(show, name) for name, _ in pairs) and (new := learned(wordbook.tidy(show), say)):
                 pairs.insert(0, (new, ""))
                 first = [new]
-            found = dict.fromkeys(name for name, emoji in pairs if fetched(name, emoji))
+            found = dict.fromkeys(name for name, emoji in pairs if fetched(name, emoji) and not (parts and name != self.star and says(parts[0], name)))
             # The one that the film is about comes first where it is named, or where nothing is. Otherwise the picture shows what is told, and not the same egg again.
             named = own or any(says(say, name) for name in found)
             mine = [n for n in dict.fromkeys(drew[number, w] for w in boards[number]) if n and n not in own and fetched(n)]

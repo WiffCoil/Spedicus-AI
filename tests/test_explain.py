@@ -280,6 +280,10 @@ class ExplainTests(Base):
         film.card = explain.CARDS[film.question]
         shots = film.direct(lines, film.props(lines))
         self.assertEqual([s["place"] for s in shots], ["church", "church", "mountain", "mountain"])
+        lines = [{"say": say, "who": "narrator"} for say in ("A griffin egg hangs there.", "The old book shows a half-eagle, half-lion creature.")]
+        film.props(lines)
+        self.assertEqual([n for n in lines[1]["named"] if n in ("griffin", "eagle", "lion")], ["griffin"])
+        self.assertTrue(explain.MIXED.search("It is a half-eagle, half-lion creature.") and explain.MIXED.search("A griffin is half eagle and half lion.") and not explain.MIXED.search("Half of the eagles left."))
         self.assertNotIn("snow-capped mountain", [s[k] for s in shots for k in ("thing", "also")])
         self.assertEqual(explain.built("It lines the nest with shiny gold."), "nest")
         self.assertEqual(explain.built("shiny gold"), "pile of gold")
