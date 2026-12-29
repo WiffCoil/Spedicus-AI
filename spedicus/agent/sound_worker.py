@@ -3,7 +3,7 @@
 Everything is worked out here from sine waves and noise, so there are no recordings and
 nothing to license. The job is JSON: {"length", "seed", "mood" (or "" for no music), "own"
 (a stereo WAV of the user's own music, or ""), "voice": [[file, from]], "cues": [[kind, from,
-lasts, number]], "places": [[place, from, to]]}, with times in seconds. Writes mix.wav, and
+lasts, number]], "places": [[place, from, to]], "score": [[mood, from, to]] and "lead": true for a film without words}, with times in seconds. Writes mix.wav, and
 prints how loud each part is while someone speaks, in decibels.
 """
 import json
@@ -18,6 +18,7 @@ MOODS = {
     "calm": (70, (0, 2, 4, 5, 7, 9, 11), ((0, 5, 3, 4), (0, 2, 3, 0), (3, 0, 4, 5)), "pad bells"),
     "curious": (96, (0, 2, 3, 5, 7, 9, 10), ((0, 3, 0, 4), (0, 2, 3, 6), (0, 6, 3, 0)), "pad pluck bass shaker kick"),
     "upbeat": (116, (0, 2, 4, 5, 7, 9, 11), ((0, 4, 5, 3), (0, 3, 5, 4), (3, 4, 0, 5)), "pad pluck bass kick clap shaker"),
+    "sad": (66, (0, 2, 3, 5, 7, 8, 10), ((0, 5, 3, 4), (0, 3, 5, 4)), "pad"),
     "tense": (84, (0, 2, 3, 5, 7, 8, 10), ((0, 0, 5, 4), (0, 5, 0, 6), (0, 3, 5, 4)), "pad bass pulse"),
 }
 # How far below the voice each part is while someone speaks, in decibels.
@@ -112,6 +113,9 @@ class Studio:
             return np.stack(both, axis=1) * swell[:, None]
         if kind == "pluck":  # Like a marimba.
             return (np.sin(turn) + 0.3 * np.sin(4 * turn) * np.exp(-t / 0.05)) * self.shape(len(t), 0.003, 0.22)
+        if kind == "whistle":  # Somebody who whistles while they walk.
+            shake = 0.35 * np.sin(2 * np.pi * 5.3 * t) * np.minimum(1, t / 0.25)
+            return (np.sin(turn + shake) + 0.12 * np.sin(2 * turn)) * np.minimum(1, t / 0.03) * np.minimum(1, (seconds - t) / 0.06)
         if kind == "bell":  # Like a soft electric piano.
             return np.sin(turn + 1.1 * np.exp(-t / 0.35) * np.sin(2 * turn)) * self.shape(len(t), 0.006, 0.8)
         return np.tanh(1.4 * (np.sin(turn) + 0.35 * np.sin(2 * turn) + 0.15 * np.sin(3 * turn))) * self.shape(len(t), 0.01, 0.5)
@@ -122,16 +126,41 @@ class Studio:
         low, high, seconds, fall = {"clap": (900, 3800, 0.2, 0.05), "shaker": (6000, 12000, 0.07, 0.018), "tick": (2500, 6000, 0.03, 0.006)}[kind]
         return self.hiss(seconds, low, high) * self.shape(len(self.time(seconds)), 0.002, fall)
 
-    def music(self):
-        """A chord every two beats of four, and a short figure that repeats and changes with the chords."""
+    def tune(self):
+        """The melody of a film without words: two bars that ask and two that answer. (half beat, step of the scale, half beats) for each of its notes."""
+        dice, step, notes = self.dice, int(self.dice.choice([0, 2, 4])), []
+        rhythm = [(0, 2), (2, 1), (3, 1), (4, 3)] if dice.random() < 0.5 else [(0, 3), (3, 1), (4, 2), (6, 1)]
+        for bar in range(4):
+            for number, (at, lasts) in enumerate(rhythm):
+                if bar in (1, 3) and number == len(rhythm) - 1:  # A question ends in the air, an answer at home.
+                    step, lasts = (4 if bar == 1 else 0), 4
+                notes.append((bar * 8 + at, step, lasts))
+                step += int(dice.choice([-2, -1, 1, 1, 2]))
+                step = step - 3 if step > 7 else step + 3 if step < -1 else step
+        return notes
+
+    def score(self):
+        """Music that tells the story by itself: one melody from beginning to end, slow and in minor where it is sad, with drums where it goes well."""
+        np, whole = self.np, self.track()
+        tune, root, size = self.tune(), 57 + int(self.dice.integers(0, 5)), self.size
+        for mood, start, end in self.job["score"]:
+            self.size = round((end - start + 0.5) * RATE)
+            part = self.music(mood, end - start, root, tune)
+            self.size = size
+            t = np.arange(len(part)) / RATE
+            self.put(whole, start, part * (np.minimum(1, t / 0.08) * np.minimum(1, np.maximum(0, (end - start + 0.5 - t) / 0.5)))[:, None])
+        return whole
+
+    def music(self, mood="", length=0, key=0, tune=()):
+        """A chord every two beats of four, and a short figure that repeats and changes with the chords. With a tune it only plays along."""
         np, dice = self.np, self.dice
-        speed, scale, orders, band = MOODS[self.job["mood"]]
-        beat, root, order = 60 / (speed * dice.uniform(0.95, 1.05)), 55 + int(dice.integers(0, 8)), orders[dice.integers(len(orders))]
+        speed, scale, orders, band = MOODS[mood or self.job["mood"]]
+        beat, root, order = 60 / (speed * dice.uniform(0.95, 1.05)), key or 55 + int(dice.integers(0, 8)), orders[dice.integers(len(orders))]
         song, dry, bar = self.track(), self.track(), 4 * beat
         # Eight half beats for each of two bars: which note of the chord, or none.
         steps = [[int(dice.integers(0, 5)) if dice.random() < (0.45 if s % 2 else 0.8) else None for s in range(8)] for _ in range(2)]
         steps[0][0], kick, shaker, clap, tick = 0, *(self.drum(k) for k in ("kick", "shaker", "clap", "tick"))
-        for number in range(int(self.job["length"] / bar) + 1):
+        for number in range(int((length or self.job["length"]) / bar) + 1):
             start, step = number * bar, order[number % len(order)]
             chord = [scale[(step + k) % 7] for k in (0, 2, 4, 6)]
             # Close to the notes before, instead of jumping with the chord.
@@ -144,7 +173,7 @@ class Studio:
                 if pick is not None:
                     tone = tones[pick % len(tones)] + 12 * (1 + pick // len(tones))
                     if "pluck" in band:
-                        self.put(song, at, self.note("pluck", tone, 0.7), 0.22 * dice.uniform(0.75, 1), 0.35 * np.sin(place))
+                        self.put(song, at, self.note("pluck", tone, 0.7), (0.10 if tune else 0.22) * dice.uniform(0.75, 1), 0.35 * np.sin(place))
                     elif "bells" in band and place % 2 == 0:
                         self.put(song, at, self.note("bell", tone, 1.8), 0.13 * dice.uniform(0.7, 1), 0.4 * np.sin(place))
                 if "shaker" in band and full:
@@ -162,6 +191,11 @@ class Studio:
                 if "clap" in band:
                     for place in (1, 3):
                         self.put(dry, start + place * beat, clap, 0.10)
+        slow = mood in ("sad", "calm")
+        for again in range(int((length or self.job["length"]) / bar / 4) + 1 if tune else 0):
+            for at, step, lasts in tune:
+                pitch = root + 12 + scale[step % 7] + 12 * (step // 7)
+                self.put(song, (again * 32 + at) * beat / 2, self.note("bell" if slow else "whistle", pitch, max(0.3, lasts * beat / 2 * (1.6 if slow else 0.95))), 0.30 if slow else 0.17)
         return self.room(song, 1.6, 0.35) + dry
 
     # Sounds of what happens
@@ -271,8 +305,12 @@ class Studio:
         if job["own"]:
             own = self.read(job["own"])
             parts["music"] = np.tile(own, (self.size // len(own) + 1, 1))[:self.size]
+        elif job.get("score"):
+            parts["music"] = self.score()
         elif job["mood"]:
             parts["music"] = self.music()
+        if job.get("lead"):  # A film without words. The music is what is heard, and it only steps back for the voice at the end.
+            room = 1 - 0.75 * self.smooth(speaking)
         if "music" in parts:
             parts["music"] = parts["music"] * room[:, None]
         parts["effects"], parts["places"] = self.track(), self.track()
@@ -289,7 +327,11 @@ class Studio:
         for name, part in parts.items():
             if not np.abs(part).max():
                 continue
-            if name == "effects":  # Short ones, so what counts is how loud they are at their loudest.
+            if name == "music" and job.get("lead"):
+                gain = 10 ** ((level - 3 - self.loud(part, ~said)) / 20)
+            elif name == "effects" and job.get("lead"):
+                gain = 10 ** ((level + 7) / 20) / np.abs(self.only(part, 150, 9000)).max()
+            elif name == "effects":  # Short ones, so what counts is how loud they are at their loudest.
                 gain = 10 ** ((level + 20 - BELOW[name]) / 20) / np.abs(self.only(part, 150, 9000)).max()
             else:
                 gain = 10 ** ((level - BELOW[name] - self.loud(part, said)) / 20)

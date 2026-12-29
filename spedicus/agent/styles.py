@@ -50,16 +50,21 @@ def job(style):
     return {**{k: style[k] for k in ("id", "font", "family")}, "scheme": has_scheme(style)}
 
 
+def tells(style):
+    """Whether animals can act out a story without words in it: its scheme says where they stand and how it paints them."""
+    return has_scheme(style) and "tale: {" in (STAGE / f"scheme_{style['id']}.js").read_text(encoding="utf-8")
+
+
 def has_scheme(style):
     """Whether a style makes its own film: own scenes, people, movement and lettering. The others only paint over the usual one."""
     return bool(style) and (STAGE / f"scheme_{style['id']}.js").is_file()
 
 
-def next_one(home, text="", keep=True):
-    """The style for a film for which nobody asked for one: of those that make a film of their own, and the 3D one, the one that was seen longest ago."""
+def next_one(home, text="", keep=True, tales=False):
+    """The style for a film for which nobody asked for one: of those that make a film of their own, and the 3D one, the one that was seen longest ago. tales: only one that can act out a story without words."""
     if re.search(r"\b(3 ?d|studio)\b", str(text), re.I):
         return ALL[0]
-    file, mine = Path(home) / "styles-seen.json", [*filter(has_scheme, ALL), ALL[0]]
+    file, mine = Path(home) / "styles-seen.json", [*filter(has_scheme, ALL), ALL[0]] if not tales else [*filter(tells, ALL)]
     mine.sort(key=lambda s: s["id"] != "manuscript")  # The one that people liked best comes first.
     try:
         seen = [i for i in json.loads(file.read_text(encoding="utf-8")) if isinstance(i, str)]
