@@ -224,6 +224,7 @@ def main():
     if agent.guarded:
         guard.watch(lambda reason: agent.leaked("Memory", reason))
     server.world.resume()
+    server.schedule.start()
     update.started()
     server.updates.watch()
     try:
@@ -233,6 +234,7 @@ def main():
         agent.stop()
     finally:
         server.world.close()
+        server.schedule.close()
         server.server_close()
     if toolbox.private:
         agent.reset()

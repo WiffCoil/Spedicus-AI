@@ -9,6 +9,7 @@
 - Cartoons that it invents, draws, directs and films by itself
 - Posting finished videos to YouTube
 - Sending finished videos to your TikTok inbox, where you post them yourself. Not tried with a real account yet
+- Making and posting on fixed days, after you have approved the first few
 - In charge of other bots: they ask for a yes or no, and it learns from your corrections
 - Safety protocol 10: it turns itself off when data or memory is leaking
 - Reading pictures, photos of text and PDFs, scanned ones too
@@ -51,7 +52,7 @@ and neither fits a program on your PC yet:
   Whether that still holds has to be tried with a real Meta app.
 
 **Next step:** somebody with a professional account, a linked Page and a Meta app tries that sign-in. If it works, the
-upload can be built like the one for TikTok.
+upload can be built like the one for TikTok, and the schedule can use it.
 
 ## To try with a real account
 

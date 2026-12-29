@@ -52,7 +52,7 @@ back by itself, with the same chat and what you were typing. Leave the black win
 colors, and its world with the 3D models, its lessons and its character. Use it as a backup, or to move to a
 new PC: install Spedicus there and press **Load a save file**.
 
-- **Not in it:** your sign-ins at YouTube and TikTok, the guest code, add-ons that
+- **Not in it:** your sign-ins at YouTube and TikTok, your posting schedule, the guest code, add-ons that
   download again by themselves, and files in `Spedicus-Workspace`, such as videos. Copy that folder yourself.
 - Something damaged, such as a chat that can no longer be read, goes along in the folder `damaged` of the zip,
   but is not loaded.
@@ -324,6 +324,26 @@ The two codes and the permission are in `.spedicus/tiktok.json` in your home fol
 
 **This has not been tried with a real TikTok account yet.** It was built after TikTok's documentation and tested
 against a copy of its answers.
+
+### On a schedule
+
+In **Settings**, **Posting**, Spedicus can make a video by himself on the days you choose, for YouTube or for your
+TikTok inbox. It is off until you turn it on, and only you can: he has no tool for it, and guests and other bots are
+refused.
+
+- **The first ones wait for your yes**, three unless you choose another number. You watch the video there and press *Yes* or
+  *No*. After that he sends them without asking. If you change what they are about, where they go or who sees them, he
+  asks again. While as many wait as he still needs a yes for, he makes no new ones.
+- **Never with unconfirmed facts.** Such a video is made but not sent, and you see which fact it was.
+- **Never twice.** If Spedicus is closed or the line breaks while a video is on its way, he does not try again by himself.
+  He tells you to look there first.
+- **Days on which Spedicus was off are skipped**, not made up for. If you start him later on the same day, he
+  makes that day's video then.
+- **What goes wrong is told** in the same place, and a line on the left points to it. He tries nothing again until the next
+  day on the schedule. After three failures in a row the schedule turns itself off.
+- He begins two minutes after your last message at the earliest, and never during a private chat. While he makes a
+  video you cannot chat. **Stop this video** and **Turn the schedule off** are in the same place.
+- The PC has to be on, with Spedicus running. The schedule is in `.spedicus/schedule.json` and not in save files.
 
 Instagram does not work yet. The [task board](ROADMAP.md) says why.
 
