@@ -270,7 +270,7 @@ class ExplainTests(Base):
 
     def test_the_twist_is_told_once(self):
         """The gas gets hot in one line, and so the twist that it is the gas and not the glass counted as told."""
-        steps = "- A tube holds a gas inside.\n- The gas gets hot and glows.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
+        steps = "- A glass tube holds a gas inside.\n- The gas gets hot and glows.\n- Most people think the glass itself glows, but it is the gas inside that lights up."
         says = ["You see a neon sign.", "The gas inside gets so hot it starts to glow.", "Now the light shines through the glass wall."]
         self.assertTrue(explain.untold(says, steps, "why neon signs glow").startswith("Most people think"))
         self.assertEqual(explain.untold([*says, "But the glass itself is not glowing."], steps, "why neon signs glow"), "")
