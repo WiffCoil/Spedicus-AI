@@ -219,6 +219,40 @@ class ExplainTests(Base):
         self.assertNotIn(says[-1], [l["say"] for l in script["lines"]])
         self.assertTrue(any("does not answer the question" in d for d in film.diary))
 
+    def test_the_surprise_and_the_end(self):
+        steps = "\n".join(["- In the heat the water turns to steam.", "- The steam wants out and pushes harder and harder against the shell.",
+                           "- The shell bursts, and the white part blows up like foam.", "- A corn with a tiny crack never pops, because its steam gets out."])
+        says = ["You put a bag of corn in the microwave, and it starts shooting.", "So why does popcorn pop?", "The water inside turns to steam.",
+                "The steam pushes hard against the shell.", "Then the shell bursts."]
+        self.assertEqual(explain.untold(says, steps, "why does popcorn pop"), "A corn with a tiny crack never pops, because its steam gets out.")
+        self.assertEqual(explain.untold([*says, "So if there is a crack, nothing happens."], steps, "why does popcorn pop"), "")
+        self.assertTrue(explain.retells("So the steam pushes and pops the shell, and now it is popcorn.", says, steps, "why does popcorn pop"))
+        for end in ("So your microwave is not shooting at all.", "So that bag in the microwave is full of tiny steam engines with a shell.", "So now it is white and fluffy."):
+            self.assertFalse(explain.retells(end, says, steps, "why does popcorn pop"), end)
+        for shape in explain.SHAPES.values():
+            self.assertFalse(explain.retells(shape["lines"][-1], shape["lines"][:-1], "\n".join(shape["lines"]), shape["question"]))
+
+    def test_what_nobody_thought_of_is_not_denied(self):
+        known = "Why does popcorn pop? You put a bag of corn in the microwave, and it starts shooting. The shell bursts like a balloon."
+        for say, left in (("So now it looks like a funny party, not a falling lizard.", "So now it looks like a funny party."), ("So it is steam that did it, not the microwave.", "So it is steam that did it, not the microwave."),
+                          ("It is a tiny steam engine, not a balloon.", "It is a tiny steam engine, not a balloon."), ("That is not a trick.", "That is not a trick.")):
+            self.assertEqual(explain.stray(say, known), left)
+
+    def test_nothing_comes_out_of_nowhere(self):
+        steps = "\n".join(["- In every corn there is a tiny drop of water.", "- Around it is a hard shell that lets nothing out.", "- In the heat the water turns to steam.",
+                           "- The steam wants out and pushes harder and harder against the shell."])
+        says = ["You hold a bag of corn and hear a sudden pop.", "So why does that little kernel explode?", "But we look closer at the hard shell inside.",
+                "The steam pushes out, but the shell holds it tight."]
+        self.assertEqual(explain.unheard(says, steps), [(3, "In the heat the water turns to steam.")])
+        says.insert(3, "In the heat the water turns to steam.")
+        self.assertEqual(explain.unheard(says, steps), [(3, "In every corn there is a tiny drop of water.")])  # And no steam without water.
+        says.insert(3, "In every corn there is a tiny drop of water.")
+        self.assertEqual(explain.unheard(says, steps), [])
+        egg = "- Heat from the griffin's body helps the egg grow.\n- Eventually, the egg cracks open.\n- A baby griffin comes out to fly.\n- Griffins are not real."
+        self.assertEqual(explain.unheard(["You look for an egg.", "Then the egg cracks open so the baby can come out."], egg, "griffin egg"), [])  # It does not fly before it hatches.
+        for shape in explain.SHAPES.values():  # His own examples need nothing.
+            self.assertEqual(explain.unheard(shape["lines"], "\n".join(shape["lines"])), [])
+
     def test_a_fact_is_not_told_of_the_wrong_thing(self):
         steps = "- The steam pushes against the shell.\n- A corn with a tiny crack never pops, because its steam gets out."
         fact = "A corn with a tiny crack never pops, because its steam gets out."

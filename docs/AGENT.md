@@ -353,7 +353,8 @@ Ask *"Make a video without words"* or *"a story with just music about an octopus
 fall, cry and hug, and a thought bubble shows what somebody wants. Nobody speaks until the voice at the end asks to subscribe.
 
 - Whom you name plays it. For the rest Spedicus casts the story himself, and he leaves out who played in his last films.
-- There are four kinds: somebody small who helps a stranger, two rivals, a strange egg, and a lonely monster.
+- There are seven kinds: somebody small who helps a stranger, two rivals, a strange egg, a lonely monster, a snowman who melts, a little thief,
+  and a race. He takes the kinds in turn, unless your words fit one of them, such as *"about a race"*.
 - One melody goes through the whole story. It is slow and sad when things are, and quick when they go well. It is made on your computer, so there is
   nothing to license. Your own music file works too.
 - It takes a few minutes, needs no graphics card and no internet once the parts are installed, and is always in one of his drawn styles.

@@ -10,7 +10,7 @@ from tests.test_agent import Base
 
 STAGE = Path(cartoon.__file__).with_name("stage")
 CAST = {"star": "octopus", "place": "beach", "friend": "mouse", "wish": "cookie", "next": "birthday cake", "thrown": "teddy bear", "step": "balloon", "ride": "rocket", "treat": "banana", "toy": "guitar", "baby": "duck",
-        "monster": "ghost", "gift": "umbrella", "hiding": "pumpkin", "scare": "snail", "radio": "radio"}
+        "monster": "ghost", "gift": "umbrella", "hiding": "pumpkin", "scare": "snail", "hat": "top hat", "shade": "umbrella", "radio": "radio"}
 
 
 class SilentTests(Base):
@@ -41,7 +41,7 @@ class SilentTests(Base):
             self.assertTrue(30 < lasts < 58, (name, lasts))
             self.assertGreaterEqual(sum(b["who"] == "octopus" for b in beats) / len(beats), .4, name)
             acts = [(b["who"], b["does"], b["what"], b["to"]) for b in beats]
-            self.assertEqual(len(acts), len(set(acts)) + (name == "the strange egg"), name)  # Nothing happens twice. Only the baby may cry again.
+            self.assertEqual(len(acts), len(set(acts)) + (name in ("the strange egg", "the melting friend", "the big race")), name)  # Nothing happens twice. Only the baby may cry again, the snowman has to be built again, and the fast one comes along twice.
             self.assertIn("upbeat", [b["tune"] for b in beats[-3:]], name)
             for b in beats:
                 for thing in filter(None, (b["who"], b["what"], b["to"], b["perch"])):
