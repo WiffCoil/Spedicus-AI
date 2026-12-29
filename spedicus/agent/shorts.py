@@ -76,6 +76,7 @@ making made take takes get gets getting goes going come comes start starts begin
 needs become becomes move moves too also""".split())
 CONFIRMED = "Every line was found in the sources below."
 UNCONFIRMED = "NOT CONFIRMED: read this before you post the video."
+UNANSWERED = "No page was found that answers"  # How every note begins that says so. facts.txt has them too, because the schedule only looks there.
 CHOICES = {"type": "object", "required": ["pictures"], "properties": {
     "pictures": {"type": "array", "items": {"type": "integer"}}}}
 PAGES = {"type": "object", "required": ["about"], "properties": {
@@ -413,11 +414,11 @@ class Line:
                 if told := " ".join(text for _, text in self.whole if passage(topic, text)):
                     there = {root(w) for w in words(told)}  # A page on why cats sleep so much does not say why they do that on keyboards.
                     if missed := [w for w in words(topic) if root(w) in asked_in(topic)[1] - there]:
-                        self.notes.append(f"No page was found that answers all of this question. None that comes close mentions: {', '.join(missed)}. Check how it is explained.")
+                        self.notes.append(f"{UNANSWERED} all of this question. None that comes close mentions: {', '.join(missed)}. Check how it is explained.")
                 elif usual and any(passage(usual, text) for _, text in self.whole):  # Whether that is the same question only the model said.
-                    self.notes.append(f"No page was found that answers this question in these words. The facts answer \"{usual}\", which seemed to be the same. Check that it is.")
+                    self.notes.append(f"{UNANSWERED} this question in these words. The facts answer \"{usual}\", which seemed to be the same. Check that it is.")
                 else:
-                    self.notes.append("No page was found that answers this question, only pages about the subject. Check how it is explained.")
+                    self.notes.append(f"{UNANSWERED} this question, only pages about the subject. Check how it is explained.")
         if not self.sources:
             self.notes.append(f"No sources could be reached, so the facts come from the model's memory. Check them. {why}")
             self.box.tell("No sources could be reached.")
@@ -711,6 +712,7 @@ class Line:
         for say, result in self.checked:
             out += [f"{'OK' if result['ok'] else 'NOT CONFIRMED'}: {say}",
                     f"    {result['where'] or 'No source'}: {result['copied'][:400] or 'nothing'}", ""]
+        out += [line for note in self.notes if note.startswith(UNANSWERED) for line in (f"LOOK AT THIS: {note}", "")]
         names = list(dict.fromkeys(name for name, _ in self.sources))
         return "\n".join(out + ["Sources:"] + (names or ["None could be reached."])) + "\n"
 

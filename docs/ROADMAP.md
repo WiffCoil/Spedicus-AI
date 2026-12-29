@@ -29,7 +29,7 @@
 
 ## Next
 1. **Posting to Instagram**. See below what is in the way
-2. **Training the model itself**: see [LEARNING.md](LEARNING.md) for what is still needed
+2. **Training the model itself**: the script is there. It needs a few hundred good answers and a first try on a real graphics card, see [LEARNING.md](LEARNING.md)
 
 ## Looked at and left out
 - **3FS**: storage for data centers with many Linux servers and special network cards. It has no use on one PC

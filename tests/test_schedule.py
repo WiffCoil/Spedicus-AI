@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 from urllib.parse import quote
 
-from spedicus.agent import shorts
+from spedicus.agent import explain, shorts
 from spedicus.agent.guests import Desk, GuestToolbox
 from spedicus.agent.loop import Agent
 from spedicus.agent.schedule import Schedule
@@ -127,6 +127,22 @@ class ScheduleTests(Base):
         self.site.begun = None
         self.look(11, 19)
         self.assertEqual((self.states()[-1], self.site.begun), ("held", None))
+
+    def test_what_nobody_could_look_up_waits_for_a_yes(self):
+        self.on()
+        self.approve_all()
+        self.site.begun = None
+        for n, (facts, told) in enumerate(((f"{shorts.CONFIRMED}\n\nOK: Fine.\n    A page: Fine.\n\nLOOK AT THIS: {shorts.UNANSWERED} this question.\n", "No page was found"),
+                                           (f"{explain.CHECKED}\n\nOK: Cats are lazy.\n    {explain.COMMON}: So it is.\n", "Cats are lazy."))):
+            self.facts = facts
+            self.look(7 + 2 * n)
+            self.assertEqual((self.states()[-1], self.site.begun), ("waiting", None))
+            self.assertIn(told, self.plan.view()["videos"][0]["told"])
+        self.look(11), self.look(14)  # They do not pile up either.
+        self.assertEqual(self.states().count("waiting"), 3)
+        self.assertIn("3 wait for your yes", self.plan.view()["note"])
+        self.yes(), self.look(14, 19)
+        self.assertEqual(self.states()[-1], "posted")
 
     def test_missed_days_are_not_made_up_for(self):
         self.on()

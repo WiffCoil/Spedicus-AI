@@ -335,7 +335,8 @@ refused.
 - **The first ones wait for your yes**, three unless you choose another number. You watch the video there and press *Yes* or
   *No*. After that he sends them without asking. If you change what they are about, where they go or who sees them, he
   asks again. While as many wait as he still needs a yes for, he makes no new ones.
-- **Never with unconfirmed facts.** Such a video is made but not sent, and you see which fact it was.
+- **Never with unconfirmed facts.** Such a video is made but not sent, and you see which fact it was. If no page answered the question, or a line is marked as common
+  knowledge, the video waits for your yes, also after the first ones.
 - **Never twice.** If Spedicus is closed or the line breaks while a video is on its way, he does not try again by himself.
   He tells you to look there first.
 - **Days on which Spedicus was off are skipped**, not made up for. If you start him later on the same day, he

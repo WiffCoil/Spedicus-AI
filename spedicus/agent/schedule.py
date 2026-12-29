@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import shorts
+from . import explain, shorts
 from .youtube import WHO, PostError, read_post
 
 KINDS, SITES = ("short", "cartoon"), {"tiktok": "TikTok", "youtube": "YouTube"}
@@ -54,6 +54,14 @@ def doubts(video):
     if not bad:
         return None
     return "These facts could not be confirmed: " + (" ".join(l.partition(": ")[2] for l in bad if l != shorts.UNCONFIRMED) or "all of them, because no source could be reached.")
+
+
+
+def unsure(video):
+    """What the owner should look at before this one goes out, or "". Nothing in it is known to be wrong, but nobody has read it yet, so it does not go by itself."""
+    found = video.with_name("facts.txt").read_text(encoding="utf-8").splitlines()
+    alone = [say.partition(": ")[2] for say, why in zip(found, found[1:]) if why.strip().startswith(f"{explain.COMMON}:")]
+    return " ".join([l.partition(": ")[2] for l in found if l.startswith("LOOK AT THIS: ")] + ["No source that he read says this, so look whether it is right: " + " ".join(alone)] * bool(alone))
 
 
 class Schedule:
@@ -279,7 +287,7 @@ class Schedule:
             saved = self.saved
             saved["last"] = self.now().date().isoformat()  # Before anything is made: whatever happens now, this day is done.
             unanswered, left = sum(v["state"] == "waiting" for v in saved["videos"]), saved["first"] - saved["approved"]
-            if left > 0 and unanswered >= left:
+            if unanswered >= (left if left > 0 else max(FIRST, saved["first"])):  # Later ones can wait too, if there is something to look at.
                 saved["note"] = f"No new video was made on {DAYS[self.now().weekday()]}: {unanswered} {'waits' if unanswered == 1 else 'wait'} for your yes or no."
                 return self._save()
             video = {"id": secrets.token_hex(8), "state": "making", "video": "", "where": saved["where"], "who": saved["who"], "told": "", "made": self.now().isoformat(timespec="minutes")}
@@ -303,13 +311,14 @@ class Schedule:
                 return self._failed(video, text)
             title, _ = read_post(box.made[-1].parent)
             bad = doubts(box.made[-1])
+            look = "" if bad else unsure(box.made[-1])
         except (RuntimeError, OSError, ValueError, PostError) as exc:
             return self._failed(video, str(exc))
         with self.lock:
-            video.update(video=str(box.made[-1]), state="held" if bad else "waiting", told=f"{bad} You can still ask for it in the chat." if bad else "")
+            video.update(video=str(box.made[-1]), state="held" if bad else "waiting", told=f"{bad} You can still ask for it in the chat." if bad else look)
             self.saved["topics"] = [*self.saved["topics"], title][-TOPICS:]
             # The settings count as they are now, not as they were when it began.
-            alone = not bad and self.saved["on"] and self.saved["approved"] >= self.saved["first"] and not self._stopped()
+            alone = not bad and not look and self.saved["on"] and self.saved["approved"] >= self.saved["first"] and not self._stopped()
             self.saved["failed"] = self.saved["failed"] if alone else 0
             self._save()
         if alone:
