@@ -529,6 +529,22 @@ class ExplainTests(Base):
         self.assertTrue(explain.at_place("fossils dug from the mountains", "snow-capped mountain"))
         self.assertFalse(explain.at_place("the mountain is high", "snow-capped mountain"))
 
+    def test_a_film_does_not_stop_with_a_question(self):
+        """ "So now it pops, but what if the shell had a tiny crack?" was the end of the popcorn film."""
+        steps = ("The beans lie in the sun.", "The beans get dry.", "A mill grinds them.", "Sugar goes in.")
+        says = ["You bite into a cocoa bean, and you spit it out.", "So how is chocolate made?", "Farmers put the beans in the sun.", "The beans get dry there.", "Then a mill grinds them.", "But what if the beans stay bitter?"]
+        film, script, _ = self.story(says, {*steps, *says, "The beans are bitter."}, steps=steps)
+        self.assertEqual([l["say"] for l in script["lines"]][-2:], [says[-1], film.steps.splitlines()[-1].lstrip("- ")])
+        says[-1] = "But what would you do?"
+        film, script, _ = self.story(says, {*steps, *says, "The beans are bitter."}, steps=steps)
+        self.assertNotIn("?", script["lines"][-1]["say"])
+
+    def test_nothing_points_at_what_nobody_has_heard_of(self):
+        steps = "- In every corn there is a tiny drop of water.\n- In the heat the water turns to steam."
+        self.assertEqual(explain.pointed("Because the heat makes that water turn into steam.", "Why does popcorn pop?", steps), "Because the heat makes the water turn into steam.")
+        self.assertEqual(explain.pointed("The heat makes that water hot.", "There is water inside.", steps), "The heat makes that water hot.")
+        self.assertEqual(explain.pointed("You think that it pops.", "", steps), "You think that it pops.")
+
     def test_a_line_that_tells_more_takes_the_place_of_the_one_before(self):
         """The line that said why the egg gets warm was left out, because the line before had said that the griffin sits on it."""
         says = ["You bite into a cocoa bean, and it is bitter.", "So how is chocolate made?", "But farmers put the beans in the sun.", "Because the sun is inside the beans.", "Then a mill grinds them.", "And that's how a bitter bean becomes chocolate."]

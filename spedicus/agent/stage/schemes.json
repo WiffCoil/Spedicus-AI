@@ -1,4 +1,38 @@
 {
+"poster": {
+ "idea": "A few large calm areas of color without any outline, a low sun, long shadows and tall letters. Everything travels: the landscape slides by in layers, a train stops at every step, a board flips its letters. The next poster rolls down over the last one.",
+ "people": "tall flat figures, one half in the sun and the other half in the shadow",
+ "scenes": {
+  "scenery": {"acts": true, "is": "a wide landscape slides by in layers, the sun comes up, and somebody is there with the thing", "needs": "", "marks": 0, "often": true, "both": true},
+  "pasted": {"acts": true, "is": "somebody pastes the poster on a wall, sheet by sheet", "needs": "", "marks": 1},
+  "suitcase": {"is": "an old suitcase with the thing on it, and a sticker for every word. For its parts", "needs": "thing", "marks": 4},
+  "route": {"is": "a train goes down the line, and every stop is a step. For first this, then that", "needs": "steps", "marks": 4},
+  "window": {"is": "out of the window of a train the country changes while we go. For what changes with time", "needs": "change", "marks": 3},
+  "halves": {"becomes": true, "is": "half of the poster is day, and the other half is night. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "flaps": {"acts": true, "later": true, "is": "the board in the station flips its letters from the wrong word to the right one", "needs": "truth", "marks": 2},
+  "number": {"acts": true, "is": "the number stands in the landscape, as tall as a building", "needs": "number", "marks": 1},
+  "storm": {"acts": true, "is": "a storm comes up with rain and lightning. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "travellers": {"is": "people in a compartment, and each has a ticket with what they say", "needs": "people", "marks": 3},
+  "balloon": {"is": "a balloon goes up with what somebody dreams of", "needs": "belief", "marks": 1}
+ }
+},
+"glass": {
+ "idea": "A dark church, and light that comes through colored panes in lead. A window sleeps until the light behind it wanders on and wakes it. Colors fall on the floor, and a pane that is wrong cracks and falls out.",
+ "people": "figures put together from panes of colored glass, with lead around every piece of cloth and a painted face",
+ "scenes": {
+  "window": {"acts": true, "is": "the light goes on behind a church window, and somebody stands in it with something", "needs": "", "marks": 0, "often": true, "both": true},
+  "lantern": {"acts": true, "is": "a glass lantern swings in the dark, and what is in it lights up", "needs": "", "marks": 1},
+  "rose": {"is": "a round window with the thing in the middle, and a petal lights up for every word. For its parts", "needs": "thing", "marks": 4},
+  "ladder": {"is": "a tall window with one picture under the other, and the light climbs down. For first this, then that", "needs": "steps", "marks": 4},
+  "hours": {"is": "the sun wanders past three windows, and in each it is later. For what changes with time", "needs": "change", "marks": 3},
+  "twins": {"becomes": true, "is": "two windows: one falls asleep, and the other wakes. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "pane": {"acts": true, "later": true, "is": "the pane with the wrong word cracks and falls out, and behind it is the right one", "needs": "truth", "marks": 2},
+  "number": {"acts": true, "is": "the number in a sun of glass", "needs": "number", "marks": 1},
+  "shatter": {"acts": true, "is": "something hits the window, and it falls apart. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "choir": {"is": "windows beside each other, and in each somebody who says something", "needs": "people", "marks": 3},
+  "halo": {"acts": true, "is": "somebody looks up, and what is believed appears in a halo of light", "needs": "belief", "marks": 1}
+ }
+},
 "line": {
  "idea": "One pen that is never lifted. The line comes in at the left edge, becomes the people and things of the scene and leaves at the right edge, where the next scene takes it up. White paper, black ink and one flat color a little beside its lines.",
  "people": "long loose figures drawn in one go, with one flat color beside the line and a few strokes for the face",

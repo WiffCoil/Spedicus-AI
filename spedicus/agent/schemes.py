@@ -30,13 +30,24 @@ HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thin
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
+TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpillar cricket coin key ring gem pill seed bean kernel chestnut cherry cherries strawberry olive candy lollipop button needle pin nail screw bolt tooth droplet snowflake dice "
+           "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn".split())
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
-                              "would could should what where which there here every some any all its it's a an the and but or so not".split())
+                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's".split())
 
 
 def of(style):
     """The scheme of a style, or None for a style that only paints over the usual film."""
     return ALL.get(style["id"]) if styles.has_scheme(style) else None
+
+
+def scales(thing, also):
+    """How much smaller one of two things has to be drawn when they stand next to each other: {name: scale}. An egg is not as tall as a lion."""
+    if not thing or not also or thing == also:
+        return {}
+    size = lambda name: 3 if name in HUGE else 1 if name.split()[-1] in TINY else 2
+    apart = size(thing) - size(also)
+    return {also if apart > 0 else thing: {1: .72, 2: .5}[abs(apart)]} if apart else {}
 
 
 def fits(scene, shot, say, words):
@@ -50,7 +61,7 @@ def fits(scene, shot, say, words):
 
 def words_of(say):
     """The words of a line that mean something by themselves, in their order."""
-    return list(dict.fromkeys(w for w in re.findall(r"[\w'-]+", say) if len(w) > 2 and w.lower() not in LITTLE and not re.search(r"n't$", w)))
+    return list(dict.fromkeys(w for w in re.findall(r"[\w'-]+", say) if len(w) > 2 and not {w.lower(), re.sub(r"'(s|re|ll|ve|d|m)$", "", w.lower())} & LITTLE and not re.search(r"n't$", w)))
 
 
 def right(say):
@@ -69,6 +80,13 @@ def marks(chosen, say, most):
         if plain and words_of(text) and len(text) <= 18 and len(plain.split()) <= 3 and f" {plain} " in bare and not any(plain in shorts.bare(o) or shorts.bare(o) in plain for o in found.values()):
             found[bare.index(f" {plain} ")] = text
     return [found[at] for at in sorted(found)][:most]
+
+
+def apart(say, one, two, named):
+    """Whether a line speaks of two things, each by itself: "the nest is huge and the egg is heavy", but not "the griffin egg"."""
+    words = [named(w) if w.lower() not in LITTLE else "" for w in re.findall(r"[\w'-]+", say)]
+    a, b = ([n for n, w in enumerate(words) if w == name] for name in (one, two))
+    return bool(one and two and one != two) and all(any(all(abs(n - m) > 1 for m in there) for n in here) and there for here, there in ((a, b), (b, a)))
 
 
 def pair(shot, say, words, named):
@@ -125,7 +143,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
     scheme, seen, told, known = of(style), [], [], set()
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
-        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
+        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or apart(say, shot["thing"], shot["also"], named) or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
         known |= {shot["thing"], shot["also"]}
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
         made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}
@@ -163,6 +181,7 @@ def stage(style, shots, lines, ask, chance, named=lambda text: ""):
                 shot.update(marks=[first, last], thing=now_, also=was_ if was_ != now_ else "")
         if scheme["scenes"][name]["needs"] == "contrast" and shot["also"] in ("", shot["thing"]) and (two := pair({**shot, "also": ""}, say, words_of(say), named)):
             shot.update(also=two[0], thing=two[1])
+        shot["scales"] = scales(shot["thing"], shot["also"]) if scheme["scenes"][name].get("both") else {}
         for extra in ("shout", "label"):
             if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:
                 shot[extra] = ""  # It can be read there already.

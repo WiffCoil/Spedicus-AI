@@ -49,9 +49,12 @@ class StoryboardTests(unittest.TestCase):
         film.drawn = {}
         lines = [{"say": "Look at the big nest with the egg.", "named": ["nest", "egg"], "board": {"about": "egg", "see": "the egg rolls across the ground"}},
                  {"say": "The egg is heavy enough to roll.", "named": ["egg"]},
-                 {"say": "The candle gets hot.", "named": ["candle"], "board": {"about": "candle", "see": "the candle melts"}}]
+                 {"say": "The candle stands by the stove.", "named": ["candle"], "board": {"about": "candle", "see": "the candle melts"}}]
         film.happens(lines, ["nest", "egg", "candle"])
         self.assertEqual([line.get("plan") for line in lines], [None, ("rolls", "egg", ""), ("melts", "candle", "")])
+        lines = [{"say": "Then the egg gets really hot.", "named": ["egg"]}, {"say": "The oven bakes the bread.", "named": ["oven", "bread"]}, {"say": "It is a hot day for the egg.", "named": ["egg"]}]
+        film.happens(lines, ["egg", "oven", "bread"])
+        self.assertEqual([line.get("plan") for line in lines], [("heats up", "egg", ""), ("heats up", "bread", ""), None])
         lines = [{"say": "The hot gas gives off light, but it stops glowing at once.", "named": ["gas"]}]
         film.happens(lines, ["gas"])
         self.assertEqual((lines[0]["plan"], lines[0]["when"]), (("goes dark", "gas", ""), "stops"))
@@ -73,6 +76,8 @@ class StoryboardTests(unittest.TestCase):
         self.assertEqual(storyboard.planned(Film(rows), 4, steps, "You flip a switch.")[0], ("You", "You flip a switch.", "Something."))
         self.assertIn("3. The gas gets hit and lights up. New: Something.", storyboard.told(storyboard.planned(Film(rows), 4, steps, "You flip a switch.")))
         self.assertIn("4. The tube bends into a letter. New: Something.", storyboard.told(storyboard.planned(Film(rows), 4, steps, "You flip a switch.")))
+        they = [{"a_who": "Old storytellers", "b_does": "they paint a griffin.", "c_new": "Something."}] + rows
+        self.assertEqual(storyboard.planned(Film(they), 4, steps, "You flip a switch.")[0][1], "Old storytellers paint a griffin.")
         self.assertEqual(storyboard.planned(Film([rows[0]] * 4), 4, steps, "You flip a switch."), [])
 
     def test_everything_new_is_drawn_and_heard(self):

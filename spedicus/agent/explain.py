@@ -55,7 +55,7 @@ it goes somewhere else. "nowhere" is a bright background, for a number or an ide
 - "f_feels": their face.
 - "g_thing": the thing that the line is about.
 - "h_thing_does": what happens to the thing: falls (from above), flies in, grows, shrinks, shakes, spins, floats away, melts, multiplies, explodes, \
-burns, splashes, jumps, runs, breaks, cracks open, rolls, slides, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
+burns, splashes, jumps, runs, breaks, cracks open, rolls, slides, heats up, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
 - "i_thing_feels": calm.
 - "j_size": how big the thing is: small, big or giant.
 - "k_camera": "close on thing" to look at it, "close on face" for a feeling, "zoom out" to show how many or how big, "zoom in" for a surprise, \
@@ -328,6 +328,18 @@ TURN = stories.telling("suspect number one two three first second third")  # The
 EMPTY = re.compile(r"\W*(?:this is (?:real|true|it)|(?:there (?:is|are) )?so (?:much|many)(?: of (?:it|them))?(?: there)?|it is (?:there|real|true)|that is (?:it|true|real)|look at (?:it|that|this))\W*", re.I)  # Said, and nothing told.
 
 
+def pointed(say, before, steps):
+    """ "The heat makes that water turn into steam" points at water nobody has heard of yet. Then it is just "the water"."""
+    known = stories.telling(before)
+
+    def the(found):
+        word = found[2]
+        if stories.telling(word) & known or not re.search(rf"\b(?:the|an?|of|its|every)\s+(?:\w+\s+)?{re.escape(word)}\b", steps, re.I):
+            return found[0]
+        return ("The " if found[1][0].isupper() else "the ") + word
+    return re.sub(r"\b(that|this|those|these) (\w+)\b", the, say, flags=re.I)
+
+
 def echoes(say, other, most=4):
     """Whether two lines share a whole run of words, as in "a joke about a fake egg all along" twice. That is heard at once."""
     one_, two = shorts.bare(say).split(), f" {shorts.bare(other)} "
@@ -457,6 +469,10 @@ class Film(cartoon.Cartoon):
         for line in lines:
             line.pop("guess", None)
         self.join(lines, checked)
+        for n, line in enumerate(lines):
+            if (short := pointed(line["say"], " ".join(l["say"] for l in lines[:n]), self.steps)) != line["say"]:
+                checked[:] = [(short, p) if s == line["say"] else (s, p) for s, p in checked]
+                line["say"] = short
         for first, two in zip(lines, lines[1:]):  # "So ... So ..." sounds like somebody who reads a list.
             begins = re.match(r"(so|but|now|then|and)\b,? ", two["say"], re.I)
             if begins and re.match(rf"{begins[1]}\b", first["say"], re.I) and two is not lines[-1] and "?" not in two["say"]:
@@ -476,7 +492,18 @@ class Film(cartoon.Cartoon):
             self.diary.append(f"- The end does not answer the question: {wrong}\n  The answer: {right}")
         else:
             right = ""
-        if len(lines) > 3 and not self.ends(lines):  # Without an end, it just stops.
+        closed = False
+        if len(lines) > 4 and self.steps and "?" in lines[-1]["say"]:  # It stopped with a question, and nobody answered.
+            surprise = self.steps.splitlines()[-1].lstrip("- ")
+            about = stories.telling(surprise) - stories.telling(f"{self.question} {' '.join(l['say'] for l in lines[:-1])}")
+            if stories.telling(lines[-1]["say"]) & about and (proof := self.holds(surprise, lines[-1]["say"])[0]):  # "What if the shell had a crack?" The last fact knows.
+                lines.append({"say": surprise, "show": lines[-1]["show"], "ok": True})
+                checked.append((surprise, proof))
+                self.diary.append(f"- It ended with a question. Now it is answered: {surprise}")
+                closed = True
+            else:
+                self.diary.append(f"- It ended with a question, and that is no end: {lines.pop()['say']}")
+        if len(lines) > 3 and not closed and not self.ends(lines):  # Without an end, it just stops.
             end = " ".join(self.ask(ROLE, (f"The answer, which the last line has to give: {right}\n\n" if right else "") + END.format(question=self.question, lines="\n".join(l["say"] for l in lines), asked=RIDDLE["question"], first=RIDDLE["lines"][0], last=RIDDLE["lines"][-1]), shorts.LINE)["say"].split())
             borrowed = stories.telling(end) & (stories.telling(" ".join(RIDDLE["lines"])) - stories.telling(" ".join(l["say"] for l in lines)) - stories.telling("relax going might"))
             if len(borrowed) < 2 and not any(shorts.repeats(end, l["say"]) for l in lines) and not (right and self.astray(end)) and (proof := self.holds(end, lines[-1]["say"])[0]):
@@ -567,8 +594,8 @@ class Film(cartoon.Cartoon):
         return shorts.repeats(say, other) or len(one & two) > 2 and len(one & two) >= .6 * min(len(one), len(two))
 
     def ends(self, lines):
-        """Whether the last line closes the story. That it names the same thing again says nothing: every line does."""
-        return bool(re.match(r"(so|and that|next time|now you|case closed|there)\b|but\b.*\bstill\b", lines[-1]["say"], re.I)
+        """Whether the last line closes the story. That it names the same thing again says nothing: every line does. A question closes nothing."""
+        return "?" not in lines[-1]["say"] and bool(re.match(r"(so|and that|next time|now you|case closed|there)\b|but\b.*\bstill\b", lines[-1]["say"], re.I)
                     or re.match(r"now\b", lines[-1]["say"], re.I) and len(stories.telling(lines[-1]["say"]) & stories.telling(lines[0]["say"])) > 1)
 
     def join(self, lines, checked):
@@ -581,6 +608,8 @@ class Film(cartoon.Cartoon):
         for n in range(2, len(lines)):
             say, before = lines[n]["say"], [l["say"] for l in lines[:n]]
             if LINKED.match(say) or stories.telling(say) & stories.telling(" ".join(before[-2:])) or "?" in say:
+                continue
+            if "?" in before[-1] and any(len(stories.telling(say) & stories.telling(step)) > 1 for step in self.steps.splitlines()):  # It answers what was just asked.
                 continue
             self._go_on()
             new = " ".join(self.ask(ROLE, LINK.format(question=self.question, lines="\n".join(f"{k}. {l['say']}" for k, l in enumerate(lines, 1)), number=n + 1, before=n, say=say), shorts.LINE)["say"].split())
