@@ -27,7 +27,31 @@ of people as angles. `scheme_ID.js` draws one of them.
 
 `later` keeps a scene out of the first picture, where the title is, and `becomes` marks the one that shows what turns into what.
 
+A scene with `"acts": true` can show something happening to the thing. A line in which something happens only gets one of those.
+
 Styles without a `scheme_ID.js` still paint over the usual 3D film with a filter from `looks.js`.
 
 To add one, write its scenes into `schemes.json` and draw them in `scheme_ID.js`, with `end`, `turn`, `caption` and `cover`. If a scene would
 work just as well in another style, it is not finished. `tests/test_places_and_schemes.py` checks that nothing is missing.
+
+To see a whole style on one picture, without a story or a model:
+
+```bash
+python scripts/look_at_style.py neon neon.jpg
+```
+
+With `--deeds` it shows everything that can happen to a thing instead: it cracks open, rolls, goes dark. Look at both before a style is finished.
+
+## The storyboard (`storyboard.py`)
+
+A small model that looks for pictures afterwards takes a word of the line and shows that. So the pictures come first:
+
+1. **Plan.** Before he writes, he plans the scenes: who does what, and what is new in it. One of the three tries is told freely, two follow the plan.
+2. **Storyboard.** When the lines are finished, he says for all of them at once what each talks about and what one sees. That is how "it" gets a picture.
+3. **Read.** The program reads from the words of a line what happens to which thing: "the egg is heavy enough to roll" is an egg that rolls.
+   What another line tells belongs to that line.
+4. **Check.** Each picture is laid next to its line. What the line does not talk about is taken out, what it names is put in, and no two pictures
+   in a row are the same. What was changed is in `how-it-was-written.txt`.
+
+To teach him something new that can happen, add its words to `DEEDS` and its name to `NEW` and `SOUNDS`, and draw it in `scheme.js` (`S.deed`, `S.effect`) and in
+`act.js`. `tests/test_storyboard.py` checks that nothing is missing.

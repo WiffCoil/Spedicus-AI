@@ -166,6 +166,8 @@ class ExplainTests(Base):
             asked.append(request)
             if shape is None:
                 return "\n".join(f"{n}. {say}" for n, say in enumerate(says, 1))
+            if "scenes" in shape["properties"]:
+                return {"scenes": [{"a_who": "You", "b_does": "bite.", "c_new": "It is bitter."}] * 6}  # Six times the same is no plan.
             if "kind" in shape["properties"]:
                 return {"kind": "invention"}
             if "b_steps" in shape["properties"]:
@@ -200,6 +202,28 @@ class ExplainTests(Base):
         told = next(a for a in asked if a.startswith("You explain things so well"))
         self.assertIn("- it is not so\n", told)  # What was wrong goes into the story the right way.
         self.assertNotIn("blue", told.split("Now another one")[1])
+
+    def test_the_ground_is_no_thing_to_draw(self):
+        """For a line about an egg in the dirt he painted "dirt", which took ten minutes and lay beside the egg."""
+        film, asked, ask = self.film(), [], None
+        film.words, ask = mock.Mock(learn=lambda word, about: asked.append(word)), film.ask
+        film.ask = lambda role, request, shape, **more: {"a_things": [["dirt", "rusty anvil"]], "lines": [[]]} if shape is explain.PROPS else ask(role, request, shape, **more)
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            film.props([{"say": "The egg lies in the dirt beside a rusty anvil.", "who": "narrator"}])
+        self.assertIn("rusty anvil", asked)
+        self.assertNotIn("dirt", asked)
+
+    def test_a_guess_may_be_wrong_if_the_next_line_says_so(self):
+        """"A baby lion with wings" was left out as not true, and then "that guess is wrong" meant nothing."""
+        for say in ("But nobody has ever seen one, so that guess is wrong.", "Nope. It is the steam.", "But that isn't true.", "That's not it."):
+            self.assertTrue(explain.REFUTED.search(say), say)
+        for say in ("That is right where the steam hides.", "This is true for bread, too.", "The gas is right there.", "Now the toast is done."):
+            self.assertFalse(explain.REFUTED.search(say), say)
+        says = ["You bite into a cocoa bean, and it is bitter.", "Everybody thinks that a cocoa bean is full of sugar.", "Nope, a cocoa bean is full of fat.", "Workers roast them until they smell sweet.", "And that's how a bitter bean becomes chocolate."]
+        script = self.story(says, {says[0], *says[2:]})[1]
+        self.assertIn(says[1], [l["say"] for l in script["lines"]])
+        script = self.story(says, {says[0], *says[3:]})[1]  # Nobody puts it right any more: then it is not said either.
+        self.assertNotIn(says[1], [l["say"] for l in script["lines"]])
 
     def test_a_story_has_a_whole_question_and_an_end(self):
         says = ["You bite into a cocoa bean, and it is bitter.", "Why?", "But farmers dry the beans in the sun for seven days.", "Then the beans go into bags and are shipped."]
