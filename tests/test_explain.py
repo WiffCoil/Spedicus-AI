@@ -259,6 +259,10 @@ class ExplainTests(Base):
             self.assertEqual(explain.card_of(topic), "", topic)
         for said, is_one in (("how dragons fly", True), ("dragonflies", False), ("the komodo dragon", False), ("dragon fruit", False), ("vampire bats", False), ("a werewolf", True), ("cats", False)):
             self.assertEqual(bool(explain.LEGEND.search(said)), is_one, said)
+        for topic, about in (("why do I hate my own voice on recordings", "voice"), ("why are mosquitoes biting me", "mosquito"), ("why do bees die when they sting", "honeybee"), ("the great emu war", "australia"), ("why does time fly when you get older", "years")):
+            self.assertIn(about, explain.card_of(topic).lower(), topic)
+        for topic in ("how phones work", "a video about pigs", "how bees make honey", "why do cats bite", "why does the sky turn black at night", "how chess was invented"):
+            self.assertEqual(explain.card_of(topic), "", topic)
         for say in ("It's just a drawing.", "Griffins do not exist.", "The shell is just flat paper.", "The old stories were made up.", "So now you know dragons are fake and never flew."):
             self.assertTrue(explain.NOT_REAL.search(say), say)
         for card in explain.CARDS.values():
