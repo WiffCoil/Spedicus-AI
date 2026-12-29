@@ -346,6 +346,18 @@ do, how they feel, what the camera does. You get the same kind of folder as for 
   from Spedicus itself and nothing from the internet.
 - The stories are made up. For facts, ask for a short video, which looks them up and checks them.
 - It takes 10 to 40 minutes, depending on your graphics card. A bigger model tells better stories.
+
+## Stories without words
+
+Ask *"Make a video without words"* or *"a story with just music about an octopus that wants a cookie"*. Animals act it out: they walk, jump,
+fall, cry and hug, and a thought bubble shows what somebody wants. Nobody speaks until the voice at the end asks to subscribe.
+
+- Whom you name plays it. For the rest Spedicus casts the story himself, and he leaves out who played in his last films.
+- There are four kinds: somebody small who helps a stranger, two rivals, a strange egg, and a lonely monster.
+- One melody goes through the whole story. It is slow and sad when things are, and quick when they go well. It is made on your computer, so there is
+  nothing to license. Your own music file works too.
+- It takes a few minutes, needs no graphics card and no internet once the parts are installed, and is always in one of his drawn styles.
+
 ## Check-up
 
 ```

@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, stories, styles, town, web, youtube, wordbook
+from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, silent, stories, styles, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -91,6 +91,7 @@ SPECS = [
           seconds=("integer", "Length, 20 to 80. Default 40."),
           voice=("string", "Who tells it. Default puck. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default), calm, curious, upbeat, tense, or effects for sound effects without music."),
+          words=("boolean", "false if the user wants a story without words: animals act it out, with only music. Default true."),
           channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you."),
           people=("string", "super toon (default): drawn, with thick lines and huge eyes. painted film: painted faces, almost real. Only if the user asks for them.")),
     _spec("show_styles", "Show the user a picture of all your art styles with their titles. Use it when they ask which art styles you have or know, or want to choose one.", []),
@@ -390,6 +391,8 @@ class Toolbox:
                       if last < book["total"] else "")
 
     def make_short(self, topic, seconds=45, script="", pictures="", voice="heart", look="animated", music="auto", only_script=False, style=""):
+        if not script.strip() and not pictures.strip() and silent.ASKED.search(self.asked):
+            return self._silent(topic, seconds, voice, music, style)
         if not script.strip() and not pictures.strip() and (explain.UP_TO_YOU.fullmatch(topic.strip()) or explain.left_to_him(self.asked)):
             topic = explain.own_idea(self.home, keep=not self.private)
             self.tell(f"My idea: {topic}")
@@ -415,7 +418,19 @@ class Toolbox:
                 f"Title: {made['title']}\nScript: {' '.join(l['say'] for l in made['lines'])}\n"
                 + "\n".join(f"Tell the user: {note}" for note in line.notes))
 
-    def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people=""):
+    def _silent(self, idea, seconds, voice, music, style="", channel=""):
+        """A story without words, which animals act out to music."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
+            film = silent.Film(self, self.asker, self.judge, temp)
+            film.style = styles.find(style) if style.strip() else styles.wanted(self.asked)
+            folder, made, length = film.make(silent.bare(idea), min(70, max(25, int(seconds))), voice=voice, music=music.strip() or "auto", channel=channel)
+        self.made.append(folder / "video.mp4")
+        return (f"Made a {length:.0f} second story without words: {folder / 'video.mp4'}\nArt style: {film.style['title']}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
+                f"What happens: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
+
+    def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people="", words=True):
+        if str(words).lower() == "false" or silent.ASKED.search(self.asked):
+            return self._silent(idea, seconds, voice, music, channel=channel.strip())
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = (town.Town if town.is_town(idea) else cartoon.Cartoon)(self, self.asker, self.judge, temp)
             chosen = styles.find(people) or styles.wanted(self.asked)

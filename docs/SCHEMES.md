@@ -55,3 +55,19 @@ A small model that looks for pictures afterwards takes a word of the line and sh
 
 To teach him something new that can happen, add its words to `DEEDS` and its name to `NEW` and `SOUNDS`, and draw it in `scheme.js` (`S.deed`, `S.effect`) and in
 `act.js`. `tests/test_storyboard.py` checks that nothing is missing.
+
+## Stories without words (`silent.py`, `stage/tale.js`)
+
+`silent.py` holds the shapes of the stories, the menus he casts them from, and `ACTS`: how long each performance takes and what is heard in it.
+`tale.js` performs them. It remembers where everybody stands from one performance to the next. The scheme draws the place and paints the animals. For
+that it exports one more line, and then `styles.py` knows that the style can tell such a story:
+
+```js
+return {scenes, tale: {scene: 'scenery', y: FLOOR, put: (cut, tall) => S.put(cut, painted(cut), tall)}, ...};
+```
+
+`scene` is the plainest scene of the scheme, which is drawn without anybody in it, `y` is the floor, and `put` paints one thing as tall as it is told.
+A new performance needs a function in `tale.js` and a line in `ACTS`; `tests/test_silent.py` checks that both are there.
+
+`stage/eyes.json` says where the eyes are in each animal's picture: x, y and size, as parts of its width and height. `tale.js` draws living eyes there,
+which look at what matters, blink, cry and glare. Whoever is to act needs an entry, and the same test checks that.

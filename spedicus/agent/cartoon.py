@@ -463,6 +463,7 @@ class Cartoon(shorts.Line):
     sets = {}  # The places that were designed for this film, see places.py.
     toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
     sounds = SOUNDS
+    tale = None  # Who acts in a story without words; see silent.py.
 
     # 1. The story
 
@@ -1003,10 +1004,14 @@ class Cartoon(shorts.Line):
 
     def mix(self, spoken, cues, starts, length, mood):
         self.box.tell("7. Making the music and the sounds.")
+        self.sounds_job({"length": length, "seed": self.topic, "mood": mood, "own": "", "places": [],
+                         "voice": [[str(self.temp / f"{n}.wav"), start] for n, start in enumerate(starts)],
+                         "cues": [[kind, at, 1, n % 5] for n, (kind, at) in enumerate(cues)]})
+
+    def sounds_job(self, what):
+        """Have sound_worker.py write mix.wav."""
         job = self.temp / "sound.json"
-        job.write_text(json.dumps({"length": length, "seed": self.topic, "mood": mood, "own": "", "places": [],
-                                   "voice": [[str(self.temp / f"{n}.wav"), start] for n, start in enumerate(starts)],
-                                   "cues": [[kind, at, 1, n % 5] for n, (kind, at) in enumerate(cues)]}), encoding="utf-8")
+        job.write_text(json.dumps(what), encoding="utf-8")
         addons.work(self._addon("voice"), "sound", job, self.temp, stopping=self.box.stopping)
 
     def film(self, lines, shots, spoken, mood):
@@ -1018,7 +1023,7 @@ class Cartoon(shorts.Line):
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
         self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": self.folk.own if self.folk else {},
-                    "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style)}, self.temp)
+                    "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), **({"tale": self.tale} if self.tale else {})}, self.temp)
         if lettering := styles.job(self.style):
             shutil.copy(styles.FONTS / lettering["font"], self.temp)
         (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together, self.style),
