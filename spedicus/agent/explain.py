@@ -364,6 +364,32 @@ def alive(thing):
     return bool(thing and (LEGEND.search(thing) or emoji and ord(emoji[0]) in art.ANIMALS and not built(thing)))
 
 
+# The young of an animal look like it and are smaller. A piglet drawn from what he found online looked like a dog.
+YOUNG = {"piglet": "pig", "kitten": "cat", "puppy": "dog", "calf": "cow", "lamb": "sheep", "foal": "horse", "cub": "bear", "duckling": "duck", "fawn": "deer"}
+COUNTS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "several": 4, "dozen": 10, "many": 6, "hundred": 10, "thousand": 10, "million": 10}
+MOST = 10  # More of them nobody counts.
+
+
+def young(name):
+    """The grown animal of a young one, or ""."""
+    return YOUNG.get("puppy" if name == "puppies" else "calf" if name == "calves" else one(name), "")
+
+
+def many(say, thing):
+    """How many of a thing a line tells of: 6 for "her six piglets", 10 for "twenty thousand big birds" about an emu, and 0 if it does not say."""
+    row, name = shorts.bare(say).split(), one(shorts.bare(thing).split()[-1]) if thing else ""
+    for n, word in enumerate(row):
+        if one(word) != name and not (word in ("birds", "animals") and (name in ("emu", "ostrich") or alive(thing))) or not word.endswith(("s", "ies", "ves")):
+            continue
+        for back in range(n - 1, max(-1, n - 5), -1):
+            if row[back] in ("a", "an", "the", "and", "in", "kinds", "miles", "years", "is", "was", "are", "were"):
+                break
+            count = COUNTS.get(row[back]) or COUNTS.get(row[back].rstrip("s")) or (int(row[back]) if row[back].isdecimal() and len(row[back]) < 4 else 0)
+            if count > 1:
+                return min(count, MOST)
+    return 0
+
+
 def role(say):
     """Who does what a line tells, if it names somebody: "She got a judge". A line that talks to "you" shows you, unless you are the king in it."""
     found = sorted((m.start(), -len(m[0]), who) for who, words in ROLES.items() if (m := words.search(say)))
@@ -535,6 +561,7 @@ class Film(cartoon.Cartoon):
     ending, solid, together, question, steps, cover, by_heart, star, home, shape, scenes = cartoon.ENDING, True, 2, "", "", None, True, "", "", SHAPES["riddle"], ()
 
     def __init__(self, *args):
+        self.count = {}
         super().__init__(*args)
         self.taken = []
         self.card = {}  # What the storybook knows about the question.
@@ -1060,6 +1087,9 @@ class Film(cartoon.Cartoon):
             self._go_on()
             if name in BUILT:
                 cast[name] = {"alive": False, "looks": name}
+            elif name and name not in cast and (grown := young(name)):
+                if file := realistic.find(grown, self.box.home, loose=False):
+                    cast[name], self.drawn[name] = {"alive": False, "looks": name}, realistic.art(file)
             elif name and name not in cast and (file := self.fresh_thing(name, name) or realistic.find(name, self.box.home, loose=False)):
                 cast[name], self.drawn[name] = {"alive": False, "looks": name}, realistic.art(file)
             elif name and emoji and name not in cast and (file := art.still(self.box.home / "art", emoji, self.box.online)):
@@ -1072,6 +1102,7 @@ class Film(cartoon.Cartoon):
             return unicodedata.name(emoji[0], "").lower()
 
         self.star = (star if star in BUILT else called(star)) if star else ""
+        self.count = {}  # How many there are of a thing, as the story has told.
         if not fetched(self.star, star):
             self.star = ""
         self.old = bool(AGE.search(whole))
@@ -1276,7 +1307,11 @@ class Film(cartoon.Cartoon):
             shot.update(who=acts, does="stands" if shot["who"] == "nobody" else shot["does"])
         elif self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
             shot["who"] = "you"  # One person to follow, from the first picture to the last.
-        shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"]), "")
+        shot["also"] = next((name for name in [*own, *mine] if name != shot["thing"] and one(name) != one(shot["thing"])), "")
+        same = {one(shot["thing"]), young(shot["thing"])} - {""}
+        if count := many(say, shot["thing"]):  # "Her six piglets" are six, also when the next line calls them "the piglets".
+            self.count[one(shot["thing"])] = count
+        shot["many"] = count or self.count.get(one(shot["thing"]), 0) if shot["thing"] and (count or any(w != one(w) and one(w) in same for w in shorts.bare(say).split())) else 0
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.
         shot["shout"] = number[0].strip() if number and len(number[0]) <= 8 else ""
         if shot["thing_does"] in SILLY or shot["thing_does"] == "floats away" and not re.search(r"\b(float|ris|rose|fl[iy]|flew|drift|lift|carr|blow)", line["say"], re.I):

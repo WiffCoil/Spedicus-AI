@@ -75,7 +75,11 @@ const DEEDS = {
   'comes out'(g, t, T, E, o) { const k = later(t, E - .2, 1), a = o.also ? o.also.position : new THREE.Vector3(g.position.x - 1.2, g.position.y, g.position.z); g.position.lerp(a, 1 - k); g.position.y += .5 * Math.sin(k * 3.14); g.scale.multiplyScalar(.2 + .8 * k); g.visible = k > .02; },
   'is cut open'(g, t, T, E) { if (g.thing.open) g.thing.open(later(t, E - .15, .7)); g.scale.multiplyScalar(1.12); }};
 
+// The young look like the grown ones. How small they are comes with the shot.
+const YOUNG = {piglet: 'pig', kitten: 'cat', puppy: 'dog', puppie: 'dog', calf: 'cow', calve: 'cow', lamb: 'sheep', foal: 'horse', cub: 'bear', fawn: 'deer', duckling: 'duck'};
+const grownUp = name => name.split(' ').map(w => YOUNG[w] || YOUNG[w.replace(/s$/, '')] || w).join(' ');
 function actThing(name) {
+  if (!actBook[name]) name = grownUp(name);
   let g = actBook[name] ? actBook[name]() : typeof solidThing == 'function' ? solidThing(name) : null;  // What he drew himself comes first.
   if (!g) { const w = name.split(/[ -]/), k = w.find(q => BEASTS[q]) || w.find(q => BIRDS[q]) || w.find(q => FISH[q]); g = k ? BEASTS[k] ? beast(k) : BIRDS[k] ? bird(k) : fish(k) : null; }
   if (!g) return null;
@@ -156,7 +160,7 @@ function actBuild(s) {
       const spot = actSpot(g, a.home, turn, size, {size: {grows: 1.35, 'is cut open': 1.12}[s.thing_does] || 1.06, open: s.thing_does == 'is cut open', eye}, a.room, a.taken); if (spot && !(real > 3 && spot.big < size)) { a.home = spot.at; g.big = size = spot.big; a.taken.push(spot.round); }
     } w.add(g); { const v = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()); a.wide = clamp(v.x * size / 2, .05, 1.5); a.deep = clamp(v.z * size / 2, .05, 1.5); }  // How far apart the hands are that hold it.
     if (a.p && a.home && TOUCH[s.does] && !below && !r.sits && !r.swims && s.size != 'giant') a.by = actBy(a);
-    if (s.thing_does == 'multiplies' && a.home) a.more = [[-.62, .1], [.62, .05], [-.3, .62], [.36, .6], [0, -.7], [-.8, -.6], [.85, -.65]].map(([x, z], i) => { const m = actThing(name); m.big = size * .62; m.position.set(a.home[0] + x, a.home[1] > .3 ? 0 : a.home[1], a.home[2] + z); const spot = loose && actSpot(m, m.position.toArray(), i * 1.3, m.big, {size: 1.2}, a.room, a.taken); if (spot) { m.position.set(...spot.at); m.big = spot.big; a.taken.push(spot.round); } m.rotation.y = i * 1.3; m.visible = false; w.add(m); return m; });
+    if ((s.thing_does == 'multiplies' || s.many > 1) && a.home) a.more = [[-.62, .1], [.62, .05], [-.3, .62], [.36, .6], [0, -.7], [-.8, -.6], [.85, -.65]].slice(0, s.thing_does == 'multiplies' ? 7 : s.many - 1).map(([x, z], i) => { const m = actThing(name); m.big = size * .62; m.position.set(a.home[0] + x, a.home[1] > .3 ? 0 : a.home[1], a.home[2] + z); const spot = loose && actSpot(m, m.position.toArray(), i * 1.3, m.big, {size: 1.2}, a.room, a.taken); if (spot) { m.position.set(...spot.at); m.big = spot.big; a.taken.push(spot.round); } m.rotation.y = i * 1.3; m.visible = false; w.add(m); return m; });
     a.burst = actBurst(s.thing_does == 'splashes' ? '#6fc6ff' : s.thing_does == 'explodes' ? '#ff9a2b' : '#c9b79c'); a.burst.go(0); w.add(a.burst); a.fire = actFire(g.high * size); a.fire.visible = false; w.add(a.fire); a.rays = actLines(); a.rays.go(0, 0); w.add(a.rays);
     if (s.thing_does == 'heats up') {  // It turns red, in colors of its own, and the air above it trembles.
       const own = new Map(), red = new THREE.Color('#ff4a14'), waves = [-1, 0, 1].map(x => tube(Array.from({length: 9}, (_, i) => [.035 * Math.sin(i * 1.1), i * .05, 0]), .012, '#ff8a3c', {see: .9, at: [x * .13, 0, 0]}));
@@ -182,10 +186,11 @@ function actCamera(a, t, T, E) {
   if (!p && !a.below) { from.x += (focus.x - look.x) * .8; look.lerp(focus, .8); }  // Nobody stands beside it, so it may fill the picture.
   const far = from.distanceTo(look), wide = !p && !a.below ? Math.min(far, Math.max(2.6, size * 3.3)) : far, late = a.long > 3.6 && t > a.long * .56, half_ = late ? (t - a.long * .56) / (a.long * .44) : a.long > 3.6 ? t / (a.long * .56) : t / a.long;
   let half = half_, kind = s.camera; if (late) kind = {'close on thing': 'push in', 'close on face': 'zoom out', 'push in': g ? 'close on thing' : 'close on face', 'zoom in': 'zoom out', 'zoom out': g ? 'close on thing' : 'close on face', shake: 'close on face'}[kind] || kind;  // Nothing is looked at from one side for long.
-  if (kind == 'close on face' && !p) kind = 'close on thing'; if (kind == 'close on thing' && (!g || !a.home)) kind = p ? 'close on face' : 'push in';
+  if (s.many > 1 && g && a.home && kind != 'close on face') kind = 'the herd'; if (kind == 'close on face' && !p) kind = s.many > 1 ? 'the herd' : 'close on thing'; if (kind == 'close on thing' && (!g || !a.home)) kind = p ? 'close on face' : 'push in';
   const inside = s.thing_does == 'is cut open' && g && a.home && t > E + .15; if (inside) { kind = 'close on thing'; half = clamp((t - E) / Math.max(1, a.long - E)); }  // What is inside fills the picture.
   const side = (a.n % 2 ? 1 : -1) * (late ? -1 : 1), turn = side * mix(.2, -.06, half);
   let c, l; if (kind == 'close on face') { p.updateMatrixWorld(true); const f = p.head.localToWorld(new THREE.Vector3(0, .27, 0)); [c, l] = near(f, mix(2.5, 2.15, half), turn * .8, .05); } else if (kind == 'close on thing') [c, l] = near(focus, Math.max(inside ? 1.2 : 1.5, size * (inside ? 2.65 : 2.5)) * mix(1.06, .92, half), inside ? side * mix(.12, -.06, half) : turn * 1.7, size * .22);
+  else if (kind == 'the herd') [c, l] = near(focus, Math.max(3.4, size * 4.2) * mix(1.04, .92, half), turn, size * .5 + .5);  // All of them are to be seen.
   else { const k = kind == 'zoom in' ? mix(1, .62, late ? 1 : later(t, E - .1, .3)) : kind == 'zoom out' ? mix(.6, 1.06, late ? 1 : later(t, E - .1, .55)) : mix(1.04, .88, half); [c, l] = near(look.clone().lerp(focus, clamp(1.05 - k) * (a.below ? .5 : .9)), wide * k, turn, 0); }
   if (kind == 'shake' || ['explodes', 'falls', 'breaks'].includes(s.thing_does) && !late) { const k = t > E ? Math.exp(-(t - E) * 5) * .07 : 0; c.x += k * wob(T, 11); c.y += k * wob(T, 13, 1); }
   if (LOOK.now && LOOK.now.tiny && !a.below) { const v = c.clone().sub(l), d = v.length(); v.y = 0; v.normalize().multiplyScalar(d * 1.12); c = l.clone().add(v); c.y = l.y + d * .62; }  // Looked down at, like into a doll's house.
@@ -216,7 +221,7 @@ function actFrame(n) {
     const o = {long, stands: REAL[s.thing], burst: a.burst, fire: a.fire, rays: a.rays, more: a.more || [], pool: a.pool, also: a.also, dark: k => { a.dark = k; }, hot: (k, T) => { if (a.hot) a.hot(k, T); }, ice: k => { if (a.ice) { a.ice.visible = k > .02; a.ice.scale.set(1, Math.max(.01, k), 1); } }}, deed = s.thing_does == 'multiplies' && !a.more || REAL[s.thing] && FIXED.has(s.thing_does) ? 'sits' : s.thing_does; g.visible = true; g.scale.setScalar(g.big);
     if (a.home) { g.position.set(...a.home); g.rotation.set(0, g.thing.flat ? .12 : p ? -.55 : -.4, 0); }
     else { p.updateMatrixWorld(true); const l = p.arms[0].hand.getWorldPosition(new THREE.Vector3()), q = p.arms[1].hand.getWorldPosition(new THREE.Vector3()), one = s.does == 'throws'; g.position.copy(one ? q : l.add(q).multiplyScalar(.5)); g.position.y += s.does == 'gives' ? .035 : -g.high * g.big * .42; g.position.z += s.does == 'gives' ? .05 : s.does == 'hugs' ? -.1 : .05; g.rotation.set(0, a.turn, 0); if (one && t > E) { const k = t - E; g.position.x += k * 2.6; g.position.y += k * 1.9 - k * k * 2.2; g.rotation.z = -k * 7; } if (s.does == 'eats') g.scale.multiplyScalar(1 - .45 * clamp((t - E) / 2)); }
-    for (const m of [a.burst, a.fire, a.rays]) m.position.copy(g.position); a.rays.position.z -= .3; (DEEDS[deed] || DEEDS.sits)(g, t, T, E, o); g.live(T, ['runs', 'flies in', 'jumps'].includes(deed)); (a.more || []).forEach(m => m.live(T, false));
+    for (const m of [a.burst, a.fire, a.rays]) m.position.copy(g.position); a.rays.position.z -= .3; if (s.many > 1 && deed != 'multiplies') DEEDS.multiplies(g, t, T, -.6, o); (DEEDS[deed] || DEEDS.sits)(g, t, T, E, o); g.live(T, ['runs', 'flies in', 'jumps'].includes(deed)); (a.more || []).forEach(m => m.live(T, false));
   }
   if (a.also) a.also.live(T, false);
   actCamera(a, t, T, E); TOON.time = T; TOON.draw(); pen.imageSmoothingQuality = 'high'; pen.drawImage(actGL, 0, 0, 1080, 1920); LOOKS.over(pen); if (a.dark) { pen.fillStyle = `rgba(6,7,24,${.66 * a.dark})`; pen.fillRect(0, 0, 1080, 1920); }
@@ -228,7 +233,7 @@ function actFrame(n) {
 let actJob = null;
 async function actOpen(job) {
   actJob = job; await LOOKS.choose(job); TOON.start(actGL); actShots.length = 0; actShots.push(...job.shots);
-  for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || !(typeof solidThing == 'function' && solidThing(name)))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
+  for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || !(typeof solidThing == 'function' && solidThing(grownUp(name))))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
   for (const s of job.shots) if (s.picture) { const im = new Image(); await new Promise(k => { im.onload = im.onerror = k; im.src = s.picture; }); if (im.width) s.im = im; }
 }
 window.open_ = async job => { actSets = job.sets || {}; return actOpen(job); }; window.frame = actFrame;
