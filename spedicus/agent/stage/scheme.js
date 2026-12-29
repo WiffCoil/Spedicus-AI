@@ -23,8 +23,9 @@ const SCHEME = (() => {
   Object.assign(S, {cl, lerp, ss, back, hit, rnd, hash, P, ell, poly, cnv, at, cam, keep, make, say, wide, grain, TAU});
 
   // ---- cut-outs: the things and the furniture are built in 3D, so every scheme can look at them from where it likes, and then draw them its own way ----
+  // What glows is black by itself. Its light is its colour.
   const plainly = new Map(), LIGHT = [-.45, .62, .64];
-  const plainer = m => { if (!m || m.isShaderMaterial) return m; if (!plainly.has(m)) { const q = new THREE.MeshBasicMaterial({color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, toneMapped: false}); plainly.set(m, q); } return plainly.get(m); };
+  const plainer = m => { if (!m || m.isShaderMaterial) return m; if (!plainly.has(m)) { const light = x => x ? x.r + x.g + x.b : 0, q = new THREE.MeshBasicMaterial({color: light(m.emissive) * (m.emissiveIntensity ?? 1) > light(m.color) ? m.emissive : m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, toneMapped: false}); plainly.set(m, q); } return plainly.get(m); };
   let bumps = null;
   // {w, h, rgb, a, n}: colours without light, what is covered, and which way it faces. high and wide are in metres of the stage.
   function shoot(g, o) {
@@ -96,7 +97,7 @@ const SCHEME = (() => {
     if (d.built < 1) { const n = 6, k = d.built * n, full = Math.floor(k); for (let i = 0; i <= full && i < n; i++) { const u = i < full ? 1 : k - full, y = -h * (i + 1) / n * 1.04; g.save(); g.translate((i % 2 ? 1 : -1) * (1 - u) * w * .8, -(1 - u) * h * .5); g.beginPath(); g.rect(-far, y, far * 2, h / n * 1.04 + (i ? 1 : far)); g.clip(); draw(); g.restore(); } }
     else if (d.crack) { const y = -h * .54, n = 8, zig = up => { g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo((i / n - .5) * w * 1.3, y + (i % 2 ? 1 : -1) * h * .055); g.lineTo(far, y); g.lineTo(far, up ? -far : far); g.lineTo(-far, up ? -far : far); g.lineTo(-far, y); g.closePath(); g.clip(); }; g.save(); zig(false); draw(); g.restore(); g.save(); g.translate(w * .05 * d.crack, -h * (.02 + .15 * d.crack)); g.translate(w * .4, y); g.rotate(.32 * Math.max(0, d.crack - .1)); g.translate(-w * .4, -y); zig(true); draw(); g.restore(); }
     else draw();
-    g.filter = 'none'; if (d.ice) { g.globalAlpha *= d.ice; const a = w * .62, b = h * 1.08; g.fillStyle = 'rgba(170,226,255,.42)'; g.strokeStyle = 'rgba(240,252,255,.9)'; g.lineWidth = Math.max(1, h * .018); g.beginPath(); g.roundRect(-a, -b, a * 2, b + h * .02, h * .06); g.fill(); g.stroke(); g.beginPath(); for (const x of [-.7, -.5]) { g.moveTo(a * x, -b * .55); g.lineTo(a * (x + .3), -b * .88); } g.stroke(); } g.restore(); };
+    g.filter = 'none'; if (d.ice) { g.globalAlpha *= d.ice; const a = w * .62, b = h * 1.08; g.fillStyle = (S.on && S.on.ice) || 'rgba(170,226,255,.42)'; g.strokeStyle = 'rgba(240,252,255,.9)'; g.lineWidth = Math.max(1, h * .018); g.beginPath(); g.roundRect(-a, -b, a * 2, b + h * .02, h * .06); g.fill(); g.stroke(); g.beginPath(); for (const x of [-.7, -.5]) { g.moveTo(a * x, -b * .55); g.lineTo(a * (x + .3), -b * .88); } g.stroke(); } g.restore(); };
 
   // ---- the film ----
   S.on2 = to => { c = to; };

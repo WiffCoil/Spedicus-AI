@@ -1,4 +1,37 @@
 {
+"woodblock": {
+ "idea": "Old Japanese woodblock prints. A picture is printed: first the black lines, then one color after another from its own block. To go on, the print is peeled off and the next one lies under it.",
+ "people": "people in patterned robes with topknots and hairpins, who stop in a pose like actors on a print",
+ "scenes": {
+  "print": {"acts": true, "is": "a print of somebody and the thing under a red sun, by a mountain, or in a room with paper walls", "needs": "", "marks": 0, "often": true, "both": true},
+  "scroll": {"acts": true, "is": "a scroll is unrolled from the ceiling, with the thing on it and its name. To introduce it", "needs": "thing", "marks": 1},
+  "fan": {"acts": true, "is": "a fan snaps open, and the thing is painted on it, very large", "needs": "thing", "marks": 1},
+  "blocks": {"is": "blocks of wood stamp one color after another on the thing, and every color names one part. For what it is made of", "needs": "thing", "marks": 3},
+  "journey": {"is": "a long scroll is drawn past, with a sign at each station of the road. For first this, then that", "needs": "steps", "marks": 4},
+  "wave": {"acts": true, "is": "the thing in a small boat, and behind it the great wave rises. For when something goes wrong", "needs": "trouble", "marks": 1},
+  "mask": {"later": true, "is": "the mask of an actor with the wrong idea falls, and what is true is behind it", "needs": "truth", "marks": 2},
+  "screen": {"becomes": true, "is": "a folding screen opens, with this on one half and that on the other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "sun": {"is": "a red sun rises with its rays, and the number is in it", "needs": "number", "marks": 1},
+  "lanterns": {"is": "lanterns are lit one after another, and on each stands what somebody says. For what people think", "needs": "people", "marks": 3}
+ }
+},
+"noir": {
+ "idea": "A black and white detective film. The question is the case, and light decides what is seen. Only the trace is red. To go on, a blind shuts and opens on the next scene.",
+ "people": "detectives and witnesses in dark coats and hats, one half of the face in the light, who move slowly",
+ "scenes": {
+  "street": {"acts": true, "is": "somebody and the thing in the light of a lamp, on a wet street at night or in a room with a blind", "needs": "", "marks": 0, "often": true, "both": true},
+  "mugshot": {"acts": true, "is": "the thing as a suspect in front of height lines, with its name on a board. To introduce it", "needs": "thing", "marks": 1},
+  "file": {"acts": true, "is": "the thing as evidence in the case file, and what matters on it is ringed in red", "needs": "thing", "marks": 3},
+  "shadow": {"acts": true, "is": "the thing on the floor, and its shadow on the wall is huge. For something that is more than it seems", "needs": "thing", "marks": 0},
+  "torch": {"is": "darkness, and a torch searches until it finds the thing. For a secret, or something that nobody sees", "needs": "thing", "marks": 1},
+  "board": {"is": "notes on a board, and a red thread that leads from one to the next. For how one thing leads to another", "needs": "steps", "marks": 4},
+  "questioning": {"later": true, "is": "a lamp swings over the table, the wrong idea is stamped false and then the truth is typed", "needs": "truth", "marks": 2},
+  "lineup": {"becomes": true, "is": "two suspects beside each other, and the light goes from one to the other. For a contrast, or before and after", "needs": "contrast", "marks": 2},
+  "headline": {"is": "a newspaper comes flying in, and the number is its headline", "needs": "number", "marks": 1},
+  "witnesses": {"is": "witnesses in a row, and what each of them says. For what people think", "needs": "people", "marks": 3},
+  "chase": {"is": "a chase over the roofs in the rain, and the thing comes behind", "needs": "chase", "marks": 0}
+ }
+},
 "blueprint": {
  "idea": "The drawing table of an engineer, full of blue sheets. Everything is planned on them with white lines, measured, taken apart and corrected with a red pencil, and to go on the sheet on top is rolled up.",
  "people": "jointed figures as draughtsmen use them, who move from one position to the next like a mechanism",
