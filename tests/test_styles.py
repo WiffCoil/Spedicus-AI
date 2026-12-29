@@ -68,8 +68,9 @@ class StyleTests(Base):
 
     def test_without_a_wish_the_styles_take_turns(self):
         with tempfile.TemporaryDirectory() as home:
-            seen = [styles.next_one(home)["id"] for _ in range(12)]
-            self.assertEqual(seen[:6], seen[6:])
+            count = 1 + sum(map(styles.has_scheme, styles.ALL))
+            seen = [styles.next_one(home)["id"] for _ in range(2 * count)]
+            self.assertEqual(seen[:count], seen[count:])
             self.assertEqual(set(seen), {"studio", *(s["id"] for s in styles.ALL if styles.has_scheme(s))})
             self.assertEqual(styles.next_one(home, keep=False), styles.next_one(home, keep=False))
 
