@@ -6,6 +6,7 @@ import mimetypes
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +37,10 @@ AWAY = 90  # Seconds without a word from the page after which it counts as close
 
 class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"  # On Windows that lets two programs answer at the same address.
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # A page that was closed or loaded again while it was getting something is no error worth a page of text in the window.
+            super().handle_error(request, client_address)
 
 
 def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):

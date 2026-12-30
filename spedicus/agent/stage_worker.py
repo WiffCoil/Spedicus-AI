@@ -7,6 +7,7 @@ still-NUMBER.jpg, or "parts": how many browsers draw at once, which makes part0.
 {"sheets": [shapes]} it draws those things alone: sheet-NUMBER.jpg.
 """
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -25,6 +26,30 @@ CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu
 TRIES = 4  # How often the drawing goes on where it stopped, before the film is given up.
 QUIET = 180  # Seconds without a new picture after which something is wrong. The first one takes longest.
 NO_CARD = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+
+browsers = []  # Those that draw right now.
+
+
+def outlive(parent):
+    """Wait until the program that asked for the film is gone. Returns False if that cannot be known."""
+    if sys.platform != "win32":
+        while os.getppid() == parent:
+            time.sleep(1)
+        return True
+    import ctypes
+    system = ctypes.WinDLL("kernel32")
+    system.OpenProcess.restype, system.OpenProcess.argtypes = ctypes.c_void_p, (ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32)
+    system.WaitForSingleObject.restype, system.WaitForSingleObject.argtypes = ctypes.c_uint32, (ctypes.c_void_p, ctypes.c_uint32)
+    handle = system.OpenProcess(0x100000, False, parent)  # The right to wait for it, and no other.
+    return bool(handle) and system.WaitForSingleObject(handle, 0xFFFFFFFF) == 0
+
+
+def follow(parent):
+    """Whoever closes the window of Spedicus while he films ends him at once, and he can end nothing any more. Four browsers would go on drawing for half an hour."""
+    if outlive(parent):
+        for browser in list(browsers):
+            browser.kill()
+        os._exit(1)
 
 
 def main(addon, job, ffmpeg, out):
@@ -135,7 +160,7 @@ def main(addon, job, ffmpeg, out):
 
 def draw(program, way, parts, page, trouble, finished, came=()):
     """Open the page in as many browsers as there are parts, and wait until all of them are done or one has trouble."""
-    browsers = []
+    browsers.clear()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         try:
             for n in range(parts):
@@ -165,4 +190,5 @@ def draw(program, way, parts, page, trouble, finished, came=()):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=follow, args=(os.getppid(),), daemon=True).start()
     main(*sys.argv[1:])

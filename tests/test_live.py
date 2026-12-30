@@ -2,13 +2,15 @@
 import http.client
 import json
 import re
+import subprocess
+import sys
 import threading
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, live, screenplay, stage_worker, voices
+from spedicus.agent import addons, cartoon, live, screenplay, stage_worker, voice_worker, voices
 from spedicus.agent.server import make_server
 from tests.test_agent import Base, FakeModel
 from spedicus.agent.loop import Agent
@@ -216,10 +218,98 @@ class LiveTests(Base):
             self.assertFalse(film.voices.is_alive())
 
     def test_the_lines_come_to_the_voice_program_one_by_one(self):
-        from spedicus.agent import voice_worker
         for number, line in enumerate([{"say": "One.", "voice": ["puck", 1], "way": {}}, {"say": "Two.", "voice": ["heart", 1.2], "way": {"speed": 1.1}}, None]):
             (self.root / f"{number}.say").write_text(json.dumps(line), encoding="utf-8")
         self.assertEqual(list(voice_worker.coming(self.root)), [("One.", ["puck", 1], {}), ("Two.", ["heart", 1.2], {"speed": 1.1})])
+
+    def test_windows_holds_on_to_files(self):
+        real, held = Path.replace, []
+
+        def replace(path, target):
+            if target.suffix == ".say" and held.count(target) < 2:  # A virus scanner looks at every new file.
+                held.append(target)
+                raise PermissionError(32, "The process cannot access the file because it is being used by another process")
+            return real(path, target)
+        with mock.patch.object(Path, "replace", replace):
+            self.make(self.film())
+        self.assertEqual(len(held), 2 * (len(SAID) + 3))
+        self.assertEqual((self.box.live.reel.state, len(self.box.live.reel.scenes)), ("done", len(SAID) + 2))
+        self.assertEqual(self.seen[-1][0], "along")
+        with mock.patch.object(voice_worker.time, "sleep"), self.assertRaises(PermissionError):  # But not for ever.
+            voice_worker.patiently(mock.Mock(side_effect=PermissionError))
+
+    def test_a_voice_program_that_breaks_off_is_started_again(self):
+        starts = []
+
+        def work(folder, worker, job, out, stopping, **_):
+            first = json.loads(job.read_text(encoding="utf-8"))["from"]
+            starts.append(first)
+            for number, (say, _, _) in enumerate(voice_worker.coming(out, first), first):
+                stopping.is_set()
+                if number == 2 and len(starts) == 1:
+                    raise addons.AddonError("Out of memory.")
+                (out / f"{number}.wav").write_bytes(say.encode())
+                (out / f"{number}.json").write_text(json.dumps({"lasts": number + 1, "pauses": []}), encoding="utf-8")
+        film = mock.Mock(temp=self.root)
+        film.box.stopping = threading.Event()
+        job = {"lines": ["One.", "Two.", "Three.", "Four."], "cast": [["puck", 1]] * 4}
+        with mock.patch.object(addons, "work", work):
+            speaker = live.Voices(film, "puck")
+            speaker.start()
+            speaker.give(job)
+            self.assertEqual([said["lasts"] for said in speaker.of(job)], [1, 2, 3, 4])
+        self.assertEqual(starts, [0, 2])
+        self.assertEqual([call.args[0] for call in film.reel.hear.call_args_list], [0, 1, 2, 3])
+        with mock.patch.object(addons, "work", mock.Mock(side_effect=addons.AddonError("It never works."))) as tried, mock.patch.object(live.threading.Event, "wait", lambda *_: False):
+            speaker = live.Voices(film, "puck")
+            speaker.start()
+            self.assertIsNone(speaker.of(job))  # speak() tries it once more, and says what is wrong.
+        self.assertEqual(tried.call_count, 3)
+
+    def test_the_real_program_for_the_voices_never_stays_behind(self):
+        """It runs as on a PC, only that nothing is spoken: in a folder with a space and an accent, until Stop, or until whoever started it is gone."""
+        out = self.root / "José Ä b"
+        out.mkdir()
+        program = "import sys, json, voice_worker as w; from pathlib import Path; w.GONE = 40\nfor line in w.coming(Path(sys.argv[1])): print(json.dumps(line), flush=True)"
+        begun = subprocess.Popen([sys.executable, "-X", "utf8", "-c", program, out], cwd=Path(voice_worker.__file__).parent, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+        (out / "0.say").write_text(json.dumps({"say": "Né!", "voice": ["puck", 1], "way": {}}), encoding="utf-8")
+        said, why = begun.communicate(timeout=20)
+        self.assertEqual((json.loads(said), why.strip(), begun.returncode), (["Né!", ["puck", 1], {}], b"No more lines came.", 1))
+        with mock.patch.object(voice_worker, "GONE", 150), mock.patch.object(voice_worker.time, "sleep"), mock.patch.object(voice_worker, "sign", side_effect=[*range(5), *[5] * 99]) as asked:
+            with self.assertRaises(SystemExit):
+                list(voice_worker.coming(self.root))
+        self.assertGreater(asked.call_count, 5)  # As long as the other one gives a sign, it waits.
+
+    def test_the_browsers_end_with_whoever_wanted_the_film(self):
+        browser = mock.Mock()
+        with mock.patch.object(stage_worker, "browsers", [browser]), mock.patch.object(stage_worker.os, "_exit") as ended, mock.patch.object(stage_worker.time, "sleep"):
+            with mock.patch.object(stage_worker, "outlive", return_value=False):  # Nobody knows, so the film goes on.
+                stage_worker.follow(7)
+            ended.assert_not_called()
+            with mock.patch.object(stage_worker.sys, "platform", "linux"), mock.patch.object(stage_worker.os, "getppid", side_effect=[7, 7, 1]):
+                stage_worker.follow(7)
+        browser.kill.assert_called_once_with()
+        ended.assert_called_once_with(1)
+
+    def test_the_player_never_costs_the_film(self):
+        film = self.film()
+        with mock.patch.object(live.Reel, "_splice", side_effect=KeyError("words")), mock.patch("traceback.print_exc") as told:
+            self.make(film)
+        self.assertEqual(told.call_count, 1)
+        self.assertTrue(self.box.live.reel.broken)
+        self.assertEqual(self.box.live.reel.view()["scenes"], [])
+        self.assertIn("parts", self.stages[-1])
+        self.assertEqual(self.seen[-1][0], "along")
+
+    def test_a_voice_that_does_not_exist_is_said_at_once(self):
+        with self.assertRaisesRegex(cartoon.shorts.ShortError, "no voice called morgan"):
+            self.film().make("you left the milk out", 40, "morgan", "auto", "")
+
+    def test_no_two_functions_of_the_page_have_one_name(self):
+        """The later one wins without a word. An opened chat once had none of his answers in it, and read them out instead."""
+        page = Path(cartoon.__file__).with_name("page.html").read_text(encoding="utf-8")
+        names = re.findall(r"^\s*(?:async )?function (\w+)\(", page, re.M)
+        self.assertEqual({n for n in names if names.count(n) > 1}, set())
 
     def test_the_player_has_the_same_stage_as_the_video(self):
         page, stage = (STAGE / "live.html").read_text(encoding="utf-8"), (STAGE / "index.html").read_text(encoding="utf-8")
@@ -275,6 +365,16 @@ class LiveServerTests(Base):
             for path in (base, base + "film", base + "part/0", "/live/stage/play.js"):
                 self.assertEqual(self.get(path, **headers)[0], 403, (path, headers))
         self.assertEqual(self.get("/live/stage/play.js", Sec_Fetch_Site="same-origin")[0], 200)
+
+    def test_a_page_that_goes_away_fills_no_window(self):
+        from http.server import ThreadingHTTPServer
+        with mock.patch.object(ThreadingHTTPServer, "handle_error") as told:
+            for wrong, count in ((ConnectionAbortedError(10053, "x"), 0), (KeyError("x"), 1)):
+                try:
+                    raise wrong
+                except Exception:
+                    self.server.handle_error(None, None)
+                self.assertEqual(told.call_count, count)
 
     def test_news_comes_as_soon_as_there_is_some(self):
         have, began = self.reel.version, time.monotonic()

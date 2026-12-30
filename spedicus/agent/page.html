@@ -554,9 +554,10 @@ setInterval(()=>{if(!locked&&!$('ideas').open)fetch('/api/state').then(r=>r.json
 // A cartoon that can be watched while it is still being made; see live.py. Once the video is there it takes the place of the player, but not from under somebody who is watching.
 const players=[];function watch_live(l,go){if(players.some(p=>p.id==l.id&&p.d.isConnected))return;const low=near(),d=add('div','film'),f=el('iframe'),p=el('p','','The film so far, while he makes the rest. The video that you can keep will have music as well.');f.title='The film so far';f.allow='autoplay';f.src=`/live/${l.id}/`+(go?'#start':'');
   d.append(f,p);players.push({id:l.id,d,f,p,is:'new',at:0});if(wait)log.append(wait);if(low)end()}
-const so_far=()=>{const l=players.at(-1);if(l&&!l.path)l.p.textContent='This is how far he got.'};
+const so_far=()=>{const l=players.at(-1);if(l&&!l.path&&!l.over){l.over=true;l.p.textContent='This is how far he got.'}};
 function give_way(l){const [v,p]=clip(l.path,l.is=='ended'?0:l.at);l.done=true;l.d.replaceChildren(v,p);return v}
-function settled(path){const l=players.at(-1);if(!l?.d.isConnected||l.path)return false;l.path=path;if(l.is!='playing'&&l.is!='paused')give_way(l);else{l.p.textContent='The video is ready.';l.d.append(button('Go on with the video',()=>give_way(l).play().catch(()=>{})))}return true}
+function settled(path){const l=players.at(-1);if(!l?.d.isConnected||l.path||l.over)return false; // A film that broke off does not get the video of the next one.
+  l.path=path;if(l.is!='playing'&&l.is!='paused')give_way(l);else{l.p.textContent='The video is ready.';l.d.append(button('Go on with the video',()=>give_way(l).play().catch(()=>{})))}return true}
 addEventListener('message',e=>{const l=players.find(p=>!p.done&&p.f.contentWindow==e.source);if(!l||e.origin!=location.origin||e.data?.live!=l.id)return;l.is=e.data.is;l.at=+e.data.at||0;if(l.path&&(l.is=='ended'||l.is=='broken'))give_way(l)});
 function film(path){if(/\.(png|jpe?g|webp)$/i.test(path))return photo(path);if(/\.html$/i.test(path))return site(path);if(/\.mp4$/i.test(path)&&settled(path))return;add('div','film').append(...clip(path))}
 function clip(path,at=0){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src='/file?path='+encodeURIComponent(path)+(at?'#t='+at.toFixed(1):'');const p=document.createElement('p');p.textContent=path;v.onerror=()=>v.remove();const low=near();v.onloadedmetadata=()=>{if(low||log.scrollHeight-log.scrollTop-log.clientHeight<v.offsetHeight+150)end()};return[v,p]}
@@ -584,14 +585,14 @@ function hush(){unsaid='';saying=0;turn++;playing?.pause();playing?.over?.();mou
 let own=false,turn=0,line=Promise.resolve(),playing=null,choices={};const chosen=()=>localStorage.voice=='browser'||choices[localStorage.voice]?localStorage.voice:'willow';
 async function voiced(text,voice){const r=await post('/api/say',{text,voice});return r.headers.get('Content-Type').startsWith('audio')?r.blob():null}
 const play=sound=>new Promise((done,fail)=>{const a=playing=new Audio(URL.createObjectURL(sound));a.over=()=>{URL.revokeObjectURL(a.src);if(playing==a)playing=null;done()};a.onended=a.over;a.onerror=()=>fail(Error('The sound could not be played.'));a.play().catch(e=>e.name=='AbortError'?a.over():fail(e))});
-function say(text){const mine=turn,sound=voiced(text,chosen());sound.catch(()=>{});saying++;
+function aloud(text){const mine=turn,sound=voiced(text,chosen());sound.catch(()=>{});saying++;
   line=line.then(async()=>{if(mine!=turn)return;try{const s=await sound;if(mine!=turn)return;talk_label('Speaking… (end)');hearing('Speaking. He listens again when he is done.');if(s)await play(s)}
     catch(e){if(mine!=turn)return;if(own){own=false;add('div','note','His own voice did not work, so the browser speaks for him now. '+e.message)}utter(text)}
     if(mine==turn&&saying&&!--saying)quietly()})}
 function voices(all){if(!all||$('voices').childElementCount>1)return;choices=all;
   for(const [name,[title,about]] of [...Object.entries(all),['browser',['Browser','The voice of this browser. Needs no download.']]]){const l=el('label'),i=el('input'),s=el('span');i.type='radio';i.name='voice';i.value=name;i.checked=name==chosen();i.onchange=()=>{localStorage.voice=name;own=talking&&name!='browser'};
     s.append(el('b','',title),about);l.append(i,s);if(name!='browser'){const b=button('Hear it',async()=>{b.disabled=true;b.textContent='One moment…';watch();try{hush();await play(await voiced('Hmm, okay. So this is me. I could talk to you like this all day... if you let me.',name))}catch(e){oops(e)}b.disabled=false;b.textContent='Hear it'});l.append(b)}$('voices').append(l)}}
-function utter(text){text=text.replace(/```[\s\S]*?(```|$)/g,' (code, shown on screen) ').replace(/https?:\/\/\S+/g,'a link').replace(/[*`#|_]+/g,' ').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();if(own&&/[\p{L}\p{N}]/u.test(text))return say(text);
+function utter(text){text=text.replace(/```[\s\S]*?(```|$)/g,' (code, shown on screen) ').replace(/https?:\/\/\S+/g,'a link').replace(/[*`#|_]+/g,' ').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();if(own&&/[\p{L}\p{N}]/u.test(text))return aloud(text);
   if(!mouth||mute||!/[\p{L}\p{N}]/u.test(text))return;const u=new SpeechSynthesisUtterance(text);u.lang=lang;
   const voices=mouth.getVoices().filter(v=>v.lang.slice(0,2)==lang.slice(0,2));u.voice=voices.find(v=>v.localService&&v.default)||voices.find(v=>v.localService)||voices[0]||null;
   let begun=false;const over=()=>{if(u.over)return;u.over=true;if(saying&&!--saying)quietly()};saying++;u.onstart=()=>{begun=true};u.onend=over;
