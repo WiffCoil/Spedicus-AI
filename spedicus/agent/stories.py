@@ -38,6 +38,20 @@ The shop was dark. She knocked anyway, until a window opened above her.
 "I only need one packet."
 "I'd give you ten if I had them."
 When she came home, the kitchen was quiet, and that was wrong. The oven always hummed. She put her hand on the door. It was cold, because nobody had been there to feed it."""
+# The same story as it has to be when it is filmed: everything can be seen or is said by somebody, and one hears who. A program can take this apart.
+FILMED = """Mara the baker fed her grandmother's old jar of dough, as she did every night.
+"Nobody bakes with that," said her sister Nell. "Throw it away."
+"Tomorrow I bake for your wedding," said Mara. "The jar stays."
+In the morning the snow stood up to the windows, and no yeast had come.
+Mara ran to the shop and knocked.
+"The road is gone," said Tom from his window. "No yeast today."
+When she came home, the oven was cold, because nobody had fed the fire.
+So she chopped up her two chairs and burned them.
+But without yeast, the dough stayed as flat as a plate.
+Then a lid fell off the shelf. The old jar had pushed it off by itself.
+"You are alive," said Mara, and she stirred it into the dough.
+At noon she pulled a sled full of warm bread through the snow.
+Nell took a bite. "Never throw that jar away," she said."""
 # How two people of one story come to talk differently: each wants something from the other, and has a way of their own to get it. Without this
 # everybody spoke in whole, friendly sentences, and one could not tell who said what.
 VOICES = """- Mara. Wants from the others: one packet of yeast, now. Talks: asks for less and less until one cannot say no. Says: "I only need one packet."
@@ -301,6 +315,42 @@ class Teller:
         if not re.search(r"\b(luck\w*|chance|miracles?|magic\w*|dreams?|rescue\w*|saved)\b", idea, re.I) and (help_ := rescued(told, f"{idea} {before}")):
             return f'"{help_}" That is help from outside. The main person has to do it, with something that was there from the beginning.'
         return ""
+
+    def film(self, idea, words, wishes=""):
+        """A short story to be filmed at once: told to a friend first like every other, and then written so that all of it can be seen or heard. Two questions if
+        both answers are good; the long way of make() would take longer than the filming."""
+        fault, told = "", ""
+        for _ in range(TRIES):
+            self._go_on()
+            try:
+                last = self.tell_once(idea, 490, "", fault)
+            except RuntimeError:  # No usable answer. The next one may be better.
+                self._go_on()
+                continue
+            told = told or last
+            if not (wrong := self.astray(last, idea)):
+                told = last
+                break
+            fault = f"\nYour last one was not good: {wrong}"
+        told, best, fault = rename(told, f"{idea} {wishes} {' '.join(self.box.facts())}"), "", ""
+        self.box.tell("1. Writing the story.")
+        for _ in range(TRIES - 1):
+            self._go_on()
+            raw = self.reads(self.role(self.tip), f"You write a story that is filmed as an animated film at once. The story of {EXAMPLE[0]} was filmed like this:\n\n{FILMED}\n\nNow another one, with other people. The idea: {idea}\n"
+                           f"What happens in it:\n{told}\n{wishes}\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- At most 4 people or animals, each with a "
+                           "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 4 to 8 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
+                           "- What helps in the end is seen at the beginning. The main person does the last deed themselves.\n- The last sentence can be seen or is said by somebody. It is no lesson.\nWrite only the story, without a title." + fault, None, steady=False) or ""
+            text = unpreached(clean(raw), idea)
+            text = re.sub(r"^.*\bMara\b.*$\n*", "", text, flags=re.M) if "Mara" not in f"{idea} {told}" and "Mara" in text else text
+            size = len(text.split())
+            wrong = ("It copies the example." if shorts.bare(FILMED)[60:140] in shorts.bare(raw) else 'You went round in circles with "He did this. He did that."' if circling(raw) else f"It has only {size} words. Tell all of it, to the end." if size < words * .5
+                     else f"It has {size} words. Tell it in {words}." if size > words * 1.6 else "Nobody says anything. Let them talk to each other, in quotation marks." if not re.search(r'["\u201c]', text)
+                     else f'"{help_}" That is help from outside.' if (help_ := rescued(text, f"{idea} {told}")) and not rescued(told) else "")
+            if not wrong:
+                return rename(text, f"{idea} {told}")
+            best = max(best, text, key=lambda t: (min(len(t.split()), words), '"' in t))
+            fault = f"\nYour last try was not good: {wrong}"
+        return rename(best if len(best.split()) >= 40 else told, f"{idea} {told}")
 
     def voices(self, outline, before=""):
         """Who is in it, what they want from each other, and how each of them talks. He writes without it if nothing useful comes of it."""

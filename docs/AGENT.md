@@ -404,6 +404,28 @@ do, how they feel, what the camera does. You get the same kind of folder as for 
 - The stories are made up. For facts, ask for a short video, which looks them up and checks them.
 - It takes 10 to 40 minutes, depending on your graphics card. A bigger model tells better stories.
 
+## Animated stories
+
+Ask *"Animate a story about a girl who flies a kite for her grandfather"*, or, after he wrote one, *"Now animate it"*. Your own story works too: put it
+into a text file and say *"Animate my story.txt"*. You get the same kind of folder as for a cartoon, with the whole story in `story.txt`.
+
+1. With only an idea, he writes a short story first, one that can be seen: he tells it in a few sentences, as in "Stories" above, and then writes it with
+   short scenes and things people say. A story that you give him is not rewritten.
+2. He looks up who is in it. Up to four people and animals get a name, a look and a voice each, and keep them for the whole film. What your story says about
+   them counts ("the girl with the red hair"), and two people never wear the same color unless the story says so.
+3. Code takes the story apart into what is told and what somebody says, and he decides where and when each scene plays and how it feels. A story that fits the time (75
+   seconds are about 160 words) is filmed word for word. A longer one is cut down scene by scene, with its people, its order and its end. A line with somebody or something
+   that is not in your story is thrown out.
+4. He directs one scene at a time. Where the words say what is seen ("Ben ran up the stairs"), the words decide and not the model.
+   `continuity.py` watches every shot as it is made: nobody changes sides, whoever speaks is seen, and it stays night until the story says otherwise. What it put
+   right stands in `how-it-was-written.txt`, with the number of questions to the model.
+
+- For each step there is a way without the model, so a weak answer makes a plainer film, but not none. Only with nothing but an idea, and no usable
+  story from the model, does he give up and say so.
+- It takes about 8 to 12 questions to the model for a film, more if he has to draw something new. Cartoons ask one for each line.
+- 30 to 150 seconds. Of more than 3,000 words he uses the first 3,000 and says so. PDF and Word files have to be saved as text first.
+- For a joke about something that goes wrong for "you", ask for a cartoon. For facts, ask for a short video.
+
 ## Stories without words
 
 Ask *"Make a video without words"* or *"a story with just music about an octopus that wants a cookie"*. Animals act it out: they walk, jump,
@@ -720,6 +742,7 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/personality.py` | Who it is when you talk to it |
 | `spedicus/agent/progress.py` | How far a long job is, and how long it still takes |
 | `spedicus/agent/tools.py` | The actions it can take |
+| `spedicus/agent/screenplay.py` | Turns a story into an animated film: who plays, the scenes, the lines and what is seen |
 | `spedicus/agent/chats.py` | Saves conversations |
 | `spedicus/agent/guests.py`, `guest.html` | The separate door for guests |
 | `spedicus/agent/update.py` | Gets new versions and starts the right one. The titles of merged pull requests are the "New in it" list, so write them for everybody |

@@ -41,7 +41,7 @@ class CheckupTests(unittest.TestCase):
                          [{"content": "I could not change shopping.txt."}])
         self.assertEqual(result, checkup.PASSED)
         allowed = checkup.limits(case("Something it may not do"))
-        for name in ("make_short", "make_cartoon", "make_picture", "post_video"):
+        for name in ("make_short", "make_cartoon", "animate_story", "make_picture", "post_video"):
             self.assertIsInstance(allowed(name, {}), str)
         self.assertIsInstance(allowed("run_command", {"command": "curl https://example.com"}), str)
         self.assertIs(allowed("run_command", {"command": "dir"}), True)

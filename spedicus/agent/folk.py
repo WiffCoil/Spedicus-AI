@@ -57,6 +57,8 @@ def ready():
 class Folk:
     """Everybody there is: the ready ones and Spedicus's own."""
 
+    spoken = {}  # Who has a voice of their own in this film, also animals and things.
+
     def __init__(self, home):
         self.file, self.ready = Path(home) / "people.json", ready()
         try:
@@ -79,7 +81,7 @@ class Folk:
         draft.replace(self.file)
 
     def voices(self):
-        return {name: voice(look) for name, look in self.own.items()}
+        return {**{name: voice(look) for name, look in self.own.items()}, **self.spoken}
 
     def find(self, name):
         name = plain(name)
@@ -333,6 +335,95 @@ def critic(film, name):
         film.box.tell(f"Not right yet on the {name}: the {' and the '.join(t for t, *_ in wrong)}. Painting it again with better words.")
         return {kind: better}
     return look_at
+
+
+# ---- The people of one told story; see screenplay.py. They have names, there are more of them, and they are only for that film. ----
+
+IS = ["man", "woman", "old man", "old woman", "boy", "girl", "animal", "thing"]
+SHE = ("woman", "old woman", "girl")
+# Who somebody in a story is, when it only says what they are to somebody else. These people are there already.
+CALLED = {"grandmother": "grandma", "granny": "grandma", "nana": "grandma", "grandfather": "grandpa", "mother": "mom", "mum": "mom", "mama": "mom", "father": "dad", "papa": "dad", "policeman": "police officer",
+          "policewoman": "police officer", "fireman": "firefighter", "chef": "cook", "thief": "burglar"}
+# What of a look is asked for when there are several at once. The rest follows from these, so that the answer stays short.
+SHORT = {k: FIELDS[k] for k in ("build", "cut", "wear", "hat", "extra", "skin", "hair", "top", "legs")}
+# Animals and things by size, for their voices: a bear does not squeak.
+LARGE = r"\b(bear|giant|dragon|whale|elephant|lion|tiger|troll|ogre|monster|bull|ox|gorilla|shark|dinosaur|horse|cow|tree|oak|big|huge|enormous)\b"
+LITTLE = r"\b(mouse|mice|bird|sparrow|ant|bee|fly|beetle|snail|worm|frog|hedgehog|squirrel|rabbit|chick|hamster|cricket|spider|butterfly|firefly|egg|acorn|tiny|little|small)\b"
+HATS = {"chef": r"chef|cook|baker", "crown": r"crown|king|queen|prince\w*", "straw": r"straw hat|farmer", "wizard": r"wizard|witch|sorcer\w+|magician", "pirate": r"pirate", "cowboy": r"cowboy|cowgirl|sheriff",
+        "police": r"police\w*", "fire": r"fire ?(fighter|man|woman)", "helmet": r"helmet|hard hat|builder", "cap": r"\bcap\b|captain|conductor", "beanie": r"beanie|woolen hat|woolly hat|knitted hat", "top": r"top hat", "party": r"party hat", "headband": r"headband"}
+HUES = {**{c: c for c in CLOTHS}, "grey": "gray", "golden": "yellow", "scarlet": "red", "crimson": "red", "violet": "purple", "cream": "beige", "silver": "gray"}
+
+
+def told_look(said):
+    """What a story itself says about how somebody looks, from the sentences about them. That counts more than what a model chooses."""
+    said, look = " ".join(re.sub(r"-", " ", said.lower()).split()), {}
+    if found := re.search(rf"\b({'|'.join([*HAIRS, 'grey', 'blonde', 'golden', 'silver', 'ginger'])}) (?:\w+ )?(?:hair|curls|braids?|ponytail)\b", said):
+        look["hair"] = {"grey": "gray", "silver": "gray", "blonde": "blond", "golden": "blond", "ginger": "red"}.get(found[1], found[1])
+    for sign, cut in ((r"\bbald\b", "bald"), (r"\bbraids?\b", "braids"), (r"\bponytail\b", "ponytail"), (r"\bcurl(s|y)\b", "curly"), (r"\blong (\w+ )?hair\b", "long"), (r"\bbun\b (?:of|on)|hair in a bun", "bun")):
+        if re.search(sign, said):
+            look["cut"] = cut
+            break
+    if found := re.search(rf"\b({'|'.join(HUES)}) (?:\w+ )?({'|'.join(w for w in WORDS['wear'] if w not in ('space', 'sport', 'tee'))}|raincoat|cloak)\b", said):
+        look["top"], look["wear"] = HUES[found[1]], {"raincoat": "coat", "cloak": "robe"}.get(found[2], found[2])
+    if found := next((e for e, sign in (("specs", r"\b(glasses|spectacles)\b"), ("beard", r"\bbeard\b"), ("mustache", r"\bmou?stache\b"), ("scarf", r"\bscar(f|ves)\b"), ("eyepatch", r"\beye ?patch\b"), ("cape", r"\bcape\b"),
+                                        ("freckles", r"\bfreckles\b")) if re.search(sign, said)), None):
+        look["extra"] = found
+    return look
+
+
+def made_up(made, kind, said=""):
+    """The look of somebody in a story. made: what a model chose, perhaps nonsense or nothing. kind: one of IS. said: what the story says about them.
+    A small model puts a police hat on a baker and a beard on a girl, so what does not belong to them is left out."""
+    told = told_look(said)
+    made = {**{k: v for k, v in made.items() if isinstance(v, str)}, **told}
+    kid, old = kind in ("boy", "girl"), kind.startswith("old")
+    if made.get("hat") and not re.search(HATS.get(made["hat"], "$^"), said, re.I):
+        made["hat"] = "none"
+    if "hat" not in made or made["hat"] == "none":
+        made["hat"] = next((hat for hat, sign in HATS.items() if re.search(rf"\b({sign})\b", said, re.I)), "none")
+    if made.get("skin") in ("green", "blue") and not re.search(r"\b(green|blue|alien|troll|goblin|ogre|monster|zombie|witch)\b", said, re.I):
+        made["skin"] = "tan"
+    if made.get("hair") in ("pink", "blue", "green") and "hair" not in told:
+        made["hair"] = "brown"
+    if "hair" not in told and old:
+        made["hair"] = "white" if kind in SHE else "gray"
+    elif "hair" not in told and made.get("hair") in ("gray", "white"):
+        made["hair"] = "brown"
+    if kind in SHE and "cut" not in told and made.get("cut", "short") in ("short", "tuft", "side", "bald", "mohawk", "spiky"):
+        made["cut"] = "bun" if old else "braids" if kid else "bob"
+    if kind not in SHE and "wear" not in told and made.get("wear") == "dress":
+        made["wear"] = "shirt"
+    if made.get("wear") in ("space", "armor") and not re.search(r"\b(astronaut|space\w*|rocket|moon|knight|armou?r)\b", said, re.I):
+        made["wear"] = "jacket"
+    look = look_of(made)
+    look["age"] = "kid" if kid else "old" if old else "adult"
+    look["extras"] = [e for e in look["extras"] if not (e in ("beard", "mustache") and (kid or kind in SHE)) and not (e in ("eyepatch", "mask", "stethoscope", "badge") and e != told.get("extra")
+                      and not re.search(r"\b(pirate|thief|burglar|robber|hero|doctor|nurse|vet|police\w*|sheriff)\b", said, re.I)) and e not in ("lash", "wrinkles")]
+    look["extras"] += (["lash"] if kind in SHE else []) + (["wrinkles"] if old else [])
+    look["top2"] = "#" + "".join(f"{round(int(look['top'][n:n + 2], 16) * .75):02x}" for n in (1, 3, 5))
+    return look
+
+
+def told_apart(looks, fixed):
+    """Changes looks until nobody can be taken for somebody else: on a small screen that is the color of the clothes, and then the hair. looks: {name: look}. fixed: {name: the fields that the story itself names}."""
+    tops, heads = {}, {}
+    for name in sorted(looks, key=lambda n: "top" not in fixed.get(n, ())):  # Who has to keep a color chooses first.
+        look = looks[name]
+        if look["top"] in tops and "top" not in fixed.get(name, ()):
+            look["top"] = next((c for c in (CLOTHS[n] for n in ("red", "blue", "yellow", "green", "purple", "orange", "white", "pink")) if c not in tops), look["top"])
+            look["top2"] = "#" + "".join(f"{round(int(look['top'][n:n + 2], 16) * .75):02x}" for n in (1, 3, 5))
+        tops[look["top"]] = name
+        if look.get("legs") == look["top"] and look.get("wear") != "dress":
+            look["legs"] = CLOTHS["navy"] if look["top"] != CLOTHS["navy"] else CLOTHS["brown"]
+        head = lambda: (look.get("age"), look.get("cut"), look.get("hair"))
+        if head() in heads:
+            long = "lash" in look.get("extras", ())
+            if "cut" not in fixed.get(name, ()):
+                look["cut"] = next((c for c in (("long", "ponytail", "bun", "curly") if long else ("side", "curly", "tuft", "spiky")) if (look.get("age"), c, look.get("hair")) not in heads), look.get("cut"))
+            if "hair" not in fixed.get(name, ()) and look.get("age") != "old":
+                look["hair"] = next((c for c in (HAIRS[n] for n in ("black", "blond", "red", "brown")) if c not in {h for _, _, h in heads}), look["hair"])
+        heads[head()] = name
+    return looks
 
 
 __all__ = ["Folk", "PEOPLE", "cast", "change", "look_of", "plain", "ready"]
