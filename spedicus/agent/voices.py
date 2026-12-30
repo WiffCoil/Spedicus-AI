@@ -23,10 +23,10 @@ def plain(voice):
     return re.sub(r"^[a-z]{2}_", "", str(voice).lower())
 
 
-def cast(people, narrator):
+def cast(people, narrator, taken=()):
     """{name: (voice, pitch)}: everybody in a story and the voice that is theirs alone. people: [{"name", "age", "sex", "size"}], where an empty "sex" means that the story does not say.
     What comes out does not depend on their order. Whoever the story says most about chooses first, and a tie is broken by the name."""
-    around, out, known = [plain(narrator)], {}, {}
+    around, out, known = [plain(narrator), *taken], {}, {}  # taken: the voices of those who are known from an earlier part.
     for one in sorted(people, key=lambda p: [str(p.get(k) or "") for k in ("name", "age", "sex", "size")]):
         known.setdefault(one["name"], one)
     for name, one in sorted(known.items(), key=lambda p: (not p[1].get("sex"), p[1].get("age") in (None, "", "adult"), p[0])):

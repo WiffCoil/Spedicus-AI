@@ -425,8 +425,9 @@ and avoids the last twelve. You get the same kind of folder as for a cartoon, wi
    `continuity.py` watches every shot as it is made: nobody changes sides, whoever speaks is seen, and it stays night until the story says otherwise. What it put
    right stands in `how-it-was-written.txt`.
 
-He learns from nine example stories of different kinds and sees the ones that fit. If his own story is weak, because nothing is at stake or somebody
-says the lesson at the end, he gets one try to mend it.
+He learns from nine example stories of different kinds and sees the ones that fit. Something is wrong in the first sentence, what people do about it makes it worse, and the end
+turns around what one has believed. If his own story is weak, because it begins slowly, nothing is at stake or everybody is friends at the end, he gets one try to mend it. Ask for a
+bedtime story or a sad one, and he tells it gently.
 
 **If a film comes out wrong**, look into `how-it-was-written.txt` in its folder: it holds every line with what is seen, who speaks with which voice, every answer of the
 model, and what was thrown away and why. If a film breaks off, `Shorts/how-it-was-written (no film).txt` holds the same and the error, except in a private chat.
@@ -437,6 +438,26 @@ The whole story is in there, so think of that before you send it to somebody.
 - It takes about 8 to 12 questions to the model for a film, more if he has to draw something new. Cartoons ask one for each line.
 - 30 to 150 seconds. Of more than 3,000 words he uses the first 3,000 and says so. PDF and Word files have to be saved as text first.
 - For a joke about something that goes wrong for "you", ask for a cartoon. For facts, ask for a short video.
+
+## Stories in parts
+
+Ask *"Make a series in 5 parts about a tailor who finds a button that talks"*. One long story becomes several films that you post one after the other, and
+every part but the last stops where one wants to see the next.
+
+1. He tells the whole story to its end first, then cuts it into 2 to 12 parts (5 if you do not say). The plan says who is in it, what happens in each part, how it ends, and the
+   secret that only the last part tells.
+2. He writes all parts, each with the plan and the last words of the part before in front of him. Code checks that nothing is told twice, that nobody new turns up, that the
+   secret is not given away, and that a part ends at the planned moment. If it does not, he tries again. If it still does not, the planned last sentence is put there.
+3. You see the text of all parts, and he films the first one. Say how many you want at once: *"Film all of them"*.
+
+- *"Film the next part of The Lying Button"* goes on. The series is remembered, also if you close Spedicus or stop him.
+- Everybody keeps their look and their voice in all parts, and all parts have the same melody. A later part begins with one sentence about the last one ("Last time, ...").
+- The title and the text to post say which part it is. The film ends with "To be continued", and the last one with "The End" or your channel.
+- *"Go on with The Lying Button, 3 more parts"* adds parts after the end, with the same people.
+- **To post them by themselves**, choose *the next part of a story in parts* in **Settings**, **Posting**, and write the title of the series under *About*. On each of your days
+  one part goes out, always in order. If a part waits for your yes, the next one waits too. After a *No* he writes and films that part again.
+  Without a title he thinks up series of his own, one after the other. What you made in the chat is only sent if you write its title there.
+- The list is in `series.json` in the data folder and not in save files. It does not work in a private chat, which forgets everything.
 
 ## Stories without words
 

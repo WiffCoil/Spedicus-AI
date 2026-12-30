@@ -10,6 +10,7 @@
 - Posting finished videos to YouTube
 - Sending finished videos to your TikTok inbox, where you post them yourself. Not tried with a real account yet
 - Making and posting on fixed days, after you have approved the first few
+- Stories in several parts, with a cliffhanger after each, that the schedule can post one after the other
 - In charge of other bots: they ask for a yes or no, and it learns from your corrections
 - Safety protocol 10: it turns itself off when data or memory is leaking
 - Reading pictures, photos of text and PDFs, scanned ones too
@@ -64,6 +65,7 @@ Story films and the live player were tested with the real voices, music and pict
 
 - **How long it takes** until the first scene plays, and whether the voices slow the chat model down while both work
 - **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
+- **A series in parts**: whether his own plan holds together until the last part, and whether one wants to see the next
 - **The sound**: whether each voice fits its person, and whether the music and the sounds of the places are nice to listen to
 - **The live player** on Windows, and in browsers other than Chrome and Edge
 

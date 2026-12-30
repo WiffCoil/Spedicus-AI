@@ -13,14 +13,15 @@ import threading
 import time
 from pathlib import Path
 
-from . import explain, shorts
+from . import explain, series, shorts
 from .youtube import WHO, PostError, read_post
 
-KINDS, SITES = ("short", "cartoon"), {"tiktok": "TikTok", "youtube": "YouTube"}
+KINDS, SITES = ("short", "cartoon", "series"), {"tiktok": "TikTok", "youtube": "YouTube"}
 FIRST, MOST_FIRST = 3, 10  # Videos that wait for a yes before it goes by itself.
 GIVE_UP = 3  # Failures in a row. After that it turns itself off.
 QUIET = 120  # Seconds without a chat before a video is begun. Nobody can chat while one is made.
 EVERY = 20  # Seconds between two looks at the clock.
+OPEN = ("waiting", "yes", "posting", "failed", "held")  # The next part of a series waits until this one is out or gone from the list.
 KEPT, TOPICS = 12, 40  # Finished videos shown in Settings, and old topics that are not taken again.
 STATES = ("making", "waiting", "yes", "posting", "posted", "held", "failed")
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -109,7 +110,14 @@ class Schedule:
                         pass
                 videos.append({**video, "title": title, "text": text, "site": SITES[video["where"]]})
             return {**{k: saved[k] for k in ("on", "days", "time", "what", "kind", "where", "who", "first", "approved", "note")}, "videos": videos, "doing": self.doing,
-                    "next": self._next(), "ready": {site: self._account(site).connected for site in SITES}, "online": self.agent.toolbox.online}
+                    "next": self._next(), "series": self._titles(), "ready": {site: self._account(site).connected for site in SITES}, "online": self.agent.toolbox.online}
+
+    def _titles(self):
+        """The series that are not out to the end, to choose from."""
+        try:
+            return [s["title"] for s in series.Shelf(self.agent.toolbox.home).all() if series.to_send(s)]
+        except series.SeriesError:
+            return []
 
     def brief(self):
         """For the button on the page: is there something to look at?"""
@@ -176,6 +184,8 @@ class Schedule:
                 raise ValueError("Spedicus is busy with it. Stop that first.")
             if not yes:
                 self.saved["videos"].remove(video)
+                if video["state"] == "waiting" and video.get("part"):
+                    series.again(self.agent.toolbox.home, *video["part"])  # Without this part nobody could follow the story, so there will be a better one.
             elif video["state"] == "waiting":
                 video["state"], self.saved["approved"] = "yes", min(self.saved["first"], self.saved["approved"] + 1)
             elif video["state"] == "failed" and video["video"]:
@@ -262,7 +272,7 @@ class Schedule:
     def _box(self):
         """The same tools, but nothing of it gets into the chat that is open."""
         box = copy.copy(self.agent.toolbox)
-        box.live = None  # Nobody waits for these films in the chat.
+        box.live, box.scheduled = None, True  # Nobody waits for these films in the chat.
         box.made, box.said, box.refused, box.wished, box.asked, box.turn, box.chat, box.tell = [], [], {}, {}, "", 0, None, self._tell
         return box
 
@@ -283,6 +293,21 @@ class Schedule:
                     self.saved["note"] = f"The schedule turned itself off, because it did not work {GIVE_UP} times in a row. The last problem: {video['told']}"
             self._save()
 
+    def _next_part(self, what):
+        """(the series whose turn it is, the number of its next part, why there is none today). No series and no reason: a new one is begun."""
+        shelf = series.Shelf(self.agent.toolbox.home)
+        there = shelf.all()
+        same = [s for s in there if shorts.bare(s["title"]) == shorts.bare(what)] if what else []
+        if same and not series.to_send(same[-1]):
+            return None, 0, f"All {len(same[-1]['parts'])} parts of {same[-1]['title']} are out. Ask Spedicus in the chat for more parts of it, or change here what the schedule is about."
+        mine = same[-1] if same else next((s for s in there if s["by"] == "schedule" and series.to_send(s)), None)  # What was begun in the chat is only posted if its title stands here.
+        if not mine:
+            return None, 0, ""
+        number = series.to_send(mine)
+        held = next((v for v in self.saved["videos"] if (v.get("part") or [""])[0] == mine["id"] and v["state"] in OPEN and v["video"]), None)
+        return mine, number, "" if not held else (f"No new video was made: part {held['part'][1]} of {mine['title']} " + (
+            "waits for your yes or no" if held["state"] == "waiting" else "has not gone out yet") + ", and the parts go out one after the other.")
+
     def _make(self):
         with self.lock:
             saved = self.saved
@@ -291,6 +316,15 @@ class Schedule:
             if unanswered >= (left if left > 0 else max(FIRST, saved["first"])):  # Later ones can wait too, if there is something to look at.
                 saved["note"] = f"No new video was made on {DAYS[self.now().weekday()]}: {unanswered} {'waits' if unanswered == 1 else 'wait'} for your yes or no."
                 return self._save()
+            story, number = None, 0
+            if saved["kind"] == "series":
+                try:
+                    story, number, why = self._next_part(saved["what"])
+                except series.SeriesError as exc:
+                    why = str(exc)
+                if why:
+                    saved["note"] = why
+                    return self._save()
             video = {"id": secrets.token_hex(8), "state": "making", "video": "", "where": saved["where"], "who": saved["who"], "told": "", "made": self.now().isoformat(timespec="minutes")}
             finished = [v for v in saved["videos"] if v["state"] in ("posted", "held", "failed")]
             saved["videos"] = [v for v in saved["videos"] if v not in finished[:max(0, len(finished) - KEPT)]] + [video]
@@ -302,22 +336,33 @@ class Schedule:
             return self._failed(video, f"{SITES[video['where']]} is not connected any more. Connect it again in Settings.")
         try:
             topic = "your idea"
-            if what or kind == "cartoon":
+            if kind == "series" and (story or not what):
+                topic = ""
+            elif what or kind == "cartoon":
                 role, request = IDEA
                 topic = box.asker(role, request.format(what=what or "funny things that go wrong in everyday life", had="\n".join(f"- {t}" for t in had) or "None yet.",
-                                                       kind="question or topic with true facts that can be looked up" if kind == "short" else "funny thing that goes wrong, for a made-up cartoon"),
+                                                       kind="question or topic with true facts that can be looked up" if kind == "short" else "made-up story in several parts, with somebody who wants something and what stands in the way" if kind == "series" else "funny thing that goes wrong, for a made-up cartoon"),
                                   CHOICE, steady=False)["topic"].strip()[:300]
-            worked, text = box.run("make_short", {"topic": topic}) if kind == "short" else box.run("make_cartoon", {"idea": topic})
+            if story and series.to_film(story) != number:  # It was filmed in the chat already.
+                box.made.append(Path(story["parts"][number - 1]["film"]))
+                worked, text = True, ""
+            else:
+                worked, text = box.run(*{"short": ("make_short", {"topic": topic}), "cartoon": ("make_cartoon", {"idea": topic}), "series": ("make_series", {"series": story["title"]} if story else {"idea": topic})}[kind])
             if not worked or not box.made:
                 return self._failed(video, text)
             title, _ = read_post(box.made[-1].parent)
+            if kind == "series":
+                part = next(([s["id"], n, s["title"]] for s in series.Shelf(self.agent.toolbox.home).all() for n, p in enumerate(s["parts"], 1) if p["film"] == str(box.made[-1])), None)
+                if not part:
+                    return self._failed(video, "The film was made, but it could not be found in the list of series.")
+                video["part"], title = part[:2], part[2]
             bad = doubts(box.made[-1])
             look = "" if bad else unsure(box.made[-1])
-        except (RuntimeError, OSError, ValueError, PostError) as exc:
+        except (RuntimeError, OSError, ValueError, PostError, series.SeriesError) as exc:
             return self._failed(video, str(exc))
         with self.lock:
             video.update(video=str(box.made[-1]), state="held" if bad else "waiting", told=f"{bad} You can still ask for it in the chat." if bad else look)
-            self.saved["topics"] = [*self.saved["topics"], title][-TOPICS:]
+            self.saved["topics"] = [*(t for t in self.saved["topics"] if t != title), title][-TOPICS:]
             # The settings count as they are now, not as they were when it began.
             alone = not bad and not look and self.saved["on"] and self.saved["approved"] >= self.saved["first"] and not self._stopped()
             self.saved["failed"] = self.saved["failed"] if alone else 0
@@ -349,3 +394,5 @@ class Schedule:
                          "the inbox, paste the text, switch on the label for AI-generated content and post it.")
             self.saved["failed"] = 0
             self._save()
+        if video.get("part"):
+            series.went(self.agent.toolbox.home, *video["part"], f"{site}, by the schedule")

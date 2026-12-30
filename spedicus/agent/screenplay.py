@@ -327,7 +327,7 @@ def spoken(say):
 class Play(cartoon.Cartoon):
     """Films one story. given is the story, if there is one already."""
 
-    foreign = False
+    foreign, part = False, None  # part: which part of a series this is, and how everybody in it looks and sounds; see series.py.
     given, title, ending, narrator, toon, fresh = "", "", "The end.", "heart", True, 0  # Drawn, and with the pictures that are there: painting everybody anew would take longer than all the rest.
 
     def __init__(self, box, ask, judge, temp):
@@ -417,6 +417,10 @@ class Play(cartoon.Cartoon):
         self.meet()
         units = self.turns(paragraphs)
         self.scenes = self.cut(units, max(2, min(8, round(seconds / 13))))
+        if self.part and self.scenes:
+            self.scenes[0]["caption"] = f"Part {self.part['number']}"
+            if self.part["number"] < self.part["of"]:
+                self.ending = "To be continued."
         self.topic = self.title or self.topic
         self.heard_so_far = self.script(units, time)
         return self.heard_so_far
@@ -487,6 +491,9 @@ class Play(cartoon.Cartoon):
         made = self.fill(f"{WHO.format(parts=PARTS, people=PEOPLE, props=PROPS)}\n\nThe story:\n{self.text}" + (f"\n\nThese are named in it: {', '.join(named[:PARTS])}." if named else ""),
                          form(people=rows(person, 1, PARTS), things=rows(text, 0, PROPS)))
         looks, fixed, found, me = {}, {}, [], ""
+        old = self.part["cast"] if self.part else {}
+        for name in [n for n in old if self.at(n, self.text)]:  # Whoever is known from an earlier part is not chosen again.
+            found.append({**old[name]["row"], "a_name": name, "known": old[name]["is"]})
         for row in made["people"] if isinstance(made.get("people"), list) else []:
             if not isinstance(row, dict):
                 continue
@@ -498,7 +505,7 @@ class Play(cartoon.Cartoon):
             whole = both if len(both) > 1 and all(b[:1].isupper() for b in both) else [self.called(name)]  # "Tim and Hana" in one row are two.
             if not any(whole):
                 self.odd.append(f'"{name or row}" was thrown out of the people, because the story does not name them.')
-            found += [{**row, "a_name": n, "b_is": kind} for n in whole if n]
+            found += [{**row, "a_name": n, "b_is": kind} for n in whole if n and not any("known" in r and (self.at(n, r["a_name"]) or self.at(r["a_name"], n)) for r in found)]
         spoke = r"|".join([rf'" ?(?:{SAYS} (?:\w+ ){{0,2}})?{{0}}\b', rf"\b{{0}} (?:\w+ )?{SAYS}"])
         more = []
         for name in [n for n in named if not (self.foreign and re.search(r"\b(?:der|das|und|ist)\b", self.text)) or re.search(spoke.replace("{0}", n), self.text)]:  # German writes more than names with a capital. Whom it forgot although they speak or are named again and again.
@@ -541,7 +548,7 @@ class Play(cartoon.Cartoon):
                 self.odd.append(f"{name} has no place in the film: more than {PARTS} parts.")
                 continue
             what, proper = folk.plain(letters(written(row.get("c_what")))).split(" ")[-1], name[0].isupper()
-            kind = row.get("b_is") if row.get("b_is") in ("animal", "thing") else self.kind(name, row.get("b_is", ""))
+            kind = row["known"] if "known" in row else row.get("b_is") if row.get("b_is") in ("animal", "thing") else self.kind(name, row.get("b_is", ""))
             others = [n for w in self.who.values() for n in w["names"]]
             also = [n for n in dict.fromkeys([name, *([last] if last[0].isupper() else []), *([name.split()[0]] if proper and name.split()[0].lower().strip(".") not in TITLES else []), *row.get("also", [])]) if n not in others
                     and (n == name or not any(r is not row and n in r["a_name"].split() and r["a_name"] != n for r in found))]  # Two people are called Anna, so Anna alone is neither.
@@ -575,7 +582,11 @@ class Play(cartoon.Cartoon):
             self.who["you"] = {"names": ["Somebody"], "is": "man", "alive": False}
             if len(self.who) < 2:
                 self.who["friend"] = {"names": ["Somebody else"], "is": "woman", "alive": False}
+        for key in looks:  # Newcomers have to look different from those who are known, and not the other way round.
+            if known := old.get(self.who[key]["names"][0], {}).get("look"):
+                looks[key], fixed[key] = dict(known), set(known)
         folk.told_apart(looks, fixed)
+        looks.update({key: dict(known) for key in looks if (known := old.get(self.who[key]["names"][0], {}).get("look"))})
         self.folk.own.update(looks)  # Only for this film. Another story has another Mara.
         people = []
         for key, who in self.who.items():
@@ -583,7 +594,12 @@ class Play(cartoon.Cartoon):
             large, little = (re.search(sign, f"{key} {who.get('what', '')} {who.get('looks', '')}", re.I) for sign in (folk.LARGE, folk.LITTLE))
             people.append({"name": key, "age": "kid" if who["is"] in ("boy", "girl") else "old" if who["is"].startswith("old") else "adult", "size": ("big" if large else "small" if little else "") if who["alive"] else "",
                            "sex": ("woman" if she > he else "man" if he > she else "") if who["alive"] else "woman" if who["is"] in folk.SHE else "man"})
-        self.voicing = voices.cast(people, self.narrator)
+        spoken = {key: tuple(old[who["names"][0]]["voice"]) for key, who in self.who.items() if who["names"][0] in old}
+        self.voicing = {**voices.cast([p for p in people if p["name"] not in spoken], self.narrator, [o["voice"][0] for o in old.values()]), **spoken}
+        if self.part:
+            for row in found:
+                if (key := next((k for k, w in self.who.items() if w["names"][0] == row["a_name"]), None)) and row["a_name"] not in old:
+                    old[row["a_name"]] = {"row": {k: v for k, v in row.items() if isinstance(v, str)}, "is": self.who[key]["is"], "look": looks.get(key), "voice": list(self.voicing[key])}
         self.folk.spoken = dict(self.voicing)
         self.props = [p for p in dict.fromkeys(folk.plain(written(t)) for t in (made.get("things") if isinstance(made.get("things"), list) else [])) if p and self.at(p.split()[-1], self.text) and p not in self.who][:PROPS]
 
@@ -1250,7 +1266,7 @@ class Play(cartoon.Cartoon):
     def goodbye(self, channel):
         star = next(iter(self.who), "you")  # The most important one comes first.
         pet = star in self.who and self.who[star]["alive"] and star in self.drawn
-        return {**super().goodbye(channel), "who": "nobody" if pet else star if star in self.people else "you", "thing": star if pet else "", "alive": bool(pet), "mood": "upbeat", "cut": "fade", "end": channel or "THE END"}  # What the voice says, too.
+        return {**super().goodbye(channel), "who": "nobody" if pet else star if star in self.people else "you", "thing": star if pet else "", "alive": bool(pet), "mood": "upbeat", "cut": "fade", "end": "TO BE CONTINUED" if self.part and self.part["number"] < self.part["of"] else channel or "THE END"}  # What the voice says, too.
 
     # The end
 
@@ -1258,12 +1274,24 @@ class Play(cartoon.Cartoon):
         said = "\n".join(l["say"] for l in lines)
         made = self.fill(f"This is what is heard in a finished animated film:\n{said}\n\nFill in: \"a_title\", 2 to 6 words about something that is in the story, which does not tell how it ends; \"b_caption\", one short question to the viewers that "
                          "fits the story; \"c_hashtags\", 3 to 5 single words that say what it is about.", form(a_title={"type": "string", "maxLength": 80}, b_caption={"type": "string", "maxLength": 200}, c_hashtags=rows({"type": "string", "maxLength": 30}, 3, 5)))
+        if self.part:
+            return self.wrap_part(made, lines)
         title = self.title or written(made.get("a_title"), "untitled", "title").strip('".') or " and ".join(self.display(k) for k in list(self.who)[:2]) or "A story"
         tags = [t for t in made["c_hashtags"] if written(t)] if isinstance(made.get("c_hashtags"), list) else []
         if (failed := sum(a[2].startswith(("NO ANSWER", "NOT USABLE")) for a in self.asked)) > 1 and 3 * failed > len(self.asked):
             self.notes.append(f"The model gave no usable answer to {failed} of {len(self.asked)} questions, so much of this film was chosen without it" + (f" ({self.lost})" if self.lost else "") + ". how-it-was-written.txt in its folder has the details.")
         self.title = self.topic = title[:90]  # The same story gets the same melody.
         return {"title": self.title, "caption": f"{written(made.get('b_caption')) or 'What would you have done?'}\n\n{cartoon.MADE_BY}", "hashtags": tags or ["story", "animation", "cartoon"], "lines": lines}
+
+    def wrap_part(self, made, lines):
+        """The words to post with one part of a series: which one it is, and that there is more."""
+        number, count, tags = self.part["number"], self.part["of"], made["c_hashtags"] if isinstance(made.get("c_hashtags"), list) else []
+        self.topic = self.part["title"]  # All parts have the same melody.
+        self.title = f"{self.part['title']}, part {number} of {count}"
+        asks = self.part["question"] or written(made.get("b_caption")) or "What would you have done?"
+        name = "" if re.fullmatch(rf"part {number}", self.part["name"], re.I) else f": {self.part['name'].rstrip('.!')}"
+        return {"title": self.title, "caption": f"Part {number} of {count}{name}.\n{asks if number < count else 'This is the last part.'}" + (f" Part {number + 1} comes next." if number < count else "") + f"\n\n{cartoon.MADE_BY}",
+                "hashtags": [*(t for t in tags if written(t)), "series", f"part{number}"], "lines": lines}
 
     def pack(self, script, video, credits):
         folder = super().pack(script, video, credits)

@@ -45,7 +45,7 @@ class Desk:
         self.used = time.monotonic()
         for _ in range(15):
             guest = self.guest
-            if self.lock.acquire(timeout=1 if guest else 0):
+            if self.lock.acquire(timeout=1 if guest else 0.5):  # The page has his answer a moment before he is done with it, and a quick click must not be refused.
                 return True
             if not guest:
                 return False
