@@ -58,6 +58,21 @@ upload can be built like the one for TikTok, and the schedule can use it.
 
 - **TikTok:** the sign-in, and whether an app in TikTok's Sandbox may send to the inbox before TikTok has approved it.
 
+## To try on a real PC
+
+Story films and the live player were built and tested with a stand-in for the chat model and for the voices. Still to see and hear:
+
+- **How long it takes** until the first scene plays, and whether the voices slow the chat model down while both work
+- **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
+- **The sound**: whether each voice fits its person, and whether the music and the sounds of the places are nice to listen to
+- **The live player** on Windows, and in browsers other than Chrome and Edge
+
+## Still to improve in story films
+
+- A second person is missing in a few pictures, such as when the first one climbs or digs alone
+- The drawn cat has stripes and looks a little like a dog
+- The solid look and the art styles have none of the new acting, and cannot be watched while they are made
+
 ## Housekeeping
 - Protect the `main` branch on GitHub
 - Name a version as a save point
