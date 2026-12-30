@@ -930,7 +930,7 @@ class Play(cartoon.Cartoon):
 
     def goodbye(self, channel):
         star = next((k for k, w in self.who.items() if not w["alive"]), "you")
-        return {**super().goodbye(channel), "who": star, "mood": "upbeat", "cut": "fade"}
+        return {**super().goodbye(channel), "who": star, "mood": "upbeat", "cut": "fade", "end": channel or "THE END"}  # What the voice says, too.
 
     # The end
 
