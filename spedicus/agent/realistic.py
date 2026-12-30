@@ -27,6 +27,8 @@ PROMPT = ("A cartoon prop from a cheerful 3D animated family film: {says}. Simpl
           "almost no fine texture. Stylized and hand-made, not a photograph and not photorealistic. The complete {name} is centered and fully visible with space around it, "
           "on a perfectly plain solid {back} background, no shadow, no text, nothing else.")
 REAL = re.compile(r",? ?(?:like |as )?(?:in )?(?:an? )?(?:very |highly )?\b(?:photo-?realistic(?:ally)?|realistic(?:ally)?|lifelike|real-life|photographic|photo of)\b(?: \w+ sculpture)?", re.I)  # Words that would bring a photo back.
+PAINTED = ("cat", "wolf", "mouse", "bear", "pig", "owl")  # Painted in code, by stage/animals.js, which can also give them another face.
+COATS = {"black": "black", "grey": "grey", "gray": "grey", "silver": "grey", "white": "white", "polar": "white", "snowy": "white", "brown": "brown", "orange": "", "ginger": "", "red": "", "pink": ""}  # Those without a name are as in stage/real.
 WISHES = "* wishes of the user"  # In notes.json. No name of a thing has a star.
 BLUE = re.compile(r"\b(blue|navy|azure|cyan|teal|turquoise|indigo|violet|purple|sky|water|ocean|sea|jeans|denim)\b")
 
@@ -116,7 +118,7 @@ def find(name, home=None, loose=True):
             if home and (own := kept(same.replace("_", " "), home)).is_file():
                 return own
         if ready:
-            return ready
+            return coat(ready, name)
     return None
 
 
@@ -138,9 +140,23 @@ def heard(text, home=None):
     return list(dict.fromkeys(there))
 
 
+def coat(file, words):
+    """The same animal in the color of these words, "a small grey cat with a red scarf": the grey one. The picture itself if there is none in that color."""
+    file, words = Path(file), " ".join(re.findall(r"[a-z]+|[,;.]", str(words).lower()))
+    if file.parent != READY or file.stem not in PAINTED:
+        return file
+    alike = "|".join([file.stem, *(w.strip() for n in ("things.json", "real/also.json") for w in json.loads((STAGE / n).read_text(encoding="utf-8")).get(file.stem, "").split(";") if w.strip())])
+    color = "|".join(COATS)  # What follows it has to be the animal, its fur or nothing: a black hat does not make a black cat.
+    said = re.search(rf"(?<!dressed in )(?<!wearing )\b({color})\b(?=(?: (?:and|{color}|old|young|little|small|big|fat|thin|\w+y|\w+ed))*(?: (?:{alike}|fur|coat|feathers)\b| [,;.]|$))", words)
+    other = READY / "coats" / f"{file.stem}_{COATS[said[1]] if said else ''}.webp"
+    return other if other.is_file() else file
+
+
 def art(file, lines=False):
     """How the stage wants it. lines: with the thick outline that drawn people have."""
-    return {"art": f"data:image/webp;base64,{base64.b64encode(Path(file).read_bytes()).decode()}", "real": not lines}
+    file = Path(file)
+    animal = {"animal": [*file.stem.split("_"), ""][:2]} if file.parent in (READY, READY / "coats") and file.stem.split("_")[0] in PAINTED else {}
+    return {"art": f"data:image/webp;base64,{base64.b64encode(file.read_bytes()).decode()}", "real": not lines, **animal}
 
 
 def cut(box, picture, to, back, look=None):
