@@ -1,11 +1,16 @@
 // The director. It turns the choices for a line (see cartoon.py) into an acted-out picture:
 // {place, night, who, does, feels, thing, thing_does, size, alive, camera, when, shout, speaker, also}
+// and for stories, all of it optional: with, with_does, with_feels: a second person, who acts as fully as the first     speaker: a name, 'thing' or 'narrator'; whoever does not speak listens
+//   enters, leaves: who, with or both walk in or out     camera 'close on with'     cut: fade or wipe, how a new scene begins     caption: a card at its start, such as "The next morning"
 const FEEL={
   happy:{eyes:'open',mouth:'smile',brow:-.2,browY:.4,cheek:.6},scared:{eyes:'wide',mouth:'scream',brow:-1,browY:.3,pupil:.65,sweat:1},angry:{eyes:'open',mouth:'grit',brow:1.2,red:.5,frown:1,pupil:.85},
   sad:{eyes:'half',lid:.08,mouth:'wob',brow:-1.1,tear:.7,cry:1,look:[0,.35]},surprised:{eyes:'wide',mouth:'o',brow:-.2,browY:1,pupil:.8},tired:{eyes:'half',lid:.42,mouth:'flat',brow:-.45,browY:-.4,frown:.3},
   disgusted:{eyes:'half',lid:.12,mouth:'wob',brow:.7,browL:1,browR:.2,frown:1,tongue:.9,cheek:.4,sick:.55},proud:{eyes:'half',lid:.12,mouth:'smirk',brow:.3,browL:-.2,browR:.5,browY:.5,cheek:.3},
   embarrassed:{eyes:'open',mouth:'wob',brow:-.9,red:.9,look:[-.9,.5],cheek:.3},calm:{eyes:'open',mouth:'smirk',brow:0}}; // sick: how green, on any skin
-const look_=who=>LOOKS[who]||LOOKS.you,people=(who,x,y,s,o)=>guy(x,y,s*TALL(look_(who)),o,look_(who));
+const look_=who=>LOOKS[who]||LOOKS.you,people=(who,x,y,s,o)=>{const q=look_(who);if(!MIR)return guy(x,y,s*TALL(q),o,q);c.save();c.translate(x,0);c.scale(-1,1);guy(0,y,s*TALL(q),other_way(o),q);c.restore()};
+// Somebody in a picture that is drawn as in a mirror: only how they stand is turned around. An eyepatch, a badge and the number on a shirt stay where they were.
+const other_way=o=>{const p=turned({A:[[-150,-250,.2],[150,-250,-.2]],...o,...(o.arms?{A:o.arms}:{})}),f=o.face||{},neg=l=>l&&[-l[0],l[1]];return{...o,...p,arms:o.arms||o.walk?o.arms&&p.A:p.A,under:o.under&&o.under.map(i=>1-i),dir:-(o.dir||1),face:{...f,look:neg(f.look),look_:neg(f.look_),tilt:-(f.tilt||0),yaw:-(f.yaw||0),browL:f.browR??f.brow,browR:f.browL??f.brow},
+  ...(o.held?{held:()=>{c.save();c.scale(-1,1);o.held();c.restore()}}:{})}};
 const dye=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),k)).toString(16).padStart(2,'0')).join('');
 
 // ---- things: shapes on a sheet, drawn by whoever filled the sketchbook ----
@@ -134,7 +139,7 @@ const STANCE={
 const NUMS=['lean','hy','hx','tilt','shrug','chest','twist','sink','dx'],stance=(a,b,k,T)=>{const p=(STANCE[a]||STANCE.calm)(T),q=(STANCE[b]||STANCE.calm)(T),r={breathe:mix(p.breathe||1,q.breathe||1,cl(k)),feet:null};for(const n of NUMS)r[n]=mix(p[n]||0,q[n]||0,k);
   r.feet=(k>.5?q:p).feet||null;r.A=p.A.map((m,i)=>arm_(m,q.A[i],k));return r};
 const arm_=(m,n,k)=>[mix(m[0],n[0],k),mix(m[1],n[1],k),mix(m[2],n[2],cl(k)),k>.45?n[3]:m[3]];
-const turned=p=>({...p,A:[1,0].map(i=>[-p.A[i][0],p.A[i][1],-p.A[i][2],p.A[i][3]]),lean:-p.lean,hx:-p.hx,tilt:-p.tilt,twist:-p.twist,feet:p.feet&&[1,0].map(i=>[-p.feet[i][0],p.feet[i][1],-p.feet[i][2]])});
+const turned=p=>({...p,A:[1,0].map(i=>[-p.A[i][0],p.A[i][1],-(p.A[i][2]||0),p.A[i][3]]),lean:-(p.lean||0),hx:-(p.hx||0),tilt:-(p.tilt||0),twist:-(p.twist||0),feet:p.feet&&[1,0].map(i=>[-p.feet[i][0],p.feet[i][1],-p.feet[i][2]])});
 // How fast a feeling comes, how hard it hits the body, and how high it makes one jump.
 const COMES={happy:[.32,.8,50],scared:[.17,1.1,30],angry:[.22,.9,0],sad:[.9,.12,0],surprised:[.15,1.3,64],tired:[1,.1,0],disgusted:[.28,.7,0],proud:[.5,.5,0],embarrassed:[.4,.5,0],calm:[.5,.2,0]};
 // From one feeling to the next: a moment before, the jolt, and then what stays. {face, body, squash, hop}
@@ -148,6 +153,8 @@ function mood(was,to,T,u,skin){if(!FEEL[was])was='calm';if(!FEEL[to])to='calm';c
   return{face:f,body:stance(was,to,k,T),squash:(.6*ant-.62*ring)*z,hop:new_&&u>0&&u<.3?hop*Math.sin(u/.3*Math.PI):0}}
 // ---- speech ----
 const loud=(s,T,t,long)=>{const q=TL&&TL[s.number]?TL[s.number].words||[]:[];return q.length?Math.max(0,...q.map(v=>Math.min(1,(T-v[1]+.07)/.07,(v[2]+.07-T)/.07))):cl((long-.2-t)/.1)}; // Only while a word is said.
+// How hard a word is hit right now: long words and the last ones most. The head and the hands go down with it.
+const stress=(s,T)=>{const q=TL&&TL[s.number]?TL[s.number].words||[]:[];let m=0;for(const[w,a]of q){const v=(T-a+.05)/.4;if(v>0&&v<1)m=Math.max(m,Math.min(1,w.length/8+(/[.!?]$/.test(w)?.35:0))*Math.sin(v**.6*Math.PI))}return m};
 const SAYS=[[[-142,-250,.2],[198,-404,-.3,'open']],[[-196,-410,.3,'open'],[196,-410,-.3,'open']],[[-134,-292,.85,'fist'],[186,-560,-.5,'point']],[[-150,-262,.2],[34,-388,-.6,'flat']],[[-200,-430,.3,'open'],[142,-250,-.2]],[[-120,-350,.5,'open'],[120,-350,-.5,'open']]];
 const talks=(A,T,k)=>{const v=T/.95,n=Math.floor(v),g=i=>SAYS[Math.floor(rnd(i+2)*5.99)],f=io((v-n)*2.4),beat=13*wob(T,2.1);return A.map((m,i)=>{const h=arm_(g(n)[i],g(n+1)[i],f);return arm_(m,[h[0],h[1]+beat,h[2],h[3]],k)})};
 // Eyes that dart about, now here, now there.
@@ -166,15 +173,25 @@ const OWN=new Set(['pushes','pulls','locks the door','knocks','gives','climbs','
 
 // ---- one shot ----
 const SIZE={small:.62,big:1.1,giant:2.1};
-function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
-  const long=p>0?t/p:3,e=s.number==0?.12:Math.max(.12,Math.min(s.when?w(s.when,long*.35):long*.35,long*.75)); // when it happens
-  const k=hit(t,e,.5),on=t>=e,u=t-e,d=s.thing&&book[s.thing]||null,who=s.who!='nobody'&&s.who,does=s.does||'stands',td=!d||who&&TOGETHER.has(s.thing_does)&&OWN.has(does)?'sits':s.thing_does||'sits',Q=look_(s.who),H=TALL(Q),M=mood(s.was,s.feels,T,u,Q.skin),face=M.face;
+// For these somebody needs the whole of the first place in the picture; the arms of these are full.
+const FIRST=new Set(['sleeps','climbs','locks the door','knocks','pushes','pulls','digs','hides','is stuck','falls','throws']),HOLDS=new Set(['holds','eats','throws','hugs','gives']);
+// The two change places: whoever was second is played as the first one, on the other side.
+const swapped=s=>({...s,who:s.with,does:s.with_does||'stands',feels:s.with_feels||'calm',was:s.with_was,with:s.who,with_does:s.does,with_feels:s.feels,with_was:s.was,flip:!s.flip,comes:[s.comes[1],s.comes[0]],goes:[s.goes[1],s.goes[0]]});
+function play(s,book){let second_=null;if(!s.end){const two=s.with&&s.with!='nobody'&&s.with!=s.who&&s.who&&s.who!='nobody',who_=v=>[v=='who'||v=='both',v=='with'||v=='both'];s={...s,comes:who_(s.enters),goes:who_(s.leaves)};
+  if(s.camera=='close on with')s=two?{...swapped(s),camera:'close on face'}:{...s,camera:'close on face'};else if(two&&FIRST.has(s.with_does)&&!FIRST.has(s.does)&&!HOLDS.has(s.does))s=swapped(s);
+  if(two){if(s.with_does=='hugs'&&s.does=='stands'&&!s.thing)s.does='hugs';s.mate=s.with;const lent=s.thing&&HOLDS.has(s.with_does)&&!HOLDS.has(s.does);
+    second_=play({...s,co:1,who:s.with,does:s.with_does=='runs'&&s.does!='runs'?'walks':s.with_does||'stands',feels:s.with_feels||'calm',was:s.with_was||'calm',mate:s.who,with:'',enters:s.comes[1]?'who':'',leaves:s.goes[1]?'who':'',thing:lent?s.thing:'',thing_does:'sits',also:'',crowd:null,sings:'',camera:'still',size:s.size=='giant'?'big':s.size,shout:'',flip:0},book);if(lent)s.thing=''}
+  else s.with='';if(s.co)s.comes=[s.enters=='who',0],s.goes=[s.leaves=='who',0]}
+return(t,T,p,w,co)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
+  const long=p>0?t/p:3,walks_in=s.comes[0]?cl(long*.5,.7,1.5):0,walks_out=s.goes[0]?cl(long*.42,.7,1.4):0,e=co?co.e:Math.max(Math.min(walks_in,long*.7),s.number==0?.12:Math.max(.12,Math.min(s.when?w(s.when,long*.35):long*.35,long*.75))); // when it happens
+  const k=hit(t,e,.5),on=t>=e,u=t-e,d=s.thing&&book[s.thing]||null,who=s.who!='nobody'&&s.who,does=co&&(s.does=='sleeps'||co.small&&['sits down','hides','is stuck','sleeps','falls','runs','walks'].includes(s.does))?'stands':s.does||'stands',td=!d||who&&TOGETHER.has(s.thing_does)&&OWN.has(does)?'sits':s.thing_does||'sits',Q=look_(s.who),H=TALL(Q),M=mood(s.was,s.feels,T,u,Q.skin),face=M.face;
   const wide=who&&WHOLE.has(does)||TOGETHER.has(td)||!!s.crowd&&s.crowd.who.length>0,cam_=wide&&/^close/.test(s.camera)?'zoom in':s.camera||'push in',seat=s.place=='car';
   const floats=FLOATS[s.place],giant=s.size=='giant'&&!TOGETHER.has(td)&&!(who&&['pushes','pulls','locks the door','knocks','gives','climbs','sleeps'].includes(does)),near=cam_=='close on face'&&who&&1,close=cam_=='close on thing'&&d;
-  const held=d&&who&&!giant&&!near&&!close&&(['holds','eats','throws','hugs'].includes(does)||does=='gives'&&!s.alive&&!book[s.also]);
-  const more=!near&&!close&&s.also&&book[s.also],[dw,dh]=d?size(d):[400,400],ready=u<0?cl((u+.28)/.28):0,g=back(at(t,e,.4)); // ready: the moment before, when a body gathers itself
+  const held=d&&who&&!giant&&!near&&!close&&(['holds','eats','throws','hugs'].includes(does)||does=='gives'&&(s.mate||!s.alive&&!book[s.also]));
+  const more=!near&&!close&&!(s.mate&&s.with_does!=null)&&s.also&&book[s.also],[dw,dh]=d?size(d):[400,400],ready=u<0?cl((u+.28)/.28):0,g=back(at(t,e,.4)); // ready: the moment before, when a body gathers itself
   // where they are
   let px=d&&!giant&&!held?(seat?290:310):540,py=seat&&!held?1740:FLOOR,ps=d&&!giant&&!held?1.12:1.25,S=(SIZE[s.size]||.8)*(who&&!giant?1:1.35),x=who?800:540,y=(COUNTER[s.place]||1110),r=0,a=1,q=0,flat_=1;
+  if(co){px=540;ps=co.s}
   if(giant){x=540;y=1180;S=who?1.9:2;if(who){py=1700;ps=.95;px=300}else S=1.9}
   if(TOGETHER.has(td)||s.size=='giant'&&!giant)S=cl(S,.85,1.1);
   if(!who&&d&&!giant){if(seat)x=800;else y=COUNTER[s.place]||1120}
@@ -224,25 +241,35 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     hands=open?(f>.7?[[x-dw*S/2-70,y-dh*S*.7,.3,'open'],[X+150,y-dh*S*.55,-.3,'grip']]:null):[[mix(x-dw*S/2-40,X+214,.35+.65*z),P_-430,.2,'fist'],null];prop=()=>{if(!open)knocks(X+214,P_-430,z,-1)};if(who&&!open)before='gone'}
   const focus=close||near||giant?540:who&&d&&!held?560:who?cl(px,440,640):540;
   // the person: hands, feet, lean and where the head is. loc: from the stage to the body, glob: back; reach: a hand that really is at (X,Y) on the stage
-  const Z=()=>ps*H,shake=cam_=='shake'?34:0,BOX=1040,talker=who&&s.speaker==s.who?loud(s,T,t,long):0;let{A,lean,hy,hx,tilt,shrug,chest,twist,sink,breathe,feet,dx}=M.body,psq=M.squash,walk=0,down=0,stuck=0,front=null,bedded=0,seated=0,carry=null,mid=null,late=0,thrown=0,reach_=[];
-  const bob=()=>5*breathe*wob(T,.6)+sink+(walk&&!seated?-9*Math.min(1.3,walk)*Math.abs(Math.cos(T*2.2*(walk>1?1.25:1)*TAU)):0);
+  const Z=()=>ps*H,shake=cam_=='shake'?34:0,BOX=1040,talker=who&&s.speaker==s.who?loud(s,T,t,long):0;let{A,lean,hy,hx,tilt,shrug,chest,twist,sink,breathe,feet,dx}=M.body,psq=M.squash,walk=0,comes=s.comes[0]&&!near?1:0,down=0,stuck=0,front=null,bedded=0,seated=0,carry=null,mid=null,late=0,thrown=0,reach_=[],shake_=0,away_=0,talker_=1;
+  let step=null,way_=1,amp=0;const bob=()=>5*breathe*wob(T,.6)+sink+(walk&&!seated&&step!=null?-15*walk*Math.abs(Math.cos(step*TAU)):walk&&!seated?-9*Math.min(1.3,walk)*Math.abs(Math.cos(T*2.2*(walk>1?1.25:1)*TAU)):0);
   const loc=(X,Y)=>{const a=X-px,b=Y-py,C=Math.cos(lean),D=Math.sin(lean);return[(a*C+b*D)/(Z()*(1+psq*.16)),(b*C-a*D)/(Z()*(1-psq*.16))-bob()]},glob=(X,Y)=>{const a=X*Z()*(1+psq*.16),b=(Y+bob())*Z()*(1-psq*.16),C=Math.cos(lean),D=Math.sin(lean);return[px+a*C-b*D,py+a*D+b*C]};
   const reach=(i,X,Y,n,kind,v=1)=>{reach_[i]=[X,Y,n,kind,v]},pose=(to,v=g)=>{A=A.map((m,i)=>to[i]?arm_(m,to[i],v):m)},rest=STANCE.calm(T).A,side=(e,v)=>{const a=rim(d,e,v)*S,b=-dh*(1-v)*S;return[x+a*Math.cos(r)-b*Math.sin(r),y+a*Math.sin(r)+b*Math.cos(r)]}; // side: a point on the edge of the thing
   if(does!='stands'){lean*=.3;hy*=.5;tilt*=.6;hx*=.5;feet=null}else if(!seat&&!near)py-=M.hop;px+=dx;
   // A second person, where there is room for one.
-  const duo=s.with&&s.with!='nobody'&&s.with!=s.who&&who&&!near&&!close&&!giant&&!more&&!seat&&!TOGETHER.has(td)&&(d&&!held?td!='hits'&&td!='swallows'&&['stands','points','cries','laughs','shakes','thinks','calls','cheers','looks closely','jumps','digs'].includes(does):!['walks','runs','falls','throws','climbs','locks the door','knocks','pushes','pulls','panics','digs'].includes(does))?{x:790,y:FLOOR,s:1.12}:null;
-  if(duo){if(d&&!held){px=205;ps=.95;duo.x=512;duo.y=FLOOR-34;duo.s=.9;if(x>700)x=850;S=Math.min(S,330/dw);if(does=='points'){px=440;duo.x=150;duo.left=late=1}}else{px=330;ps=1.12}if(does=='sleeps'){if(d)duo.x=-999;else Object.assign(duo,{x:770,y:1530,s:1.05})}}
-  if((does=='walks'||td=='follows'&&who&&!held)&&does!='runs'){walk=1;if(!['chases','follows'].includes(td)&&!['opens the door','sits in your chair'].includes(td))px=mix(px-(d||more?150:260),px+(d||more?0:40),out(p));A=null;lean+=.04;twist=.35;tilt+=.03*wob(T,2.2)}
+  const both=does==s.with_does&&(does=='walks'||does=='runs'),duo=second_&&who&&!near&&!close&&!more&&!TOGETHER.has(td)&&(d&&!held?td!='hits'&&td!='swallows'&&(both||['stands','walks','points','cries','laughs','shakes','thinks','calls','cheers','looks closely','jumps','digs','panics'].includes(does)):both||!['runs','climbs','locks the door','knocks','pushes','pulls','digs'].includes(does))?{x:790,y:FLOOR,s:1.12,turn:1}:null;
+  // Whoever stands on the left stays there from one picture to the next (s.flip, see scenes()): without a thing the whole pair is drawn as in a mirror, beside a thing the two only change places.
+  const tall2=s.mate?TALL(look_(s.mate)):0,right=seat&&H!=tall2?H>tall2:s.flip,flip=right&&!co&&(near||duo&&!seat&&!giant&&(!d||held)&&!both); // In a car the grown-up has the wheel.
+
+  if(duo){if(seat){px=310;Object.assign(duo,{x:780,s:ps})}else if(giant){px=250;ps=.95;Object.assign(duo,{x:830,y:py,s:.95})}if(seat||giant){if(right)[px,duo.x]=[duo.x,px],duo.left=1,duo.turn=0}
+    else if(d&&!held){duo.small=1;if(s.flip||does=='points'){px=does=='points'&&!s.flip?440:512;ps=.92;py-=20;Object.assign(duo,{x:px-300,s:.95,left:1,turn:0});late=1}else{px=212;ps=.95;Object.assign(duo,{x:512,y:FLOOR-34,s:.9,turn:s.with_does!='points'})}if(x>700)x=850;S=Math.min(S,330/dw)}
+    else{px=330;ps=1.12;if(does=='falls')duo.x=mix(790,900,g)}
+    if(does=='sleeps'){if(d&&!held)duo.x=-999;else Object.assign(duo,{x:770,y:1530,s:1.05})}
+    if(both)Object.assign(duo,{x:d&&!held?px+300:does=='runs'?870:960,y:py,s:ps,turn:0,back:1}),px=d&&!held?px:540}
+  // The other one, as seen from here: on which side (1 = right), how tall, and where the head is. what: on which side the thing is.
+  const mate=co?co:duo?{dir:duo.left?-1:1,tall:TALL(look_(s.with))*duo.s,at:duo.x,what:1}:near&&s.mate?{dir:1,tall:TALL(look_(s.mate))*ps,at:1500,what:1}:null;
+  const hears=mate&&s.speaker==s.mate,mine=mate&&s.speaker==s.who,CHAIR=mate&&!near?.98:1.22;
+  if(does=='walks'&&duo&&!both){if(!walks_in&&!comes)comes=1}else if(does=='walks'&&co&&!co.both)comes=1,walk=0;else if((does=='walks'||td=='follows'&&who&&!held)&&does!='runs'){walk=1;if(!['chases','follows'].includes(td)&&!['opens the door','sits in your chair'].includes(td))px=both||co?mix(px-(d&&!held||co&&co.small?140:420),px+(d&&!held||co&&co.small?0:60),p)-(both&&!d?150:0)+(co&&!co.small?-150:0):mix(px-(d||more?150:260),px+(d||more?0:40),out(p));A=null;lean+=.04;twist=.35;tilt+=.03*wob(T,2.2)}
   if(td=='chases'&&who&&!held&&does!='runs'){walk=1.4;lean=.14;if(!['panics','cries'].includes(does))A=[[-140,-640+20*wob(T,5),.3,'open'],[176,-640+20*wob(T,5,1),-.3,'open']]}
-  if(does=='runs'){walk=1.6;lean=.15;if(!['chases','follows'].includes(td)){const X=d&&!giant?Math.min(420,x-dw*S*.5-190*Z()):880;px=mix(X-(d&&!giant?300:680),X,p)}A=null;py-=Math.abs(30*wob(T,2.75));breathe=2;hy-=4}
+  if(does=='runs'){walk=1.6;lean=.15;if(!['chases','follows'].includes(td)){const X=d&&!giant?Math.min(420,x-dw*S*.5-190*Z()):880;px=mix(X-(d&&!giant?300:680),X,p)-(both||co?200:0)}A=null;py-=Math.abs(30*wob(T,2.75));breathe=2;hy-=4}
   if(does=='jumps'){const h=on?Math.abs(Math.sin(u*4.2))*Math.exp(-u*.6):0;psq=1.2*ready-.5*h+(on&&h<.16&&u>.1?(.16-h)*4*Math.exp(-u*.6):0);py-=h*330;sink+=20*ready;A=[[-150,-260,.2,'fist'],[150,-260,-.2,'fist']];pose([[-184,-640,.15,'open'],[184,-640,-.15,'open']],on?.4+.6*h:-.25*ready);if(h>.1)feet=[[-74,-20-90*h,-.4],[74,-20-40*h,.4]]}
-  if(does=='falls'){const f=cl(u/.42),b=on?1.42*(f*f-.12*Math.sin(cl((u-.42)/.25)*Math.PI)):-.1*ready;const m=td=='chases'||td=='follows'?-1:1,z=Z()*790;late=on;lean=-b*m;px=mix(px,m>0?Math.min(1000,60+z):Math.max(80,1020-z),f);py+=(d?100:70)*f;const v=on?3:1.4;A=[...rest];pose([[-200,-500+90*wob(T,v)*(1-.7*cl(u-.5)),.2,'open'],[200,-500+90*wob(T,v,2)*(1-.7*cl(u-.5)),-.2,'open']],on?1:.7*ready);if(on)feet=[[-60,-30-40*f,-.3],[90,-50-90*f*(1-.4*cl(u-.6)),.3]];if(f>=1)Object.assign(face,{eyes:'sq',mouth:'wob',tongue:0});else if(on)Object.assign(face,{eyes:'wide',mouth:'scream',lid:0});psq=f>=1?.8*hit(u,.42,.3):0;prop=()=>puff(470,FLOOR+66,u-.4,7);front=()=>{if(f>=1)for(let i=0;i<4;i++){const[X,Y]=glob(0,-640);spark_(X+Math.cos(T*4+i*1.57)*190,Y-150*H+Math.sin(T*4+i*1.57)*44,30)}}}
+  if(does=='falls'){const f=cl(u/.42),b=on?1.42*(f*f-.12*Math.sin(cl((u-.42)/.25)*Math.PI)):-.1*ready;const m=td=='chases'||td=='follows'?-1:1,z=Z()*790;late=on;lean=-b*m;px=mix(px,m>0?Math.min(mate?740:1000,60+z):Math.max(80,1020-z),f);py+=(d?100:70)*f;const v=on?3:1.4;A=[...rest];pose([[-200,-500+90*wob(T,v)*(1-.7*cl(u-.5)),.2,'open'],[200,-500+90*wob(T,v,2)*(1-.7*cl(u-.5)),-.2,'open']],on?1:.7*ready);if(on)feet=[[-60,-30-40*f,-.3],[90,-50-90*f*(1-.4*cl(u-.6)),.3]];if(f>=1)Object.assign(face,{eyes:'sq',mouth:'wob',tongue:0});else if(on)Object.assign(face,{eyes:'wide',mouth:'scream',lid:0});psq=f>=1?.8*hit(u,.42,.3):0;prop=()=>puff(470,FLOOR+66,u-.4,7);front=()=>{if(f>=1)for(let i=0;i<4;i++){const[X,Y]=glob(0,-640);spark_(X+Math.cos(T*4+i*1.57)*190,Y-150*H+Math.sin(T*4+i*1.57)*44,30)}}}
   if(seat&&!held)py-=570*Math.max(0,1-H);
-  if(does=='points'){const[X,Y]=d&&!giant?loc(x-dw*S*.5,y-dh*S*.5):[330,-560],v=Math.atan2(Y+450,X-92),l=226-70*ready+18*hit(u,.12,.4);lean+=.05*g;A=[...rest];pose([[-134,-292,.85,'fist'],[92+l*Math.cos(v),-450+l*Math.sin(v),-.04,'point']],on?1:.35*ready);twist=.4*g}
+  if(does=='points'){const[X,Y]=d&&!giant?loc(x-dw*S*.5,y-dh*S*.5):co&&co.thing?loc(...co.thing):mate&&!near&&mate.dir>0?loc(mate.at-60,FLOOR-520*mate.tall):[330,-560],v=Math.atan2(Y+450,X-92),l=226-70*ready+18*hit(u,.12,.4);lean+=.05*g;A=[...rest];pose([[-134,-292,.85,'fist'],[92+l*Math.cos(v),-450+l*Math.sin(v),-.04,'point']],on?1:.35*ready);twist=.4*g}
   if(does=='cheers'){const h=on?Math.abs(wob(T,1.3)):0;py-=70*h;psq=.9*ready+.6*Math.max(0,.25-h);chest=.8*g;pose([[-178,-660+26*wob(T,2.6),.12,wob(T,1.3)>0?'fist':'open'],[178,-660+26*wob(T,2.6,1),-.12,wob(T,1.3)>0?'fist':'open']],on?g:-.2*ready);if(on&&h>.3)feet=[[-64,-20-40*h,-.25],[64,-20-60*h,.25]];if(on&&!['sad','angry','scared'].includes(s.feels))face.mouth='laugh';front=()=>{if(on)for(let i=0;i<18;i++){const v=(u*.55+rnd(i))%1;G(px+(rnd(i+5)-.5)*900,380+v*900,1,T*5+i,()=>{const q=Math.cos(T*7+i*2);c.scale(1,Math.abs(q)*.9+.1);rr(-12,-8,24,16,2,TONE(['#e0b83c','#cf5a86','#4f9fc8','#74b86c'][i%4],q>0?.15:-.2),0)})}}}
   if(does=='shakes'){px+=(5+7*g)*wob(T,13);A=[[74,-404,.5,'rest'],[-74,-366,-.5,'rest']];Object.assign(face,{mouth:'grit',sweat:1,tongue:0});shrug=1;chest=-.6;sink=16;twist=.1*wob(T,13);feet=[[-36,-16,.12],[36,-16,-.12]];front=()=>{for(const m of[-1,1])for(let i=0;i<3;i++){faint_(.5-.1*i,()=>line(5,()=>{const X=px+m*(205+18*i+5*wob(T,9,i))*Z(),Y=py-(640-i*130)*Z();c.moveTo(X,Y);c.quadraticCurveTo(X+m*22,Y+45,X,Y+90)},'#eaf7ff'))}}}
   if(does=='cries'){const n=(T*.7)%1<.5,v=7*wob(T,4),h=Math.max(0,wob(T,1.5))**2;Object.assign(face,{eyes:'shut',mouth:'wob',browL:-1.2,browR:-1.2,browY:.3,tear:1,cry:1,tongue:0});if(h>.5)face.mouth='scream';A=[[-108,-566+(n?v:0),.75,'fist'],[108,-566-(n?0:v),-.75,'fist']];shrug=.3+.6*h;chest=-.9;hy=18-8*h;tilt=.05*wob(T,.75);sink=10;prop=(b=>()=>{if(b)b();G(px,py+22,[(130+90*p)*Z()/100,.27],0,()=>{paint_('#8fb9cf',orb_(0,0,100),[-100,-100,100,100],0,.7);faint_(.6,()=>el(-30,-38,44,12,'#ffffff',0))})})(prop)}
-  if(does=='laughs'){const h=Math.abs(wob(T,2.4))*(on?1:.3);Object.assign(face,{eyes:'joy',mouth:'laugh',browL:-.4,browR:-.4,browY:.6,cheek:0,tear:0,frown:0,tongue:0});lean=-.1*g;hy=-16*h;tilt=-.12*g+.05*wob(T,2.4);psq=.4*h;shrug=.6*h;const[X,Y]=d&&!giant?loc(x-dw*S*.5,y-dh*S*.5):[0,0],v=Math.atan2(Y+450,X-92);pose([[-14,-320,.55,'flat'],d&&!giant?[92+214*Math.cos(v),-450+214*Math.sin(v),0,'point']:[44,-296,-.55,'flat']]);
+  if(does=='laughs'){const h=Math.abs(wob(T,2.4))*(on?1:.3);Object.assign(face,{eyes:'joy',mouth:'laugh',browL:-.4,browR:-.4,browY:.6,cheek:0,tear:0,frown:0,tongue:0});lean=-.1*g;hy=-16*h;tilt=-.12*g+.05*wob(T,2.4);psq=.4*h;shrug=.6*h;const[X,Y]=d&&!giant?loc(x-dw*S*.5,y-dh*S*.5):[0,0],v=Math.atan2(Y+450,X-92);pose([[-14,-320,.55,'flat'],mate?[60,-420,-.9,'flat']:d&&!giant?[92+214*Math.cos(v),-450+214*Math.sin(v),0,'point']:[44,-296,-.55,'flat']]);
     front=()=>{for(let i=0;i<4;i++){const m=(T*.55+i/4)%1,z=i%2?1:-1;c.save();c.globalAlpha=Math.min(1,(1-m)*2);big('HA',cl(px+z*(200+70*m)*Z()-(z>0&&d?20:0),120,970),py-(760+300*m)*Z(),58+34*m,'#fff0b8',z*.2,8);c.restore()}for(const z of[-1,1]){const[X,Y]=glob(z*(150+30*h),-650-20*h);tear_(X,Y,11*Z())}}}
   if(does=='thinks'){hy=-4;tilt=.09+.02*wob(T,.5);face.look=[.6+.2*wob(T,.4),-.9];if(!['scared','happy'].includes(s.feels))face.mouth='flat';face.tongue=0;face.browL=.5;face.browR=-.5;face.browY=.5;A=[[84,-352,.5,'rest'],[40,-498+5*wob(T,1.6),-.9,'fist']]}
   if(does=='looks closely'){const v=10*wob(T,.6);lean=.1;hx=14;hy=6;tilt=.04*wob(T,.6);A=[[-134,-292,.85,'fist'],[150+v,-462,-.5,'grip']];face.browR=-.7;face.browY=.4;const b=Q.age=='kid'?14:0;carry=()=>{const X=78+v,Y=-634+b;tube_(22,()=>{c.moveTo(X+42,Y+80);c.lineTo(156+v,-418)},'#6b4229','#2b1810','#c9925e');c.save();c.beginPath();c.arc(X,Y,78,0,TAU);c.clip();G(X,Y,1.75,tilt,()=>head(-57,Q.age=='kid'?-22:-8,1,{...face,look:face.look_||[.5,0],tilt:0,t:T},Q));c.restore();glow(X-28,Y-34,60,'rgba(255,255,255,.55)');tube_(12,orb_(X,Y,84),'#b99a62','#4a3718','#fff3d0')}}
@@ -251,7 +278,7 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
   if(does=='sleeps'&&!seat)bedded=1,stands=false;
   if(does=='hides'){const f=on?.75+.5*hit(t,e+.1,.7)*cl(u/.1):0;hy=0;psq=0;lean=0;sink=0;walk=0;down=1;const v_=on?cl(u/.12):0;for(const i of[0,1])reach(i,px+(i?1:-1)*185,BOX-6+(1-v_)*160,.3*(i?-1:1),'grip');py=BOX-54-(1-f)*110*H+640*Z();if(on){const v=dart(T,1.3,.9);face.look=[v[0],.1]}}
   if(does=='is stuck'){ps*=.92;px+=9*wob(T,2.2);py=1080-178+640*Z()+10*wob(T,1.4)+(H<.85?10:0);lean=.05*wob(T,2.2);tilt=-.08*wob(T,2.2);shrug=.8;stuck=1;for(const i of[0,1])reach(i,px-9*wob(T,2.2)+(i?1:-1)*150,1072,.4*(i?-1:1),'grip');face.sweat=Math.max(face.sweat,.7)}
-  if(does=='sits down'&&!seat){const f=io(cl((u+.1)/.3));seated=1;const lift=60*Math.max(0,1-H);py=mix(FLOOR-120,1302+lift*.5+250*Z(),f);psq=.7*hit(t,e+.2,.4)-.3*(1-f);lean=0;hy+=6*hit(t,e+.2,.6);for(const i of[0,1])reach(i,px+(i?1:-1)*262,1128,.25*(i?-1:1),'rest',f)}
+  if(does=='sits down'&&!seat){const f=io(cl((u+.1)/.3));seated=1;const lift=60*Math.max(0,1-H);py=mix(FLOOR-120,1302+lift*.5+250*Z(),f);psq=.7*hit(t,e+.2,.4)-.3*(1-f);lean=0;hy+=6*hit(t,e+.2,.6);for(const i of[0,1])reach(i,px+(i?1:-1)*(CHAIR==1.22?262:212),CHAIR==1.22?1128:1132,.25*(i?-1:1),'rest',f)}
   // together with the thing
   if(does=='pushes'){const v=on?Math.min(1,u/1.5):0,st=.5+.5*wob(T,1.6);Object.assign(face,{mouth:'grit',browL:1,browR:1,browY:-.3,sweat:1,tongue:0,eyes:st>.7?'sq':face.eyes=='half'?'open':face.eyes,lid:0});lean=on?.24+.03*st:.1+.1*ready;walk=on?.8:0;shrug=.6;twist=.5;psq=0;if(d){low(1.7);S=Math.max(S,Math.min(560/dh,560/dw));x=(more?760:730)+150*v+(on?8*st:0);r=.03*st*g;const h=dh*S,Y=Math.max(y-h+50,FLOOR-430*Z()),deep=cl((FLOOR-260*Z()-Y)/-200);if(Y>FLOOR-330*Z())lean+=.16,sink=30;const w=cl(1-(FLOOR-Y)/h),ed=v=>side(-1,v)[0]+16;px=ed(w)-lean*430*Z()-300*Z()+20;reach(0,ed(w),Y,.1,'flat');reach(1,ed(Math.min(.95,w+90/h)),Y+90*H,-.15,'flat')}else{px=430+130*v;A=[[262,-540,.1,'flat'],[272,-430,-.1,'flat']]}
     front=()=>{if(on)for(let i=0;i<3;i++){const m=(T*1.3+i/3)%1;dust_((d?x-dw*S*.4:px+200)-170*m,FLOOR-10-70*m,26+34*m,1-m)}if(!d){const[X]=glob(320,-480);wood_(X,FLOOR-900,60,900,'#b9a585',2)}}}
@@ -271,36 +298,53 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     mid=()=>{tube_(20,()=>{c.moveTo(...a);c.lineTo(...B)},'#a2764c','#4a2f1c','#e2bd8a');G(...a,1,-n,()=>wood_(-36,-22,72,24,'#a2764c',3,10));G(...B,Math.max(.8,K*.85),-n,()=>paint_('#8b939c',()=>{c.moveTo(-54,-60);c.lineTo(54,-60);c.quadraticCurveTo(58,30,0,84);c.quadraticCurveTo(-58,30,-54,-60)},[-54,-60,54,84],()=>{faint_(.5,()=>line(4,()=>{c.moveTo(0,-60);c.lineTo(0,30)},'#e8edf2'));glow(0,90,70,'rgba(90,58,38,.9)')},1.2))};
     prop=()=>{const h=60+110*p;earth_(()=>{c.moveTo(px-330,FLOOR+40);c.quadraticCurveTo(px-215,FLOOR-h*1.6,px-90,FLOOR+40);c.closePath()},[px-330,FLOOR-h,px-90,FLOOR+40])};
     front=()=>{earth_(()=>{c.moveTo(GX-120,FLOOR+96);c.quadraticCurveTo(GX-20,FLOOR+22,GX+70,FLOOR+40);c.quadraticCurveTo(GX+150,FLOOR+22,GX+230,FLOOR+96);c.closePath()},[GX-120,FLOOR+22,GX+230,FLOOR+96],9);for(let i=0;i<7;i++){const m=(T*.9+.5-rnd(i)*.12)%1;if(m<.7)clod_(GX-m*760*K-rnd(i+3)*60,FLOOR-120-1300*m*(1-m*1.15)-rnd(i+6)*90,12+10*rnd(i),10+8*rnd(i+1))}}}
-  if(does=='hugs'&&!d){if(duo){px=400;duo.x=px+215;duo.hug=1;lean=.05;tilt=.12;reach(1,duo.x+34,FLOOR-405*duo.s*TALL(look_(s.with)),-.3,'flat',g);reach(0,duo.x-60,FLOOR-330*duo.s*TALL(look_(s.with)),.3,'flat',g);if(on)face.eyes='joy';late=1}else{const v=.5+.5*wob(T,1);pose([[-196+60*v,-470,.4,'open'],[196-60*v,-470,-.4,'open']])}}
+  if(does=='hugs'&&!d){if(duo){const z=TALL(look_(s.with))*duo.s;const m=io((u+.45)/.45),far_=z<Z()*.9||z>Z()*1.1?266:290;px=mix(330,410,m);duo.x=mix(790,410+far_,m);py-=34*Math.sin(m*Math.PI);duo.hug=1;duo.front=z<Z()*.9;lean=.05;tilt=.12;reach(1,duo.x+34,FLOOR-405*duo.s*TALL(look_(s.with)),-.3,'flat',g);reach(0,duo.x-60,FLOOR-330*duo.s*TALL(look_(s.with)),.3,'flat',g);if(on)face.eyes='joy';late=1}else{const v=.5+.5*wob(T,1);pose([[-196+60*v,-470,.4,'open'],[196-60*v,-470,-.4,'open']])}}
   // What is carried is in front of the chest, and the hands are where its edges are.
   const say=()=>({T,alive:s.alive,feels:s.alive?s.thing_feels||'calm':'',talk}),thin=d&&dh>dw*1.25&&(rim(d,1,.72)-rim(d,-1,.72))*.66<64;
   const inArms=(l,foot,cx,v,kind,deep)=>{const z=l/400,Y=foot-dh*z*(1-v),a=rim(d,-1,v)*z,b=rim(d,1,v)*z;A=[[cx+a+deep,Y,.3,kind],[cx+b-deep,Y,-.3,kind]];if(b-a<150&&deep<20)A=[[cx+rim(d,-1,.86)*z+20,foot-dh*z*.1,.3,'flat'],[cx+rim(d,1,.5)*z+4,foot-dh*z*.5,-.3,kind]];carry=()=>thing(d,cx,foot,z,{...say(),r:0,squash:k*.7+(does=='hugs'?.35*wob(T,1.2):0)})};
-  if(held&&(does=='holds'||does=='gives')){px=duo?330:430;const l=Math.min(340,({small:220,big:330}[s.size]||330)/Math.sqrt(H)),y0=6*wob(T,.8),up=does=='holds'?-26*k:0;tilt=.05*wob(T,.5);lean=0;
+  if(held&&(does=='holds'||does=='gives')){if(!mate||duo&&!seat)px=duo?330:430;const l=Math.min(340,({small:220,big:330}[s.size]||330)/Math.sqrt(H)),y0=6*wob(T,.8),up=does=='holds'?-26*k:0;tilt=.05*wob(T,.5);lean=0;
     if(does=='gives'){const v=30*g;if(!['sad','angry','scared'].includes(s.feels))face.mouth='smile';lean=.05*g;inArms(Math.min(l,300),-200+y0,66+v,.7,'grip',8)}
     else if(thin){const z=l/400,X=196,Y=-392+y0+up,v=.72;A=[A[0],[X,Y,-.5,'grip']];if(s.feels=='embarrassed'||s.feels=='disgusted')A[0]=rest[0];carry=()=>thing(d,X+6-rim(d,0,v)*z,Y+dh*z*(1-v),z,{...say(),squash:k*.4})}
     else inArms(l,-300+Math.min(140,dh*l/400*.42)+y0+up,24,dh>dw?.62:.55,'grip',8);face.look=face.look||[.25,.8*(.5+.5*wob(T,.3))]}
-  if(held&&does=='hugs'){px=duo?330:500;inArms(350,-172,26+8*wob(T,.6),.6,'flat',36);lean=.05*wob(T,.6);tilt=.14+.03*wob(T,.6);hx=-20;hy=-6;shrug=.5;face.tongue=0;face.eyes=face.eyes=='wide'?'wide':'joy';if(face.mouth=='flat')face.mouth='smile'}
+  if(held&&does=='hugs'){if(!co)px=duo?330:500;inArms(350,-172,26+8*wob(T,.6),.6,'flat',36);lean=.05*wob(T,.6);tilt=.14+.03*wob(T,.6);hx=-20;hy=-6;shrug=.5;face.tongue=0;face.eyes=face.eyes=='wide'?'wide':'joy';if(face.mouth=='flat')face.mouth='smile'}
   if(held&&does=='eats'){const b=.5+.5*wob(T,1.1),z=(thin?240:200)/400,tall=dh>dw*1.2||dh>dw*.6&&rim(d,1,.05)-rim(d,-1,.05)<dw*.35,cv=tall?.03:.5,nb=s.alive?0:Math.min(2,Math.max(0,Math.floor(T*1.1-.25)-Math.floor((T-u)*1.1-.25))),kid=Q.age=='kid'?-10:0,mx=6+66*(1-b)-(tall?0:nb*15),my=-540-kid+52*(1-b)-(tall?nb*16:0),cx=mx-(tall?rim(d,0,.03):rim(d,-1,cv))*z,foot=my+dh*z*(1-cv),hv=tall?.72:.86;px=duo?330:480;
     A=[[-134,-292,.85,'fist'],[cx+(tall?rim(d,0,hv):mix(rim(d,0,hv),rim(d,1,hv),.45))*z,foot-dh*z*(1-hv)+8,-.7,'grip']];Object.assign(face,b>.6?{mouth:'laugh',puff:0}:{mouth:'puff',puff:.55+.35*wob(T,4.4)},{tongue:0});if(b>.6&&s.feels!='happy')face.mouth='scream';tilt=.06*b;hx=8*b;if(!face.look)face.look=[.5,.7];
-    carry=()=>{c.save();for(let i=0;i<nb;i++)for(const m of[-22,20]){c.beginPath();c.rect(-900,-1400,1800,1800);tall?c.arc(mx+m,my+2+i*20,25,0,TAU):c.arc(mx-2+i*17,my+m+(i%2)*8,25,0,TAU);c.clip('evenodd')}thing(d,cx,foot,z,say());c.restore()};front=()=>{if(on&&b<.75)for(let i=0;i<6;i++){const v=(T*1.4+i/6)%1,[X,Y]=glob(20+90*v*(rnd(i)-.3)*2,-520+260*v*v);el(X,Y,7*Z(),6*Z(),d.pic?d.tone:d[0].color,3)}}}
-  if(held&&does=='throws'){const z=.6,w=io(cl((u+.5)/.42)),f=on?cl(u/.16):0,v=on?cl((u-.35)/.5):0;px=(on?310+40*out(u/.25):310-34*w)-(duo?60:0);lean=on?mix(.2,.04,io(v)):-.15*w;twist=on?.7*(1-v):-.6*w;feet=on?v<1?[[-70,-16,.3*(1-v)],[104,-16,0]]:null:w>.02?[[-60,-16,0],[60,-16-50*w,-.25*w]]:null;const h0=[mix(190,176,w),mix(-420,-676,w)],h1=[306,-560],h2=[190,-330],h=on?f<1?[mix(h0[0],h1[0],f),mix(h0[1],h1[1],f)]:[mix(h1[0],h2[0],io((u-.16)/.35)),mix(h1[1],h2[1],io((u-.16)/.35))]:h0;
+    if(co)px=540;carry=()=>{c.save();for(let i=0;i<nb;i++)for(const m of[-22,20]){c.beginPath();c.rect(-900,-1400,1800,1800);tall?c.arc(mx+m,my+2+i*20,25,0,TAU):c.arc(mx-2+i*17,my+m+(i%2)*8,25,0,TAU);c.clip('evenodd')}thing(d,cx,foot,z,say());c.restore()};front=()=>{if(on&&b<.75)for(let i=0;i<6;i++){const v=(T*1.4+i/6)%1,[X,Y]=glob(20+90*v*(rnd(i)-.3)*2,-520+260*v*v);el(X,Y,7*Z(),6*Z(),d.pic?d.tone:d[0].color,3)}}}
+  if(held&&does=='throws'){const z=.6,w=io(cl((u+.5)/.42)),f=on?cl(u/.16):0,v=on?cl((u-.35)/.5):0;px=(on?310+40*out(u/.25):310-34*w)-(duo?60:0)+(co?190:0);lean=on?mix(.2,.04,io(v)):-.15*w;twist=on?.7*(1-v):-.6*w;feet=on?v<1?[[-70,-16,.3*(1-v)],[104,-16,0]]:null:w>.02?[[-60,-16,0],[60,-16-50*w,-.25*w]]:null;const h0=[mix(190,176,w),mix(-420,-676,w)],h1=[306,-560],h2=[190,-330],h=on?f<1?[mix(h0[0],h1[0],f),mix(h0[1],h1[1],f)]:[mix(h1[0],h2[0],io((u-.16)/.35)),mix(h1[1],h2[1],io((u-.16)/.35))]:h0;
     A=[[on?mix(170,-150,f):mix(-142,170,w),on?mix(-500,-330,f):mix(-250,-500,w),.3,on?'fist':'open'],[...h,-.25,on&&f>=1?'open':'grip']];const hv=thin?.7:.85,gx=rim(d,0,hv)*z;if(on&&f>=1){thrown=1;const v=u-.16,[X,Y]=glob(h1[0],h1[1]);const o=[px+300*Z(),py-560*Z()];S=z*Z();S*=1-.25*cl(v);x=o[0]+v*430-gx*S;y=o[1]+dh*S*.4-v*820+v*v*900;r=v*4;q=-.3;stands=false}else carry=()=>G(h[0],h[1]+4,1,mix(thin?1.15:.75,thin?.3:-.3,w)+(on?.5*f:0),()=>thing(d,-gx,dh*z*(1-hv),z,say()))}
   if(td=='hits'&&who&&on){lean=-.3*out(at(t,e,.3));px-=90*out(at(t,e,.3));Object.assign(face,{eyes:'sq',mouth:'scream',tongue:0});A=[[-206,-540,.2,'open'],[206,-560,-.2,'open']];psq=.8*k;carry=mid=null;reach_=[]}
   if(td=='grabs'&&!held&&who&&!more){lean=.16*(on?1:0);if(on){A=[[-190,-600+60*wob(T,3),.3,'open'],A[1]];reach(1,hands[0][0]+10,hands[0][1]-4,-.1,'fist')}}
   if(td=='follows'&&who&&!held){face.look=[-1,.1];tilt=-.08;twist=-.3}
   if(before==true&&does=='stands'){face.look=[.1,-1];A=[[-188,-590+20*wob(T,2),.3,'open'],[188,-590+20*wob(T,2,1),-.3,'open']];hy=6;shrug=.8}
   // Who speaks nods along, and shows it with the hands.
-  if(talker>=0&&who&&s.speaker==s.who){const f=cl(Math.min(t/.25,(long-t)/.25));face.talk=talker*(.55+.35*Math.abs(hum(T,1.7)));face.tongue=0;tilt+=f*(.045*wob(T,1.15)+.02*wob(T,2.7));hy+=f*(-5+9*wob(T,2.1));hx+=f*5*wob(T,.8);twist+=f*.18*wob(T,.7);if(does=='stands'&&before!=true&&td!='hits'&&td!='chases'&&td!='grabs')A=talks(A,T,f*({scared:.5,sad:.55,tired:.5,embarrassed:.55}[s.feels]||.85))}
-  if(near){const by_=[py,px];ps=(2.35+.2*io(at(t,e,.4)))/H;px=540+(does=='shakes'?14*wob(T,13):0)+dx;py=740+640*ps*H-M.hop;lean*=.25;walk=0;feet=null;late=0;psq=does=='stands'?psq*.6:0;if(!['cries','thinks','laughs','calls','shakes','cheers','panics','looks closely','stands'].includes(does)){A=M.body.A;reach_=[];carry=mid=front=null}bedded=down=stuck=seated=0}
+  if(talker>=0&&who&&s.speaker==s.who&&!(co&&s.does=='sleeps')){const f=cl(Math.min(t/.25,(long-t)/.25));face.talk=talker*(.55+.35*Math.abs(hum(T,1.7)));face.tongue=0;tilt+=f*(.045*wob(T,1.15)+.02*wob(T,2.7));hy+=f*(-5+9*wob(T,2.1));hx+=f*5*wob(T,.8);twist+=f*.18*wob(T,.7);if(does=='stands'&&before!=true&&td!='hits'&&td!='chases'&&td!='grabs')A=talks(A,T,f*({scared:.5,sad:.55,tired:.5,embarrassed:.55}[s.feels]||.85))}
+  // Two people talk: whoever speaks stresses words with the head and the hands, the other one listens and lets it show.
+  if(mine){const b=talker>0?stress(s,T):0;hy+=15*b;lean+=.03*b;face.browY=(face.browY||0)+.45*b;if(does=='stands'&&!carry&&A)A=A.map((m,i)=>[m[0]+(i?14:0)*b,m[1]+24*b,m[2],m[3]])}
+  if(hears&&['stands','sits down','holds','hugs'].includes(does)){const v=T/1.25+s.number*.37,n=Math.floor(v),q=v-n,yes=rnd(n+5)>.3,dip=z=>z>0&&z<1?Math.sin(z*Math.PI)**2:0,f=s.feels,on_=cl(t/.3);
+    if(f=='angry')tilt+=.02*wob(T,.8),shake_=yes?.22*Math.sin(q*TAU*2)*Math.sin(q*Math.PI):0,lean+=.03;
+    else if(f=='sad'||f=='embarrassed'||f=='tired')hy+=on_*(5+16*dip(q/.55)*(yes?1:0));
+    else if(f=='scared'||f=='surprised'||f=='disgusted')lean-=.035*on_,hy+=4*dip(q/.4),face.browY=(face.browY||0)+.3*dip(q/.4);
+    else hy+=yes?on_*(18*dip(q/.3)+10*dip((q-.3)/.24)):0,tilt+=on_*(.05+.02*wob(T,.31)),lean+=.025*on_}
+  if(co&&s.does=='sleeps')Object.assign(face,{eyes:'shut',lid:0,mouth:'flat',look:[0,.4]}),hy+=22+5*wob(T,.35),tilt+=.16,talker_=0;
+  if(co&&co.takes&&does=='stands'){const v=back(cl((u-.05)/.4));pose([[84,-352,.3,'open'],[196,-372,-.3,'open']],v*.95);if(u>.3&&!['sad','angry','scared','disgusted'].includes(s.feels))face.mouth='smile'}
+  if(co&&co.hug)pose([[70,-340,.6,'flat'],[150,-410,-.3,'flat']],g),tilt+=.12*g,lean+=.05*g,on&&(face.eyes='joy');
+  // Walking in and out: the steps are as long as the way, so that no foot slides, and at the end the weight still goes on for a moment.
+  if(comes&&!seated&&!bedded&&!down&&!stuck&&!near){const D_=walks_in||cl(long*.5,.7,1.5),v=t-D_,away=co?co.out:px+190;if(v<.5){const r_=away*(1-cl(t/D_))**1.3;px-=r_;step=-r_/(400*Z());amp=1-io((v+.1)/.28);lean+=.05*amp;if(v>-.12)lean-=.05*Math.exp(-(v+.12)*6)*Math.sin((v+.12)*13)}}
+  if(s.goes[0]&&!seated&&!bedded&&!down&&!stuck&&!near){const v=t-(long-walks_out),away=co?co.out:px+190;if(v>-.3){const r_=away*cl(v/walks_out)**1.35;lean+=.05*Math.sin(cl((v+.3)/.3)*Math.PI);if(v>0){px-=r_;step=r_/(400*Z());way_=-1;amp=io(v/.22);lean-=.05*amp}away_=io((v+.3)/.35)}}
+  if(amp>0){if(floats)amp=0,step=null;else{if(!carry&&A){const m=stride(step,way_).arms;A=A.map((a,i)=>arm_(a,m[i],amp*(['angry','scared','embarrassed'].includes(s.feels)&&u>0?.6:.92)))}walk=amp;twist=mix(twist,.3*way_,amp)}}
+  if(near){const by_=[py,px];ps=(2.35+.2*io(at(t,e,.4)))/H;px=540+(does=='shakes'?14*wob(T,13):0)+dx-(mate?46:0);py=740+640*ps*H-M.hop;lean*=.25;walk=0;feet=null;late=0;psq=does=='stands'?psq*.6:0;if(!['cries','thinks','laughs','calls','shakes','cheers','panics','looks closely','stands'].includes(does)){A=M.body.A;reach_=[];carry=mid=front=null}bedded=down=stuck=seated=0}
   // Where the eyes go: to what happens, or here and there.
-  const eyes=()=>{const[X,Y]=near?[540,740]:glob(hx,-640+hy),v=dart(T,s.feels=='scared'?2.6:.8,s.feels=='scared'?.45:s.feels=='calm'||s.feels=='happy'?.28:.12),n=d&&!(held&&!thrown)&&!(giant&&does=='points');const l=face.look||(n?[near?.8:cl((x-X)/330,-1,1),near?.45:cl((y-dh*S*.5-Y)/420,-1,1)]:duo?[u>0||duo.talk?.8:.1,0]:[0,0]);return face.look?l:[cl(l[0]+v[0],-1,1),cl(l[1]+v[1],-1,1)]};
+  const talks_to=mate&&(hears||mine||s.speaker!='thing'&&!(co?co.thing&&u>0:d&&!held&&u>0)),eyes=()=>{if(mate){const v=dart(T,.7,s.feels=='scared'?.4:.16),h=cl((640*Z()-640*mate.tall)/420,-.75,.75),side=talks_to?mate.dir:co?co.side:mate.what,shy=s.feels=='embarrassed'||s.feels=='sad';
+    const l=face.look&&!shy?face.look:shy&&!mine&&u>0?[side*((T*.55)%1<.7?-.25:.6),.55]:[side*.85,talks_to?h:co?.05:near?.3:cl((y-dh*S*.5-(py-640*Z()))/420,-1,1)],z=[cl(l[0]+v[0],-1,1),cl(l[1]+v[1],-1,1)];return away_?[mix(z[0],-.9,away_),mix(z[1],0,away_)]:z}
+    const[X,Y]=near?[540,740]:glob(hx,-640+hy),v=dart(T,s.feels=='scared'?2.6:.8,s.feels=='scared'?.45:s.feels=='calm'||s.feels=='happy'?.28:.12),n=d&&!(held&&!thrown)&&!(giant&&does=='points');const l=face.look||(n?[near?.8:cl((x-X)/330,-1,1),near?.45:cl((y-dh*S*.5-Y)/420,-1,1)]:duo?[u>0||duo.talk?.8:.1,0]:[0,0]);return face.look?l:[cl(l[0]+v[0],-1,1),cl(l[1]+v[1],-1,1)]};
   // the camera
-  const fx=focus,fy=close?760:900;
+  if(!co){const fx=flip?1080-focus:focus,fy=close?760:900;
   const z={'push in':mix(1,1.12,io(p)),'zoom in':mix(1,1.42,io(at(t,e,.35))),'zoom out':mix(who&&d&&!held?1.22:1.5,1,out(at(t,e-.2,.6))),still:1.04+.02*wob(T,.1)}[cam_]||mix(1,1.1,io(p));
   cam(mix(540,fx,.5),mix(800,fy,z>1.2?.5:0),wide||more?1+(z-1)*.45:z,shake*(.25+k)+({explodes:60,falls:22,hits:46,breaks:40}[td]||0)*k+({falls:34,jumps:14}[does]||0)*k,T);
   // Behind the actors everything has a softer line, and light air in front of it.
   PEN=s.night?'#120f2c':'#6b5470';DARK=s.night&&s.place!='space'&&s.place!='nowhere'&&s.place!='sea'?1:0;(PLACES[s.place]||PLACES.nowhere)(T,s.night,k);c.globalAlpha=1;PEN=INK;DARK=0;
-  c.fillStyle=s.night?'rgba(30,24,80,.10)':'rgba(255,250,235,.16)';c.fillRect(-300,-300,1700,2500);
+  c.fillStyle=s.night?'rgba(30,24,80,.10)':'rgba(255,250,235,.16)';c.fillRect(-300,-300,1700,2500)}
+  if(flip){MIR=1;c.save();c.translate(1080,0);c.scale(-1,1)}
   if(near){person_();if(front)front();if(d)thing(d,925,1050,.62,{T,alive:s.alive,feels:s.alive?s.thing_feels||'calm':'',r:.08*wob(T,.7),squash:.6*k,talk})}
   else{
     const shown=before!='alone';
@@ -308,7 +352,7 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(who&&giant)drawThing();
     if(behind)behind();
     if(s.crowd&&!close)crowd_(s.crowd);
-    if(duo&&!close)second();
+    if(duo&&!close&&!duo.left&&!duo.front)second();
     if(who&&!close&&before!='gone'&&!bedded&&!late)person_();
     if(more&&td!='swallows'&&!onto&&!['gives','pushes','pulls'].includes(does)){ // The second thing stands beside the first, not under the words.
       if(giant)G(0,0,1,0,()=>{ground(830,FLOOR+40,130);thing(more,830,FLOOR+40,.8,{T,squash:.4*k})});
@@ -321,21 +365,22 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(Array.isArray(onto))thing(more,onto[0]+40,onto[1],.6,{T});
     if(hands&&!held&&a>0&&shown)rubber(d,x,y,S,hands);
     if(more&&td=='swallows'){const f=cl((u+.1)/.45),g_=f*f*(3-2*f);if(f<1)thing(more,mix(who?430:200,x,g_),mix(1500,y-190*S,g_)-260*Math.sin(Math.PI*g_),.62*(1-.8*g_),{T,r:5*g_})}
-    if(late&&!close)person_();if(front)front();if(prop&&before=='gone')prop();
+    if(duo&&!close&&duo.left)second();if(late&&!close)person_();if(duo&&duo.front){second();person_(reach_.map(([X,Y])=>[X,Y]))}if(front)front();if(prop&&before=='gone')prop();
     if(s.crowd&&who&&book[s.crowd.lead]){const m=book[s.crowd.lead],[w_,h_]=size(m),[X,Y]=glob(hx,topOf(Q)+34+hy);thing(m,X,Y,Math.min(250/w_,260/h_)*ps*H,{T,feels:'calm',r:lean+tilt*.6})}
     if(s.sings=='who'&&who){const[X,Y]=glob(120,-760);notes_(X,Y,T)}else if(s.sings&&d&&a>0)notes_(x+dw*S*.2,y-dh*S*.82,T);
-    if(!close&&FRONT[s.place]&&!['locks the door','knocks','climbs','digs','pushes','pulls'].includes(does))FRONT[s.place](T,s.night,k);
+    if(!close&&!co&&FRONT[s.place]&&!['locks the door','knocks','climbs','digs','pushes','pulls'].includes(does)){if(flip){c.save();c.translate(1080,0);c.scale(-1,1);MIR=0}FRONT[s.place](T,s.night,k);if(flip){c.restore();MIR=1}}
     if(td=='hides'&&!close&&!held){const tw=Math.max(320,420*S);crate_(x,by+10,tw,FLOOR-by,4)}
     if(stuck){const L=px-250,R=px+250,B=1080;basket_(L,R,B,500);person_([[L+100,B-6],[R-100,B-6]])}
     if(down){const B=BOX;crate_(px,B,600,580);if(on)person_([[px-185,B-4],[px+185,B-4]])}}
+  if(flip){c.restore();MIR=0}if(co)return;
   // The notes of a song: they come out of whoever sings, sway and fade.
   function notes_(X,Y,T){const cols=['#ffd23c','#ff7aa8','#7fd4ff','#b4f07a'];for(let i=0;i<6;i++){const v=(T*.42+i/6)%1,z=rnd(i+3)*2-1,w=30+12*rnd(i);G(cl(X+z*230*v+26*Math.sin(T*2+i*2),60,1020),Math.max(330,Y-430*v),(.7+.7*v),.22*Math.sin(T*2.2+i),()=>{c.globalAlpha*=Math.min(1,v*6)*Math.min(1,(1-v)*2.6);const q=cols[i%4],two=i%3==1,f=e=>{c.save();c.strokeStyle=INK;c.fillStyle=e?INK:q;const n=e?7:0;for(const m of two?[0,62]:[0]){c.save();c.translate(m,0);c.rotate(-.35);c.beginPath();c.ellipse(0,0,w*.62+n,w*.44+n,0,0,TAU);c.fill();c.restore();c.fillRect(m+w*.42-n,-100-n,10+2*n,98+n)}if(two)c.fillRect(w*.42-n,-104-n,72+2*n,20+2*n);else{c.beginPath();c.moveTo(w*.42-n,-104-n);c.quadraticCurveTo(w*.42+58+n,-74,w*.42+38+n,-26+n);c.quadraticCurveTo(w*.42+36,-62,w*.42-n,-66+n);c.fill()}c.restore()};f(1);f(0)})}}
   // only: just these places of the person once more, in front of what stands before them.
-  function person_(only){const look=eyes(),f={...face,look,look_:look,tilt,t:T};face.look_=look;
+  function person_(only){const look=eyes(),f={...face,look,look_:look,tilt,t:T,...(mate?{late:co?1.3:0,yaw:mix(cl(look[0]*.75+shake_,-1,1),way_<0?-1:step!=null?.8:0,step!=null?Math.max(amp,away_):0)}:step!=null||away_?{yaw:mix(0,way_<0||away_?-1:.8,Math.max(amp,away_))}:{})};face.look_=look;
     if(A&&!only)A=A.map((m,i)=>{const w=reach_[i];if(!w)return m;return arm_(m,[...loc(w[0],w[1]),w[2],w[3]],w[4])});
     const W_=c.getTransform(),held=carry||mid?()=>{if(carry)G(0,bob(),1,0,carry);if(mid){c.save();c.setTransform(W_);mid();c.restore()}}:null;
-    const draw=()=>{if(!only&&!near&&!floats&&!seated&&!down&&!stuck&&!seat&&does!='climbs')ground(px,FLOOR+8+(does=='falls'?py-FLOOR:0),(does=='falls'&&on?330:150)*ps*Math.min(1,H)*(1-cl((FLOOR-py)/900)));people(s.who,px,py,ps,{t:T,walk,lean,...(A?{arms:A}:{}),feet,sit:seated,sink,squash:psq,hx,hy,shrug,chest,twist,breathe,held,face:f})};
-    if(only)return inside(()=>only.forEach(([X,Y])=>{c.moveTo(X+58*H,Y);c.arc(X,Y,58*Math.sqrt(H),0,TAU)}),draw);if(seated)armchair(px,FLOOR,1.22,290,draw);else if(down)inside(()=>c.rect(-300,-300,1700,1700),draw);else if(stuck)inside(()=>c.rect(-300,-300,1700,1860),draw);else draw();
+    const draw=()=>{if(!only&&!near&&!floats&&!seated&&!down&&!stuck&&!seat&&does!='climbs'&&!(co&&co.bed))ground(px,FLOOR+8+(does=='falls'?py-FLOOR:0),(does=='falls'&&on?330:150)*ps*Math.min(1,H)*(1-cl((FLOOR-py)/900)));people(s.who,px,py,ps,{t:T,walk,...(step!=null?{step,dir:way_}:{}),lean,...(A?{arms:A}:{}),feet,sit:seated,sink,squash:psq,hx,hy,shrug,chest,twist,breathe,held,face:f})};
+    if(only)return inside(()=>only.forEach(([X,Y])=>{c.moveTo(X+58*H,Y);c.arc(X,Y,58*Math.sqrt(H),0,TAU)}),draw);if(seated)armchair(px,FLOOR,CHAIR,CHAIR==1.22?290:361,draw);else if(down)inside(()=>c.rect(-300,-300,1700,1700),draw);else if(stuck)inside(()=>c.rect(-300,-300,1700,1860),draw);else draw();
     if(held&&does=='hugs'||duo&&duo.hug&&on)for(let i=0;i<5;i++){const v=(T*.45+i/5)%1;G(px+(duo&&duo.hug?125:0)+(i%2?1:-1)*(190+60*i%170)*Z(),py-(420+620*v)*Z(),(1-v*.6)*1.5,.2*wob(T,.7,i),()=>faint_(Math.min(1,(1-v)*2.5)*.9,heart_))}
     const hy_=py-640*Z();if(does=='cries'&&!near)for(const m of[-1,1])for(let i=0;i<4;i++){const v=(T*1.1+i/4)%1;tear_(px+m*(96+130*v)*Z(),hy_+(30-60*v+v*v*600)*Z(),12*Z())}
     if(does=='sleeps')zzz(px+130,hy_-90,T);if(does=='runs'||td=='chases')speed(t,'rgba(255,255,255,.2)',16);if(does=='thinks'&&!near){const X=cl(px+(d&&!giant?150:220),230,850),Y=py+(topOf(Q)-140)*Z();for(const[a_,b,m]of[[-100,176,16],[-66,128,24]])el(X+a_+2,Y+b+3,m+2,m*.9+2,'#a9b6cc',0),el(X+a_,Y+b,m,m*.9,'#f7f9fd',0);G(X,Y,1+.03*wob(T,.8),0,()=>{thought_(0,0,1.45);if(more)thing(more,0,86,.4,{T});else big('?',0,10,140,'#5f6f94',.1*wob(T,1),0)})}}
@@ -353,11 +398,10 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
       const shine=(x_,y_)=>{if(C.glows){c.save();c.globalCompositeOperation='screen';glow(x_,y_,250*s_*(1+.08*wob(T,.7,i)),'rgba(150,235,255,.85)');c.restore()}};
       if(d&&C.where=='on the head'){const top=topOf(q);shine(X,Y+(top-90)*s_);thing(d,X-Math.sin(lean)*top*s_,Y+(top+34)*s_,Math.min(250/w,260/h)*s_,{T:t_,feels:'calm',r:lean+.05*wob(T,1.1,i)})}
       if(d&&hands)shine(X,Y-450*s_),thing(d,X,Y-352*s_,Math.min(230/w,250/h)*s_,{T:t_,feels:'calm',r:.04*wob(T,1.1,i)})})}
-  // The second person looks at what happens, and feels something about it a moment later.
-  function second(){const q=look_(s.with),z=TALL(q),m=mood('calm',s.with_feels||'calm',T,u-.14,q.skin),own=s.speaker==s.with,v=own?loud(s,T,t,long):0;let b=turned(m.body),f=m.face;if(f.look)f.look=[-f.look[0],f.look[1]];const l=dart(T,.9,.2),r_=d&&!held&&!floats&&u>0;f.look=f.look||[cl((r_||duo.left?.7:-.8)+l[0],-1,1),l[1]+(H<z*.85&&!r_?.5:0)];
-    if(duo.hug){b.A=[[-150,-410,.3,'flat'],[-70,-340,-.6,'flat']].map((a,i)=>arm_(b.A[i],a,g));b.tilt=-.12;b.lean=-.05;if(on)f.eyes='joy'}
-    if(own){f.talk=v*(.55+.35*Math.abs(hum(T,1.7)));f.tongue=0;b.A=talks(b.A,T,.8);b.tilt+=.045*wob(T,1.15);b.hy+=8*wob(T,2.1)}
-    if(!floats&&!bedded)ground(duo.x,duo.y+8,150*duo.s*Math.min(1,z));people(s.with,duo.x+b.dx,duo.y-m.hop,duo.s,{t:T,lean:b.lean,arms:b.A,feet:b.feet,sink:b.sink,squash:m.squash,hx:b.hx,hy:b.hy,shrug:b.shrug,chest:b.chest,twist:b.twist,breathe:b.breathe,face:{...f,tilt:b.tilt,t:T}})}
+  // The second person is played by the same rules as the first one, turned around so that the two face each other, and feels something a moment later.
+  function second(){const m=duo.turn,X=px-duo.x,far_=Math.abs(X),th=d&&!held&&!floats?[540+(x-duo.x)*(m?-1:1),y-dh*S*.5]:null;c.save();c.translate(duo.x,duo.y-FLOOR);if(m){c.scale(-1,1);MIR^=1}c.translate(-540,0);
+    second_(t,T,p,w,{e:e+((s.with_does||'stands')=='stands'?.14:0),s:duo.s,small:duo.small,both,bed:bedded,dir:both?-1:1,tall:Z(),at:540+far_,out:(m?1080-duo.x:duo.x)+190,thing:th,side:th?Math.sign(th[0]-540):1,hug:duo.hug,takes:does=='gives'&&(!d||held)});
+    if(m)MIR^=1;c.restore();NOW=s}
   // Asleep: the head on the pillow, and the thing at the other end of the bed.
   function bed(){const Y=1110,br=8*wob(T,.35),hs=.98*Math.sqrt(H),wake=on&&(s.feels=='scared'||s.feels=='surprised');ground(540,FLOOR+14,640);for(const X of[40,980])wood_(X,Y+100,60,FLOOR-Y-100,'#6b4630',X);wood_(10,770,92,700,'#7a5236',3,22);
     paint_('#d9d3c6',box_(70,Y-10,970,120,30),[70,Y-10,1040,Y+110],()=>faint_(.3,()=>line(2,()=>{for(let i=0;i<9;i++){c.moveTo(100+i*110,Y-10);c.quadraticCurveTo(110+i*110,Y+50,100+i*110,Y+110)}},'#8a8478')));wood_(30,1180,1020,210,'#8d6240',7);
@@ -376,7 +420,16 @@ function play(s,book){return(t,T,p,w)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
     if(td=='glows'&&on){c.save();c.globalCompositeOperation='screen';glow(x,y-190*S,520*S*g,'rgba(255,240,150,.85)');c.restore()}if(td=='falls')puff(x,by,u)}
   c.setTransform(1,0,0,1,0,0);if(boom>=0&&boom<.12)flash(.7*(1-boom/.12));
   if(s.shout){const n=s.shout.length;c.save();big(s.shout,540,270,Math.min(210,1260/Math.max(4,n))*back(at(t,e,.25))*(1+.02*wob(T,3)),'#ffe100',-.05+.015*wob(T,2),30);c.restore()}
-  flat();vig(s.night?.4:.22)}}
+  flat();vig(s.night?.4:.22);
+  if(s.cut&&s.number)curtain(s.cut,t/(s.cut=='wipe'?.42:.5),0);if(s.cut_next)curtain(s.cut_next,(t-long+.3)/.3,1);
+  if(s.caption)card(s.caption,t,long)}}
+// Between two scenes, k = 0..1. A fade goes through black; for a wipe three bands run across, which cover the old picture (closing) and then uncover the new one.
+function curtain(kind,k,closing){k=cl(k);if(kind=='fade'){const a=closing?io(k):1-io(k);if(a>.004){c.fillStyle=`rgba(8,4,16,${a})`;c.fillRect(0,0,W,H)}return}
+  if(closing?k<=0:k>=1)return;const lean_=260;[['#ffd83b',0],['#e8432e',.1],[INK,.2]].forEach(([q,d],i)=>{const v=io((k-(closing?d:.2-d))/.8),X=mix(-lean_,W+lean_,v);c.fillStyle=q;c.beginPath();if(closing){c.moveTo(-9,0);c.lineTo(X+lean_/2,0);c.lineTo(X-lean_/2,H);c.lineTo(-9,H)}else{c.moveTo(W+9,0);c.lineTo(X+lean_/2,0);c.lineTo(X-lean_/2,H);c.lineTo(W+9,H)}c.closePath();c.fill()})}
+// A card at the top of the picture, above all heads: it drops in, stays for a second and a half and goes up again.
+function card(text,t,long){text=String(text).slice(0,24);const stay=Math.min(1.75,long-.25),k=t<stay?back(cl((t-.06)/.34)):1-io((t-stay)/.22);if(k<=0||!text)return;c.save();c.translate(540,mix(-130,236,k));c.rotate(-.02+.012*Math.sin(t*2.1));let z=88;const font=()=>c.font=`italic 700 ${z}px Georgia, "Palatino Linotype", "DejaVu Serif", "Liberation Serif", serif`;font();const wide=c.measureText(text).width;if(wide>800)z*=800/wide,font();const w=Math.min(800,wide)/2+58,h=70;
+  c.fillStyle='rgba(18,8,30,.35)';c.beginPath();c.roundRect(-w+8,-h+14,2*w,2*h,20);c.fill();rr(-w,-h,2*w,2*h,20,'#fff4d6',9);c.lineWidth=4;c.strokeStyle='#d9a94e';c.beginPath();c.roundRect(-w+15,-h+15,2*w-30,2*h-30,11);c.stroke();
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=INK;c.fillText(text,0,4);c.restore()}
 
 const PICTURES={};
 function goodbye(s,t,T,p){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0);guy(540,1760,1.15,{t:T,chest:.6,arms:[[-172,-660+26*wob(T,2),.1,'wave'],[172,-660+26*wob(T,2,1),-.1,'wave']],face:{...FEEL.happy,mouth:'laugh',t:T,look:[0,-.5]}});
@@ -384,4 +437,7 @@ function goodbye(s,t,T,p){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0);guy
   big(s.end,540,640,Math.min(110,1500/Math.max(5,s.end.length))*g,'#fff');const b=1+.05*wob(T,1.5)-.12*hit(t,.7,.3);if(s.end!='SUBSCRIBE')G(540,790,b,0,()=>{rr(-270,-62,540,124,62,'#e8432e',12);big('SUBSCRIBE',0,4,72,'#fff')});vig(.2)}
 // ---- a sheet from the sketchbook, for looking at it ----
 function sheet(d,alive){flat();c.fillStyle='#ffffff';c.fillRect(0,0,W,H);thing(d,540,1300,2.1,{T:0,alive,feels:'calm'})}
-window.open_=async job=>{SHOTS.length=0;for(const[n,d]of Object.entries(job.book||{})){if(d.art)try{await outline_art(d)}catch(e){delete job.book[n];continue} if(d.pic||d.length)feel_out(d)}for(const s of job.shots)if(s.picture){const i=new Image();i.src=s.picture;await i.decode();PICTURES[s.picture]=i}job.shots.forEach((s,i)=>{const b=job.shots[i-1];s.number=i;s.was=b&&b.who==s.who?b.feels:'calm';SHOTS.push(play(s,job.book))});start(job.timeline)};
+// What a shot has to know of those around it: how everybody felt before, who already stands on the left, and how the next scene begins. Shots that come one by one can be given again, all of them so far.
+function scenes(shots){let left={},place='';shots.forEach((s,i)=>{const b=shots[i-1]||{},was=n=>n&&n!='nobody'?b.who==n?b.feels:b.with==n?b.with_feels||'calm':'calm':'calm';s.number=i;s.was=was(s.who);s.with_was=was(s.with);s.cut_next=(shots[i+1]||{}).cut||'';
+  if(s.place!=place||s.cut)left={},place=s.place;if(s.with&&s.with!='nobody'&&s.who!='nobody'&&s.with!=s.who){const key=[s.who,s.with].sort().join('+');left[key]||=s.who;s.flip=left[key]!=s.who}else s.flip=false})}
+window.open_=async job=>{SHOTS.length=0;for(const[n,d]of Object.entries(job.book||{})){if(d.art)try{await outline_art(d)}catch(e){delete job.book[n];continue} if(d.pic||d.length)feel_out(d)}for(const s of job.shots)if(s.picture){const i=new Image();i.src=s.picture;await i.decode();PICTURES[s.picture]=i}scenes(job.shots);job.shots.forEach(s=>SHOTS.push(play(s,job.book)));start(job.timeline)};

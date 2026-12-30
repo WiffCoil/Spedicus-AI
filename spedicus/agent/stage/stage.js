@@ -28,6 +28,11 @@ function cam(x,y,z,sh=0,t=0,r=0){c.translate(W/2+sh*wob(t,13)*.9+sh*wob(t,21,1)*
 function limb(x1,y1,x2,y2,bend,w,col){ // arm or leg as a bent tube
   const mx=(x1+x2)/2+(y2-y1)*bend,my=(y1+y2)/2-(x2-x1)*bend;
   for(const [lw,s] of [[w+(PEN==INK?16:10),PEN],[w,shade(col)]]){c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo(mx,my,x2,y2);c.lineWidth=lw;c.strokeStyle=s;c.lineCap='round';c.stroke()}}
+// One place in a walk: n = how many double steps from where it ends, so that both feet stand still on the floor while the body moves on. dir -1 = to the left.
+// A foot on the floor goes back evenly, 400 long for a double step; the other one swings to the front in an arc.
+const stride=(n,dir=1)=>{const feet=[],arms=[],l=dir<0?-1:1;for(const i of[0,1]){const d=i?1:-1,v=(n+i/2)*TAU,s=Math.sin(v),q=Math.cos(v),h=Math.max(0,q),m=q<0?Math.asin(s)*2/Math.PI:s,k=Math.max(0,Math.abs(m)-.35)*Math.sign(m),j=l<0?1-i:i;
+  feet[j]=[l*(d*14+m*100),-16-h*(46+h*18)-Math.max(0,-k)*16,l*(-k*.75+(m<0?h*.5:0))];arms[j]=[l*(d*122-m*50),-262+Math.min(0,m)*62,-l*d*.25]}
+  const a=Math.sin(n*TAU)>0?1:0,b=l<0?1-a:a;return{feet,arms,order:[b,1-b]}};
 const line=(w,f,col=PEN)=>{c.beginPath();f();c.lineWidth=w;c.strokeStyle=col;c.lineCap=c.lineJoin='round';c.stroke()};
 function flame(x,y,w,h,t,n=0){ // one tongue: hot and bright inside, thin and clear at its edges
   for(const [k,low,mid] of [[1.16,'rgba(255,70,10,.34)','rgba(255,60,10,.2)'],[1,'rgba(255,96,18,.95)','rgba(248,58,14,.8)'],[.74,'rgba(255,158,40,.95)','rgba(255,120,24,.85)'],[.46,'rgba(255,226,120,.98)','rgba(255,190,60,.9)'],[.24,'rgba(255,252,230,1)','rgba(255,240,170,.9)']]){
@@ -47,7 +52,9 @@ function ball(x,y,r,t,seed=1){ // explosion: a fire ball that boils, with smoke 
 function drops(x,y,t,n,v,o={}){for(let i=0;i<n;i++){const a=-Math.PI*(o.a0??.08)-rnd(i)*Math.PI*(o.a1??.84),q=v*(.5+rnd(i+50)*.8),px=x+Math.cos(a)*q*t,py=y+Math.sin(a)*q*t+(o.g??900)*t*t;const s=.5+rnd(i+9)*.8;
   if(o.fire)flame(px,py,46*s,96*s,t+i,i);else G(px,py,s,Math.atan2(Math.sin(a)*q+2*(o.g??900)*t,Math.cos(a)*q),()=>{const col=o.col&&o.col[0]=='#'?o.col:'#7cc4ec';P(null,0,()=>{c.moveTo(-34,0);c.quadraticCurveTo(-6,-13,8,-13);c.arc(8,0,13,-TAU/4,TAU/4);c.quadraticCurveTo(-6,13,-34,0)});
     c.fillStyle=grad(0,-13,0,13,clear_(col,.95),clear_(col,.55),clear_(col,.9));c.fill();el(9,-5,5,3,'rgba(255,255,255,.9)',0)})}}
-function big(txt,x,y,s,col='#fff',r=0,line=26){if(s>5)G(x,y,1,r,()=>{c.font=`900 ${s}px "Arial Black", Inter, "Liberation Sans", Arial, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=line;c.strokeStyle=INK;c.strokeText(txt,0,0);c.fillStyle=col;c.fillText(txt,0,0)})}
+// While MIR is 1 the picture is being drawn as in a mirror, for whoever acts to the left. Letters are turned back, and so are people (see people() in play.js).
+let MIR=0;
+function big(txt,x,y,s,col='#fff',r=0,line=26){if(s>5)G(x,y,MIR?[-1,1]:1,MIR?-r:r,()=>{c.font=`900 ${s}px "Arial Black", Inter, "Liberation Sans", Arial, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=line;c.strokeStyle=INK;c.strokeText(txt,0,0);c.fillStyle=col;c.fillText(txt,0,0)})}
 function speed(t,col='rgba(255,255,255,.5)',n=26,x=540,y=800){c.save();c.strokeStyle=col;for(let i=0;i<n;i++){const a=i/n*TAU+rnd(i+Math.floor(t*12))*.2,r=560+rnd(i+Math.floor(t*12)*7)*260;c.lineWidth=5+rnd(i)*12;c.beginPath();c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r*1.3);c.lineTo(x+Math.cos(a)*1700,y+Math.sin(a)*2100);c.stroke()}c.restore()}
 const vig=(a,col='0,0,0')=>{const g=c.createRadialGradient(540,860,320,540,860,1150);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},${a})`);c.fillStyle=g;c.fillRect(0,0,W,H)};
 // film: SHOTS[i](t, T, p, word) ; word('steam') = when that word is said in this line
