@@ -411,7 +411,8 @@ do, how they feel, what the camera does. You get the same kind of folder as for 
 ## Animated stories
 
 Ask *"Animate a story about a girl who flies a kite for her grandfather"*, or, after he wrote one, *"Now animate it"*. Your own story works too: put it
-into a text file and say *"Animate my story.txt"*. You get the same kind of folder as for a cartoon, with the whole story in `story.txt`.
+into a text file and say *"Animate my story.txt"*. It can also be written like a play, with `ANNA: Watch me!`. If you only say *"Animate a story"*, he makes up an idea by dice
+and avoids the last twelve. You get the same kind of folder as for a cartoon, with the whole story in `story.txt`.
 
 1. With only an idea, he writes a short story first, one that can be seen: he tells it in a few sentences, as in "Stories" above, and then writes it with
    short scenes and things people say. A story that you give him is not rewritten.
@@ -422,10 +423,17 @@ into a text file and say *"Animate my story.txt"*. You get the same kind of fold
    that is not in your story is thrown out.
 4. He directs one scene at a time. Where the words say what is seen ("Ben ran up the stairs"), the words decide and not the model.
    `continuity.py` watches every shot as it is made: nobody changes sides, whoever speaks is seen, and it stays night until the story says otherwise. What it put
-   right stands in `how-it-was-written.txt`, with the number of questions to the model.
+   right stands in `how-it-was-written.txt`.
+
+He learns from nine example stories of different kinds and sees the ones that fit. If his own story is weak, because nothing is at stake or somebody
+says the lesson at the end, he gets one try to mend it.
+
+**If a film comes out wrong**, look into `how-it-was-written.txt` in its folder: it holds every line with what is seen, who speaks with which voice, every answer of the
+model, and what was thrown away and why. If a film breaks off, `Shorts/how-it-was-written (no film).txt` holds the same and the error, except in a private chat.
+The whole story is in there, so think of that before you send it to somebody.
 
 - For each step there is a way without the model, so a weak answer makes a plainer film, but not none. Only with nothing but an idea, and no usable
-  story from the model, does he give up and say so.
+  story from the model, does he give up and say so. If the model fails three times in a row, he stops asking it for this film.
 - It takes about 8 to 12 questions to the model for a film, more if he has to draw something new. Cartoons ask one for each line.
 - 30 to 150 seconds. Of more than 3,000 words he uses the first 3,000 and says so. PDF and Word files have to be saved as text first.
 - For a joke about something that goes wrong for "you", ask for a cartoon. For facts, ask for a short video.

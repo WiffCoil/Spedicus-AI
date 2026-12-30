@@ -13,7 +13,7 @@ THERE = [
     ("The king sat on his throne.", "castle"), ("A castle! Finally!", "castle"), ("Something growls in the cave.", "cave"),
     ("You climb the mountain.", "mountain"), ("The whole village is asleep.", "old village"), ("The lighthouse goes dark.", "harbor"),
     ("A storm hits the ship.", "ship"), ("The pirate ship sails across the sea.", "ship"), ("The ship leaves the harbor.", "harbor"),
-    ("You climb up to the attic.", "attic"), ("The librarian is furious.", "library"), ("You sell it at the market.", "market"),
+    ("You run down the long hallway.", "hallway"), ("You climb up to the attic.", "attic"), ("The librarian is furious.", "library"), ("You sell it at the market.", "market"),
     ("You ride a sled down the hill.", "snow"), ("You are lost in the desert.", "desert"), ("You sit around the campfire in the woods.", "campfire"),
     ("The swamp starts to bubble.", "swamp"), ("You go to the supermarket.", "shop"), ("You swim to the island.", "sea"), ("A bear lives in the woods.", "forest")]
 NOWHERE = [
