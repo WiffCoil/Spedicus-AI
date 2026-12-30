@@ -26,7 +26,7 @@ PLACES = ["bedroom", "kitchen", "bathroom", "living room", "street", "car", "lau
 PEOPLE = ["you", "mom", "dad", "grandma", "kid", "friend", "boss", "nobody"]
 ACTS = ["stands", "walks", "runs", "jumps", "falls", "points", "holds", "eats", "throws", "hides", "sleeps", "shakes", "cheers", "cries",
         "thinks", "looks closely", "panics", "hugs", "is stuck", "pushes", "pulls", "locks the door", "knocks", "gives", "climbs", "laughs", "digs",
-        "calls", "sits down"]
+        "calls", "sits down", "dances with", "argues", "pulls away", "sneaks", "whispers", "waves"]
 FEELINGS = ["happy", "scared", "angry", "sad", "surprised", "tired", "disgusted", "proud", "embarrassed", "calm"]
 MOVES = ["sits", "falls", "flies in", "grows", "shrinks", "shakes", "spins", "floats away", "chases", "hits", "swallows", "melts", "hides", "multiplies",
          "explodes", "burns", "stinks", "splashes", "talks", "jumps", "runs", "breaks", "glows", "climbs on", "opens the door", "knocks at the door",
@@ -65,7 +65,7 @@ SOUNDS = {"falls": "thud", "flies in": "whoosh", "grows": "pop", "shrinks": "sto
           "sits in your chair": "creak", "waves": "ding"}
 ACT_SOUNDS = {"falls": "thud", "runs": "whoosh", "jumps": "pop", "throws": "whoosh", "panics": "shake", "cheers": "ding", "hides": "creak",
               "pushes": "creak", "pulls": "creak", "locks the door": "snap", "knocks": "thud", "gives": "ding", "climbs": "creak", "digs": "shake",
-              "sits down": "pop"}
+              "sits down": "pop", "dances with": "ding", "pulls away": "creak", "waves": "ding"}
 
 ROLE = "You make short funny cartoons that people watch to the end. You do each task by filling in a form."
 
@@ -123,7 +123,7 @@ Everything in the film is drawn in one art style: people, things and places belo
 - "c_night": true if it is dark.
 - "d_who": you, mom, dad, grandma, kid, friend, boss or nobody. "you" is the hero. "nobody" if only the thing matters.
 - "e_does": what that person does: stands, walks, runs, jumps, falls, points, holds, eats, throws, hides (behind a box), sleeps, shakes, cheers, \
-cries, thinks, looks closely, panics, pushes, pulls (with a rope), locks the door, knocks, gives, climbs (a ladder), laughs, digs, calls (on the phone), sits down, hugs or is stuck (in a basket). "holds", "eats", "throws" and "hugs" are done with the thing.
+cries, thinks, looks closely, panics, pushes, pulls (with a rope), locks the door, knocks, gives, climbs (a ladder), laughs, digs, calls (on the phone), sits down, hugs, dances with (hand in hand), argues, pulls away (two people pull at the thing), sneaks (on tiptoe), whispers (into an ear), waves (hello or goodbye) or is stuck (in a basket). "holds", "eats", "throws" and "hugs" are done with the thing.
 - "f_feels": their face: happy, scared, angry, sad, surprised, tired, disgusted, proud, embarrassed or calm.
 - "g_thing": the thing in the picture, or "nothing".
 - "h_thing_does": what the thing does: sits, falls (from above), flies in, grows, shrinks, shakes, spins, floats away, chases (the person), hits (the \
