@@ -58,9 +58,11 @@ function big(txt,x,y,s,col='#fff',r=0,line=26){if(s>5)G(x,y,MIR?[-1,1]:1,MIR?-r:
 function speed(t,col='rgba(255,255,255,.5)',n=26,x=540,y=800){c.save();c.strokeStyle=col;for(let i=0;i<n;i++){const a=i/n*TAU+rnd(i+Math.floor(t*12))*.2,r=560+rnd(i+Math.floor(t*12)*7)*260;c.lineWidth=5+rnd(i)*12;c.beginPath();c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r*1.3);c.lineTo(x+Math.cos(a)*1700,y+Math.sin(a)*2100);c.stroke()}c.restore()}
 const vig=(a,col='0,0,0')=>{const g=c.createRadialGradient(540,860,320,540,860,1150);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},${a})`);c.fillStyle=g;c.fillRect(0,0,W,H)};
 // film: SHOTS[i](t, T, p, word) ; word('steam') = when that word is said in this line
-const SHOTS=[];let TL;
-window.start=tl=>{TL=tl};
+const SHOTS=[];let TL,HELD=null;
+window.start=tl=>{TL=tl;HELD=null};
 window.frame=(n,quiet)=>{const T=n/30;let i=TL.findIndex(l=>T<l.end);if(i<0)i=TL.length-1;const l=TL[i];let k=i,t=T-l.start;if(i>=SHOTS.length){k=SHOTS.length-1;t=T-TL[k].start}
   const L=TL[k],word=(w,d=0)=>{const q=L.words.find(z=>z[0].toLowerCase().replace(/[^a-z']/g,'').startsWith(w));return q?q[1]-L.start:d};
+  const still_=SHOTS[k].hold>1?t%(SHOTS[k].hold/30):0;t-=still_; // Paper and clay are moved by hand, a few times a second. In between, the picture is there already.
+  const held=SHOTS[k].hold>1&&SHOTS[k];if(held&&HELD&&HELD[0]==held&&Math.abs(HELD[1]-t)<1e-4)return quiet||cv.toDataURL('image/jpeg',.9);HELD=null;
   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle='#000';c.fillRect(0,0,W,H);
-  c.save();SHOTS[k](t,T,cl(t/(L.end-L.start)),word);c.restore();return quiet||cv.toDataURL('image/jpeg',.9)};
+  c.save();SHOTS[k](t,T-still_,cl(t/(L.end-L.start)),word);c.restore();if(held)HELD=[held,t];return quiet||cv.toDataURL('image/jpeg',.9)};

@@ -11,7 +11,7 @@ import time
 import traceback
 import unicodedata
 
-from . import cartoon, continuity, folk, llm, realistic, shorts, silent, sound, stories, voices
+from . import cartoon, continuity, elements, folk, llm, realistic, shorts, silent, sound, stories, voices
 
 form, rows = cartoon.form, cartoon.rows
 LONGEST = 3000  # Words of a story that he reads for one film. That is as much as he writes himself, and fits into what a small model sees at once.
@@ -20,7 +20,7 @@ SAYS_MOST, TELLS_MOST = 14, 16  # Words in one line. A line is one picture, and 
 AT_ONCE = 10  # Lines that are directed with one question.
 MOODS = ["calm", "curious", "upbeat", "tense", "sad"]
 CAPTION = 24  # Letters on a card.
-ASKED = {"people": "who is in it", "scenes": "where it happens", "lines": "the lines of a scene", "shots": "what is seen", "a_title": "the title"}  # What a question was for, by a field of its form.
+ASKED = {"people": "who is in it", "scenes": "where it happens", "lines": "the lines of a scene", "shots": "what is seen", "passages": "dreams, memories and the like", "a_title": "the title"}  # What a question was for, by a field of its form.
 DEAF = 3  # After so many calls in a row without a connection to the model he stops asking, and finishes the film without it.
 ROLE = "You make short animated films out of stories. You do each task by filling in a form, and you never change what happens in the story."
 
@@ -327,6 +327,7 @@ def spoken(say):
 class Play(cartoon.Cartoon):
     """Films one story. given is the story, if there is one already."""
 
+    passages = ()  # Its dreams, memories and legends, each in a style of its own; see elements.py.
     foreign, part = False, None  # part: which part of a series this is, and how everybody in it looks and sounds; see series.py.
     given, title, ending, narrator, toon, fresh = "", "", "The end.", "heart", True, 0  # Drawn, and with the pictures that are there: painting everybody anew would take longer than all the rest.
 
@@ -423,6 +424,11 @@ class Play(cartoon.Cartoon):
                 self.ending = "To be continued."
         self.topic = self.title or self.topic
         self.heard_so_far = self.script(units, time)
+        if not self.overall:  # A film that is a watercolor from beginning to end has no other style for its dreams.
+            self.passages = elements.passages(self.heard_so_far, lambda request, row, most: self.fill(request, form(passages=rows(form(**row), 1, most))).get("passages"), self.part.get("looks") if self.part else None)
+            for passage in self.passages:
+                for line in self.heard_so_far[passage["first"]:passage["last"] + 1]:
+                    line["look"] = passage["style"]
         return self.heard_so_far
 
     # Who is in it
@@ -1308,6 +1314,7 @@ class Play(cartoon.Cartoon):
                  "What is heard and seen:\n" + listed(f"{n}. {self.display(l['who']) if l['who'] in self.who else 'Narrator'}: {l['say']}" + (what(shots[n - 1]) if n <= len(shots) else "") for n, l in enumerate(lines, 1)),
                  "Who is in it:\n" + listed(f"{key}: {' / '.join(who['names'])}, {who['is']}, {who.get('what') or '-'}, voice {(getattr(self, 'voicing', None) or {}).get(key, ('?',))[0]}" for key, who in self.who.items()) + f"\nThings: {', '.join(self.props) or 'none'}. Drawn: {', '.join(self.there) or 'none'}.",
                  "The scenes:\n" + listed(f"from sentence {s['from'] + 1}: {s['place']}{', night' if s['night'] else ''}, {s['mood']}{', card: ' + s['caption'] if s['caption'] else ''}" for s in self.scenes),
+                 "Art styles:\n" + (f"The whole film: {self.overall['title']}" if self.overall else elements.told(self.passages) or "The usual look."),
                  "What was put right in the pictures:\n" + listed(f"Line {n}, {kind}: {text}" for n, kind, text in self.mended), "What was thrown away or done without the model:\n" + listed(self.odd),
                  "What the user was told:\n" + listed(self.notes),
                  "What the model answered:\n" + listed(f"{n}. {what_for}, {took:.1f} seconds: {answer[:1500]}{' ...' if len(answer) > 1500 else ''}" for n, (what_for, took, answer) in enumerate(self.asked, 1)), "The story as it was given:\n" + (self.given.strip() or self.text)]

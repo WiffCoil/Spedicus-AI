@@ -17,7 +17,7 @@ class StyleTests(Base):
             self.assertIn(style["title"], styles.told())
 
     def test_every_style_can_be_drawn_and_has_its_lettering(self):
-        looks = (styles.STAGE / "looks.js").read_text(encoding="utf-8")
+        looks = (styles.STAGE / "paints.js").read_text(encoding="utf-8")
         drawn = set(re.findall(r"^    (\w+): \{(?:hold|text|wear)", looks, re.M))
         self.assertEqual(drawn, {s["id"] for s in styles.ALL} - {"studio", "film", "super"})
         for style in styles.ALL:
@@ -86,7 +86,7 @@ class StyleTests(Base):
         self.assertIn("one art style", styles.RULE)
         for text in (cartoon.DIRECT, explain.DIRECT):
             self.assertIn("one art style", text)
-        self.assertIn("looks.js", stage_worker.FILES)
+        self.assertLess({"looks.js", "paints.js", "brush.js"}, set(stage_worker.FILES))
 
 
 if __name__ == "__main__":

@@ -199,7 +199,7 @@ function play(s,book){let second_=null;if(!s.end){const two=s.with&&s.with!='nob
     if(s.with_does=='hugs'&&s.does=='stands'&&!s.thing)s.does='hugs';s.mate=s.with;const lent=s.thing&&HOLDS.has(s.with_does)&&!HOLDS.has(s.does);
     second_=play({...s,co:1,who:s.with,does:s.with_does=='runs'&&s.does!='runs'?'walks':s.with_does||'stands',feels:s.with_feels||s.thing&&STARTLED[s.thing_does]||STARTLED[s.does]||'calm',was:s.with_was||'calm',mate:s.who,with:'',with_does:'',enters:s.comes[1]?'who':'',leaves:s.goes[1]?'who':'',thing:lent?s.thing:'',thing_does:'sits',also:'',crowd:null,sings:'',camera:'still',size:s.size=='giant'?'big':s.size,shout:'',flip:0},book);if(lent)s.thing=''}
   else{s.with='';if(s.does=='pulls away')s.does='pulls'}if(s.co)s.comes=[s.enters=='who',0],s.goes=[s.leaves=='who',0]}
-return(t,T,p,w,co)=>{NOW=s;if(s.end)return goodbye(s,t,T,p,book);
+return(t,T,p,w,co)=>{NOW=s;if(s.end){goodbye(s,t,T,p,book);if(s.look)brush.over(s.look,T,s.number+' '+t.toFixed(3));return}
   const long=p>0?t/p:3,door=INDOORS.has(s.place)&&long>2.2,in0=door&&s.comes[0]?.75:.1,in1=in0+cl(long*.45,.65,1.35),out0=Math.max(.1,long-(door?2.2:1.3)),out1=long-(door?.9:.05),e=co?co.e:Math.max(s.comes[0]?Math.min(in1,long*.7):0,s.number==0?.12:Math.max(.12,Math.min(s.when?w(s.when,long*.35):long*.35,long*.75))); // when it happens
   const k=hit(t,e,.5),on=t>=e,u=t-e,d=s.thing&&book[s.thing]||null,who=s.who!='nobody'&&s.who,seat=s.place=='car',does=co&&co.joint?co.joint:co&&(s.does=='sleeps'||s.does=='pulls away'||co.small&&!co.both&&['sits down','hides','is stuck','sleeps','falls','runs','walks'].includes(s.does)||co.far&&(FIRST.has(s.does)||['sits down','runs','walks','hugs','sneaks'].includes(s.does)))||seat&&['dances with','pulls away','sneaks'].includes(s.does)||seat&&s.mate&&(AWAY[s.does]||['runs','digs'].includes(s.does))?'stands':s.does||'stands',td=!d||who&&TOGETHER.has(s.thing_does)&&(OWN.has(does)||second_&&JOINT[does]||seat&&s.mate)?'sits':s.thing_does||'sits',Q=look_(s.who),H=TALL(Q),M=mood(s.was,s.feels,T,u,Q.skin),face=M.face;
   const wide=who&&(WHOLE.has(does)||second_&&does=='runs')||TOGETHER.has(td)||!!s.crowd&&s.crowd.who.length>0,cam_=wide&&/^close/.test(s.camera)?'zoom in':s.camera||'push in';
@@ -389,7 +389,7 @@ return(t,T,p,w,co)=>{NOW=s;if(s.end)return goodbye(s,t,T,p,book);
   cam(mix(540,fx,.5),mix(800,fy,z>1.2?.5:0),watch||duo&&does=='falls'?1+(z-1)*.15:wide||more?1+(z-1)*.45:z,shake*(.25+k)+({explodes:60,falls:22,hits:46,breaks:40}[td]||0)*k+({falls:34,jumps:14}[does]||0)*k,T);
   // Behind the actors everything has a softer line, and light air in front of it.
   PEN=s.night?'#120f2c':'#6b5470';DARK=s.night&&s.place!='space'&&s.place!='nowhere'&&s.place!='sea'?1:0;(PLACES[s.place]||PLACES.nowhere)(T,s.night,k);c.globalAlpha=1;PEN=INK;DARK=0;
-  c.fillStyle=s.night?'rgba(30,24,80,.10)':'rgba(255,250,235,.16)';c.fillRect(-300,-300,1700,2500)}
+  c.fillStyle=s.night?'rgba(30,24,80,.10)':'rgba(255,250,235,.16)';c.fillRect(-300,-300,1700,2500);if(s.look||s.turns_back)brush.behind()}
   const plain=c.getTransform();if(flip){MIR=1;c.save();c.translate(1080,0);c.scale(-1,1)}
   if(watch){c.save();c.translate(watch.ox,FLOOR*(1-watch.F));c.scale(watch.F,watch.F)}
   if(near){person_();if(front)front();if(d)thing(d,925,1050,.62,{T,around,alive:s.alive,feels:s.alive?s.thing_feels||'calm':'',r:.08*wob(T,.7),squash:.6*k,talk})}
@@ -467,7 +467,7 @@ return(t,T,p,w,co)=>{NOW=s;if(s.end)return goodbye(s,t,T,p,book);
     if(td=='glows'&&on){c.save();c.globalCompositeOperation='screen';glow(x,y-190*S,520*S*g,'rgba(255,240,150,.85)');c.restore()}if(td=='falls')puff(x,by,u)}
   c.setTransform(1,0,0,1,0,0);if(boom>=0&&boom<.12)flash(.7*(1-boom/.12));
   if(s.shout){const n=s.shout.length;c.save();big(s.shout,540,270,Math.min(210,1260/Math.max(4,n))*back(at(t,e,.25))*(1+.02*wob(T,3)),'#ffe100',-.05+.015*wob(T,2),30);c.restore()}
-  flat();vig(s.night?.4:.22);
+  flat();if(!co){if(s.look)brush.over(s.look,T,s.number+' '+t.toFixed(3),s.turns_into?io(t/.6):1);else if(s.turns_back&&t<.5)brush.over(s.turns_back,T,s.number+' '+t.toFixed(3),1-io(t/.5));vig(s.night&&!s.look?.4:s.look?.1:.22)}else vig(s.night?.4:.22); // A dream begins in the usual look and turns into its own.
   if(s.cut&&s.number)curtain(s.cut,t/(s.cut=='wipe'?.42:.5),0);if(s.cut_next)curtain(s.cut_next,(t-long+.3)/.3,1);
   if(s.caption)card(s.caption,t,long)}}
 // Between two scenes, k = 0..1. A fade goes through black; for a wipe three bands run across, which cover the old picture (closing) and then uncover the new one.
@@ -480,7 +480,7 @@ function card(text,t,long){text=String(text).slice(0,24);const stay=Math.min(1.7
 
 const PICTURES={};
 // At the end of a story its hero waves, and not a stranger. That can be an animal.
-function goodbye(s,t,T,p,book){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0);const told=/^(the end|to be continued)\b/i.test(s.end),pet=told&&s.thing&&book[s.thing];if(pet)thing(pet,540,1620-30*Math.abs(wob(T,1.4)),1.9,{T,alive:true,feels:'happy'});else people(told?s.who:'you',540,1760,1.15/(told?TALL(look_(s.who))**.5:1),{t:T,chest:.6,arms:[[-172,-660+26*wob(T,2),.1,'wave'],[172,-660+26*wob(T,2,1),-.1,'wave']],face:{...FEEL.happy,mouth:'laugh',t:T,look:[0,-.5]}});
+function goodbye(s,t,T,p,book){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0);if(s.look)brush.behind();const told=/^(the end|to be continued)\b/i.test(s.end),pet=told&&s.thing&&book[s.thing];if(pet)thing(pet,540,1620-30*Math.abs(wob(T,1.4)),1.9,{T,alive:true,feels:'happy'});else people(told?s.who:'you',540,1760,1.15/(told?TALL(look_(s.who))**.5:1),{t:T,chest:.6,arms:[[-172,-660+26*wob(T,2),.1,'wave'],[172,-660+26*wob(T,2,1),-.1,'wave']],face:{...FEEL.happy,mouth:'laugh',t:T,look:[0,-.5]}});
   // A story ends like a storybook: no button, only the two words between two flourishes.
   if(/^(the end|to be continued)\b/i.test(s.end)){const v=io(cl(t/.7)),y=470+6*wob(T,.3);c.save();c.globalAlpha=v;c.translate(540,y);c.scale(.94+.06*v,.94+.06*v);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.font='italic 700 190px Georgia, "Palatino Linotype", "DejaVu Serif", "Liberation Serif", serif';const text=/^to be/i.test(s.end)?'To be continued':'The End',z=Math.min(1,860/c.measureText(text).width);c.scale(z,z);c.strokeStyle=INK;c.lineWidth=30;c.strokeText(text,0,0);c.fillStyle='#fff4d6';c.fillText(text,0,0);
     const l=io(cl((t-.25)/.8));for(const[e,w]of[[INK,20],['#ffd23c',8]]){c.strokeStyle=e;c.lineWidth=w;c.lineCap='round';for(const m of[-1,1])for(const f of[-1,1]){c.beginPath();c.moveTo(m*34,f*170);c.bezierCurveTo(m*(34+90*l),f*(170+34*l),m*(34+170*l),f*(170-34*l),m*(34+290*l),f*170);c.stroke()}}c.restore();for(const f of[-1,1])star(540,y+f*170*z,30*l,'#ffd23c',.06*wob(T,.5));vig(.3);return}
@@ -489,9 +489,9 @@ function goodbye(s,t,T,p,book){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0
 // ---- a sheet from the sketchbook, for looking at it ----
 function sheet(d,alive){flat();c.fillStyle='#ffffff';c.fillRect(0,0,W,H);thing(d,540,1300,2.1,{T:0,alive,feels:'calm'})}
 // What a shot has to know of those around it: how everybody felt before, who already stands on the left, and how the next scene begins. Shots that come one by one can be given again, all of them so far.
-function scenes(shots){let side={},things={},place='';shots.forEach((s,i)=>{const b=shots[i-1]||{},was=n=>!n||n=='nobody'?'calm':b.who==n?b.feels:b.with==n?b.with_feels||'calm':'calm',real=n=>n&&n!='nobody';s.number=i;s.was=was(s.who);s.with_was=was(s.with);s.cut_next=(shots[i+1]||{}).cut||'';
+function scenes(shots){let side={},things={},place='';shots.forEach((s,i)=>{const b=shots[i-1]||{},was=n=>!n||n=='nobody'?'calm':b.who==n?b.feels:b.with==n?b.with_feels||'calm':'calm',real=n=>n&&n!='nobody';s.number=i;s.was=was(s.who);s.with_was=was(s.with);s.cut_next=(shots[i+1]||{}).cut||'';s.turns_into=!!s.look&&i>0&&(b.look||'')!=s.look&&!s.cut;s.turns_back=!s.look&&b.look&&!s.cut&&!s.end?b.look:'';
   if(s.place!=place||s.cut)side={},things={},place=s.place;s.flip=s.turned=false;
   // -1 = stands on the left, 1 = on the right. Where the two were before counts, and otherwise who is on the left. Two things beside each other keep their places as well.
   if(real(s.who)&&real(s.with)&&s.with!=s.who){s.flip=(side[s.who]||0)-(side[s.with]||0)>0;side[s.who]=s.flip?1:-1;side[s.with]=-side[s.who]}
   if(s.thing&&s.also){s.turned=(things[s.also]||0)-(things[s.thing]||0)>0;things[s.thing]=s.turned?-1:1;things[s.also]=-things[s.thing]}})}
-window.open_=async job=>{SHOTS.length=0;for(const[n,d]of Object.entries(job.book||{})){if(d.art)try{await outline_art(d)}catch(e){delete job.book[n];continue} if(d.pic||d.length)feel_out(d)}for(const s of job.shots)if(s.picture){const i=new Image();i.src=s.picture;await i.decode();PICTURES[s.picture]=i}scenes(job.shots);job.shots.forEach(s=>SHOTS.push(play(s,job.book)));start(job.timeline)};
+window.open_=async job=>{SHOTS.length=0;for(const[n,d]of Object.entries(job.book||{})){if(d.art)try{await outline_art(d)}catch(e){delete job.book[n];continue} if(d.pic||d.length)feel_out(d)}for(const s of job.shots)if(s.picture){const i=new Image();i.src=s.picture;await i.decode();PICTURES[s.picture]=i}scenes(job.shots);job.shots.forEach(s=>{const f=play(s,job.book);f.hold=s.look?brush.hold(s.look):1;SHOTS.push(f)});start(job.timeline)};

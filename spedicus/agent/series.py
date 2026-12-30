@@ -11,7 +11,7 @@ import re
 import secrets
 from pathlib import Path
 
-from . import cartoon, screenplay, shorts, stories
+from . import cartoon, elements, screenplay, shorts, stories
 
 FILE = "series.json"  # In the data folder. The texts are also written into the current folder, to be read.
 FEWEST, MOST, USUAL = 2, 12, 5
@@ -273,7 +273,7 @@ class Writer:
                 + f"\n\nOnly this happens in part {number}: {part['happens']}\nThe last sentence is this moment: {part['ends']}\n"
                 + (f"This is the last part. It answers the question: {series['question']} The answer: {series['secret']}\n" if last and series["secret"] else "" if last else "Stop there, in the middle of it. Nobody solves it, explains it or says what comes next.\n")
                 + f"\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- Only the people above. Two or three places. Say where they are when they go somewhere.\n"
-                "- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
+                "- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n" + elements.HINT
                 + ("- It goes on right after the last part. Do not tell again what happened.\n" if before else "- The first sentence is in the middle of the trouble.\n") + "Write only the story, without a title." + fault, None, steady=False) or ""
             text = stories.unborrowed(stories.unpreached(stories.clean(raw, "\n".join(p["text"] for p in before)), idea), [tale])
             wrong = "It copies the example." if stories.copied(raw, [tale], known) else self.teller.unfilmable(raw, text, words, known, known) or self.slips(series, number, text, known)
@@ -326,7 +326,8 @@ class Writer:
         text = self.write(series, number)
         play = screenplay.Play(self.box, self.box.asker, self.box.judge, temp)
         play.given = "\n\n".join(t for t in (f"Title: {series['title']}", self.recap(series, number), text) if t)
-        play.part = {"number": number, "of": count, "title": series["title"], "name": part["title"], "question": series["question"], "cast": series["cast"]}
+        play.part = {"number": number, "of": count, "title": series["title"], "name": part["title"], "question": series["question"], "cast": series["cast"], "looks": series.setdefault("looks", {})}
+        play.overall = elements.FLAT.get(series.get("style"))
         folder, _, length = play.make(series["idea"], series["seconds"], series["voice"], series["music"], series["channel"])
         part["film"] = str(folder / "video.mp4")
         self.shelf.save(series)

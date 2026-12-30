@@ -12,7 +12,7 @@ STAGE = Path(__file__).with_name("stage")
 SHEET, FONTS = STAGE / "styles.jpg", STAGE / "fonts"
 ALL = json.loads((STAGE / "styles.json").read_text(encoding="utf-8"))
 RULE = ("An art style is a scheme, not a filter: it has its own scenes, people, movement and way to go on. One video has one art style. People, animals, things and places all look as if the same hand had drawn them. "
-        "Never put a photo or a photo-like thing into a drawn scene: draw it new, in the style of that video.")
+        "Never put a photo or a photo-like thing into a drawn scene: draw it new, in the style of that video. The one exception is a made-up story: its dreams, memories, legends and plans may each have another style than the rest of the film, so that one sees at once what they are.")
 
 
 def plain(text):

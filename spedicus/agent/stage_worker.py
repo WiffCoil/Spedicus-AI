@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 STAGE = Path(__file__).with_name("stage")
-FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "animals.js", "play.js", "three.js", "looks.js", "solid.js", "things.js", "world.js", "build.js", "act.js",
+FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "animals.js", "play.js", "three.js", "paints.js", "brush.js", "looks.js", "solid.js", "things.js", "world.js", "build.js", "act.js",
                                                       "scheme.js", "tale.js", *(f.name for f in STAGE.glob("scheme_*.js"))), "text/javascript")}
 # How the browser reaches the graphics card for solid films. Where that fails, it draws them without one, which takes longer.
 CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu", "--use-angle=metal"]}.get(sys.platform)
@@ -90,7 +90,7 @@ def main(addon, job, ffmpeg, out):
             name = self.path.removeprefix(f"/{secret}/")
             if name == "job":
                 left = {"frames": [[n for n in part if n not in have] for part, have in zip(wanted, kept)]} if wanted else {}
-                self.reply(json.dumps({**job, **left}).encode(), "application/json")
+                self.reply(json.dumps({**job, **left, "unpainted": not ways[0]}).encode(), "application/json")
             elif name.endswith(".ttf") and (STAGE / "fonts" / Path(name).name).is_file():  # The lettering of an art style.
                 self.reply((STAGE / "fonts" / Path(name).name).read_bytes(), "font/ttf")
             elif name in FILES:
@@ -140,7 +140,11 @@ def main(addon, job, ffmpeg, out):
     server = Server(("127.0.0.1", 0), Answer)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     program = next(p for p in Path(addon).glob("chrome-headless-shell*/chrome-headless-shell*") if p.suffix in ("", ".exe"))
-    ways = [way for way in (CARD, NO_CARD) if way] if job.get("solid") else [[]]
+    # An art style over the drawn stage is painted by the graphics card as well. If neither way works, the film is drawn in its usual look rather than not at all.
+    styled = any(shot.get("look") for shot in job.get("shots", ()))
+    ways = [way for way in (CARD, NO_CARD) if way] if job.get("solid") or styled else [[]]
+    if styled and not job.get("solid"):  # Everything but the style is drawn by the processor as always, which is four times as quick as a graphics card that is only imitated.
+        ways = [*([*way, "--disable-accelerated-2d-canvas"] for way in ways), []]
     for turn in range(1, TRIES + len(ways)):
         way, had = ways[0], len(came)
         trouble.clear()

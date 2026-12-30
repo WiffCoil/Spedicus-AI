@@ -23,7 +23,7 @@ still=function(name,d,f){const key=name+(d?1:0);let q=PLACES_.get(key);if(q)PLAC
     q=document.createElement('canvas');q.width=Math.round(WIDE*1.2*fine);q.height=Math.round(HIGH*1.2*fine);const was=c;c=q.getContext('2d');c.scale(1.2*fine,1.2*fine);c.translate(LEFT,LEFT);try{f()}finally{c=was}}
   PLACES_.set(key,q);c.drawImage(q,-LEFT,-LEFT,WIDE,HIGH)};
 const SIZES=[720,540,405,300];let size=0;
-function resize(n){size=n;const k=fine=SIZES[n]/W;view.width=SIZES[n];view.height=Math.round(H*k);shrink(cv,k)}
+function resize(n){size=n;const k=fine=SIZES[n]/W;view.width=SIZES[n];view.height=Math.round(H*k);shrink(cv,k);HELD=null}
 
 // ---- what there is of the film ----
 let scenes=[],state='making',version=-1,opening=false,broken=false;const things={},puppets={},sounds=new Map(),had=new Map();let fresh={}; // Painted people can come long before the scene that needs them, so they wait in `fresh`. The sounds and things by their number.

@@ -439,6 +439,29 @@ The whole story is in there, so think of that before you send it to somebody.
 - 30 to 150 seconds. Of more than 3,000 words he uses the first 3,000 and says so. PDF and Word files have to be saved as text first.
 - For a joke about something that goes wrong for "you", ask for a cartoon. For facts, ask for a short video.
 
+## Art styles inside a story
+
+A dream should not look like the kitchen in which it is dreamed. So when a story film shows something that is not happening here and now, Spedicus gives that part
+an art style of its own, and goes back to the usual look when it is over. Nobody has to ask for it.
+
+| In the story | Words that begin it | He usually takes |
+|---|---|---|
+| A dream | *He dreamed that ...* | Watercolor, paper cut-out, stained glass |
+| A nightmare | *a nightmare* | Detective comic, woodblock print, shadow puppets |
+| A memory | *Years ago ...*, *She remembered how ...* | 1930s cartoon, one single line, watercolor |
+| An old legend | *The legend says that ...* | Medieval book, shadow puppets, woodblock print |
+| Something imagined | *Tim imagined ...* | Kid's crayons, paper cut-out, clay, toy blocks |
+| A plan | *Her plan was ...* | Blueprint, chalkboard, one single line |
+| A video game, an X-ray, a spell | *into the game*, *the X-ray showed*, *cast a spell* | Old video game, X-ray, neon sign |
+
+- **He chooses.** Of the styles that fit he takes the one that suits the story best. A legend about a samurai becomes a woodblock print, one about a king a medieval book.
+- **At most three such parts in a film,** each a few lines long. The rest keeps the usual look, or nobody could tell what is real. He is told to write such a part only where the story needs it.
+- **In a series** a memory looks the same in every part.
+- **A whole film in one style:** *"Animate a story about a mouse in watercolor style"*. Then its dreams have no other style. This works for a series and for a cartoon as well.
+- Five styles need solid things and do not work here: Folded shapes, Tiny cutaway house, Shiny balloons, Soft toy and Ink cartoon.
+- Such parts take longer to draw. If the computer cannot paint them at all, the film is made in the usual look.
+- Which part got which style stands in `how-it-was-written.txt`.
+
 ## Stories in parts
 
 Ask *"Make a series in 5 parts about a tailor who finds a button that talks"*. One long story becomes several films that you post one after the other, and
@@ -790,7 +813,8 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/media.py` | Opens nearly every kind of photo, video and sound |
 | `spedicus/agent/explain.py` | Thinks out and films a short video that explains something, on the 3D stage |
 | `spedicus/agent/stage/` | The stage for films: people, places and things, drawn with [Three.js](https://threejs.org) (MIT) |
-| `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
+| `spedicus/agent/elements.py`, `stage/brush.js` | Dreams, memories and legends in a story: where they begin and end, and the art style of each, painted over the drawn stage |
+| `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js`, `stage/paints.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
 | `spedicus/agent/library.py` | Searches your library folder |
 | `spedicus/agent/llm.py` | Talks to Ollama, or to LocalAI |
 | `spedicus/agent/hardware.py` | Finds the graphics cards, how full and how warm they are, on Windows, Linux and Mac |

@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, screenplay, series as story_parts, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
+from . import addons, cartoon, codecheck, elements, explain, guard, guides, likeness, media, pages, paint, pictures, screenplay, series as story_parts, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -94,7 +94,8 @@ SPECS = [
           music=("string", "auto (default), calm, curious, upbeat, tense, or effects for sound effects without music."),
           words=("boolean", "false if the user wants a story without words: animals act it out, with only music. Default true."),
           channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you."),
-          people=("string", "super toon (default): drawn, with thick lines and huge eyes. painted film: painted faces, almost real. Only if the user asks for them.")),
+          people=("string", "super toon (default): drawn, with thick lines and huge eyes. painted film: painted faces, almost real. Only if the user asks for them."),
+          style=("string", "As for animate_story: only if the user asks for an art style.")),
     _spec("animate_story", "Turn a story into an animated film, a vertical video in which its people, animals and things act out the scenes and speak with voices of their own. Use it whenever the "
           "user wants a story animated or filmed: one that you wrote just now with write_story (\"now animate it\"), one of their own, or a new one that you think up on the spot with named people, "
           "scenes and an end. Do not call write_story first for a new one. For a story in several parts or episodes use make_series, for a joke about something that goes wrong in everyday life make_cartoon, for true facts make_short.", [],
@@ -103,7 +104,8 @@ SPECS = [
           seconds=("integer", "Length, 30 to 150. Default 75."),
           voice=("string", "Who tells it. Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default): it follows the moods of the scenes. Or calm, curious, upbeat, tense, or effects for sound effects without music."),
-          channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you.")),
+          channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you."),
+          style=("string", "Only if the user asks for an art style for the whole film: its title, such as Watercolor, Kid's crayons or Detective comic. Otherwise leave it out: dreams, memories, legends and plans in the story get a style of their own by themselves.")),
     _spec("make_series", "Make a story in several parts that belong together, to be posted one after the other: a series of animated films in which every part ends where one wants to see the next. "
           "Use it whenever the user wants a story, film or video in parts or episodes, a series, or the next part of one. All parts are written first and shown to the user, and then the first one is filmed, 10 to 40 minutes for each film.", [],
           idea=("string", "For a new series: who and what it is about, with everything the user said. Leave out if they have no idea. To go on with an old one after its end: what shall happen."),
@@ -113,7 +115,8 @@ SPECS = [
           seconds=("integer", "Length of each part, 30 to 150. Default 75."),
           voice=("string", "Who tells it. Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "As for animate_story. Default auto."),
-          channel=("string", "The name of the user's channel, shown at the end of the last part. Leave out if they never told you.")),
+          channel=("string", "The name of the user's channel, shown at the end of the last part. Leave out if they never told you."),
+          style=("string", "Only if the user asks for an art style for the whole film: its title, such as Watercolor, Kid's crayons or Detective comic. Otherwise leave it out: dreams, memories, legends and plans in the story get a style of their own by themselves.")),
     _spec("show_styles", "Show the user a picture of all your art styles with their titles. Use it when they ask which art styles you have or know, or want to choose one.", []),
     _spec("change_look", "Change how a thing, an animal or a person looks in all your cartoons from now on, or make up a new person for them, such as a dentist or "
           "the user's aunt, also after a photo. Use it when the user does not like a look or wants somebody new. Shows the new look.", ["what", "wish"], what=("string", "One or two plain words, such as otter, phone or mom."),
@@ -456,19 +459,30 @@ class Toolbox:
         return (f"Made a {length:.0f} second story without words: {folder / 'video.mp4'}\nArt style: {film.style['title']}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
                 f"What happens: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
 
-    def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people="", words=True):
+    def make_cartoon(self, idea, seconds=40, voice="puck", music="auto", channel="", people="", words=True, style=""):
         if str(words).lower() == "false" or silent.ASKED.search(self.asked):
-            return self._silent(idea, seconds, voice, music, channel=channel.strip())
+            return self._silent(idea, seconds, voice, music, style if isinstance(style, str) else "", channel=channel.strip())
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = (town.Town if town.is_town(idea) else cartoon.Cartoon)(self, self.asker, self.judge, temp)
             chosen = styles.find(people) or styles.wanted(self.asked)
             film.toon = not chosen or chosen["id"] != "film"
+            film.overall = self._overall(style)
             folder, made, length = film.make(idea.strip(), min(80, max(20, int(seconds))), voice, music.strip() or "auto", channel.strip())
         self.made.append(folder / "video.mp4")
-        return (f"Made a {length:.0f} second cartoon: {folder / 'video.mp4'}\nArt style: {'Super toon' if film.toon else 'Painted film'}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
+        return (f"Made a {length:.0f} second cartoon: {folder / 'video.mp4'}\nArt style: {film.overall['title'] if film.overall else 'Super toon' if film.toon else 'Painted film'}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
                 f"Story: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
 
-    def animate_story(self, idea="", story="", seconds=75, voice="heart", music="auto", channel=""):
+    def _overall(self, style):
+        """The art style for a whole film on the drawn stage, or None for the usual look. style: what the model filled in; what the user wrote counts as well."""
+        named = style.strip() if isinstance(style, str) and style.strip().lower() not in ("null", "n/a", "none", "auto", "default", "usual") else ""
+        # Somebody in a story may be made of clay, so here the message has to say that it is about how the film looks.
+        chosen = styles.find(named) if named else styles.wanted(self.asked) if re.search(r"\b(style|look|looks|version|animation|drawn|painted|film in|video in)\b", self.asked, re.I) else None
+        if named and not chosen or chosen and chosen["id"] not in elements.FLAT and chosen["id"] not in ("super", "film", "studio"):
+            raise ValueError(f"{chosen['title'] if chosen else named} does not work for made-up stories. These do: {', '.join(s['title'] for s in elements.FLAT.values())}. Without a style it is Super toon.")
+        return elements.FLAT.get(chosen["id"]) if chosen else None
+
+    def animate_story(self, idea="", story="", seconds=75, voice="heart", music="auto", channel="", style=""):
+        overall = self._overall(style)
         idea, story, voice, music, channel = (v.strip() if isinstance(v, str) and v.strip().lower() not in ("null", "n/a") else "" for v in (idea, story, voice, music, channel))
         given = self._story_from(story, idea)
         length = min(shorts.MOST, max(30, screenplay.number(seconds) or 75))
@@ -476,16 +490,17 @@ class Toolbox:
             self.tell(f"1. This story takes about {long / 60:.0f} minutes to read aloud, so it is cut down to {length} seconds.")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = screenplay.Play(self, self.asker, self.judge, temp)
-            film.given = given
+            film.given, film.overall = given, overall
             folder, made, length = film.make(idea or "a story", length, voice or "heart", music or "auto", channel)
         self.made.append(folder / "video.mp4")
         who = {**{k: film.display(k) for k in film.who}, "narrator": "Narrator"}
-        return (f"Made a {length:.0f} second animated film: {folder / 'video.mp4'}\nArt style: Super toon\nThe whole story is in story.txt next to it, and the text to post with it in post.txt.\nTitle: {made['title']}\n"
+        return (f"Made a {length:.0f} second animated film: {folder / 'video.mp4'}\nArt style: {overall['title'] if overall else 'Super toon'}{'; ' + elements.told(film.passages) if film.passages else ''}\nThe whole story is in story.txt next to it, and the text to post with it in post.txt.\nTitle: {made['title']}\n"
                 + "What is heard:\n" + "\n".join(f"{who.get(l['who'], 'Narrator')}: {l['say']}" for l in made["lines"]) + "".join(f"\nTell the user: {note}" for note in film.notes))
 
     scheduled = False  # Whether it is the schedule that works with these tools. It only posts by itself what it began by itself, or what the user named.
 
-    def make_series(self, idea="", series="", parts=0, films=1, seconds=75, voice="heart", music="auto", channel=""):
+    def make_series(self, idea="", series="", parts=0, films=1, seconds=75, voice="heart", music="auto", channel="", style=""):
+        overall = self._overall(style)
         idea, name, voice, music, channel = (v.strip() if isinstance(v, str) and v.strip().lower() not in ("null", "n/a", "none") else "" for v in (idea, series, voice, music, channel))
         if self.private:
             raise ValueError("A series has to be remembered until its last part, and a private chat forgets everything. Ask for it in a normal chat.")
@@ -501,6 +516,9 @@ class Toolbox:
                 raise ValueError(f"There is no series called {name}. " + (f"These are there: {titles}" if titles else "There is none yet. Leave out series to begin one."))
             if count > 0:
                 writer.more(there, min(story_parts.MOST, count), idea)
+        if overall:
+            there["style"] = overall["id"]
+            writer.shelf.save(there)
         unread = [n for n, p in enumerate(there["parts"], 1) if not p["text"]]
         try:
             for number in unread if new or count > 0 or films else ():

@@ -480,6 +480,7 @@ class Cartoon(shorts.Line):
     can_paint, folk = None, None  # Not known yet; and who can be in it, see folk.py.
     players = ()  # Who of the story is a person and no thing: a pirate, a chef.
     style = None  # An art style from styles.py. None is the usual look.
+    overall = None  # An art style from styles.py that is painted over the drawn stage, for the whole film; see stage/brush.js.
     sets = {}  # The places that were designed for this film, see places.py.
     toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
     sounds = SOUNDS
@@ -885,6 +886,9 @@ class Cartoon(shorts.Line):
 
     def publish(self, lines, shots):
         """Let whoever has the page open see the scenes so far. A director that comes along calls it after every line, with all shots until then."""
+        for line, shot in zip(lines, shots):
+            if look := self.overall["id"] if self.overall else line.get("look"):
+                shot["look"] = look
         if self.reel:
             self.voices.give(self.voice_job(lines[:len(shots)], self.voice, shots))
             self.reel.direct(lines, shots, self.puppets(shots))
@@ -1103,9 +1107,9 @@ class Cartoon(shorts.Line):
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
         self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
                     "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), **({"tale": self.tale} if self.tale else {})}, self.temp)
-        if lettering := styles.job(self.style):
+        if lettering := styles.job(self.style or self.overall):
             shutil.copy(styles.FONTS / lettering["font"], self.temp)
-        (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together, self.style),
+        (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together, self.style or self.overall),
                                              encoding="utf-8")
         (self.temp / "parts.txt").write_text("".join(f"file part{n}.mp4\n" for n in range(parts)), encoding="utf-8")
         self._ffmpeg("-f", "concat", "-i", "parts.txt", "-i", "mix.wav", *([] if styles.has_scheme(self.style) else ["-vf", "ass=words.ass:fontsdir=."]), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,volume=0.42", "-ar", 48000,

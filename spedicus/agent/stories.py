@@ -8,7 +8,7 @@ import json
 import random
 import re
 
-from . import cartoon, shorts, web
+from . import cartoon, elements, shorts, web
 
 NOTHING = "NOTHING USEFUL"  # What the reader of a web page says; see tools.py.
 
@@ -627,7 +627,7 @@ class Teller:
             raw = self.reads(self.role(self.tip, hook), f"You write a story that is filmed as an animated film at once. The story of {tale['of']} was filmed like this:\n\n{tale['filmed']}\n\nNow another one. Take no names, things or jokes from that one. The idea: {idea}\n"
                            f"What happens in it:\n{told}\n{wishes}\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- At most 4 people or animals, each with a "
                            "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
-                           "- What counts in the end is seen at the beginning.\n- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
+                           "- What counts in the end is seen at the beginning.\n" + elements.HINT + "- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
             text = rename(unborrowed(unpreached(clean(raw), idea), [tale]), known, [tale])
             wrong = "It copies the example." if copied(raw, [tale], known) else self.unfilmable(raw, text, words, idea, told)
             if not wrong:

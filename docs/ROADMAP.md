@@ -10,6 +10,7 @@
 - Posting finished videos to YouTube
 - Sending finished videos to your TikTok inbox, where you post them yourself. Not tried with a real account yet
 - Making and posting on fixed days, after you have approved the first few
+- Dreams, memories, legends and plans in a story film, each in an art style of its own that he chooses himself
 - Stories in several parts, with a cliffhanger after each, that the schedule can post one after the other
 - In charge of other bots: they ask for a yes or no, and it learns from your corrections
 - Safety protocol 10: it turns itself off when data or memory is leaking
@@ -65,6 +66,7 @@ Story films and the live player were tested with the real voices, music and pict
 
 - **How long it takes** until the first scene plays, and whether the voices slow the chat model down while both work
 - **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
+- **Art styles in a story**: whether he chooses them well, how long they take to draw on a real graphics card, and whether they play smoothly in the chat
 - **A series in parts**: whether his own plan holds together until the last part, and whether one wants to see the next
 - **The sound**: whether each voice fits its person, and whether the music and the sounds of the places are nice to listen to
 - **The live player** on Windows, and in browsers other than Chrome and Edge
@@ -74,7 +76,7 @@ Story films and the live player were tested with the real voices, music and pict
 - Animals glide when they walk or run: their legs do not move
 - The dragon, the frog, the elephant and the rarer animals still have the old look, without faces that change
 - A group such as "the children" is one child in the picture and in the voices
-- The solid look and the art styles have none of the new acting, and cannot be watched while they are made
+- The solid look has none of the new acting, and cannot be watched while it is made. In story films, 19 of the art styles have both
 
 ## Housekeeping
 - Protect the `main` branch on GitHub
