@@ -60,7 +60,7 @@ upload can be built like the one for TikTok, and the schedule can use it.
 
 ## To try on a real PC
 
-Story films and the live player were built and tested with a stand-in for the chat model and for the voices. Still to see and hear:
+Story films and the live player were tested with the real voices, music and pictures on Linux, but with a stand-in for the chat model. Still to see and hear:
 
 - **How long it takes** until the first scene plays, and whether the voices slow the chat model down while both work
 - **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
@@ -69,8 +69,9 @@ Story films and the live player were built and tested with a stand-in for the ch
 
 ## Still to improve in story films
 
-- A second person is missing in a few pictures, such as when the first one climbs or digs alone
-- The drawn cat has stripes and looks a little like a dog
+- Animals glide when they walk or run: their legs do not move
+- The dragon, the frog, the elephant and the rarer animals still have the old look, without faces that change
+- A group such as "the children" is one child in the picture and in the voices
 - The solid look and the art styles have none of the new acting, and cannot be watched while they are made
 
 ## Housekeeping
