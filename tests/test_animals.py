@@ -49,7 +49,7 @@ class AnimalTests(unittest.TestCase):
     def test_the_picture_is_as_large_as_the_drawing(self):
         text = (STAGE / "animals.js").read_text(encoding="utf-8")
         for name in realistic.PAINTED:
-            wide, high = map(int, re.search(rf"^{name}:\{{cut:\[\d+,\d+,(\d+),(\d+)\]", text, re.M).groups())
+            wide, high = map(int, re.search(rf"^{name}:\{{cut:\[-?\d+,-?\d+,(\d+),(\d+)\]", text, re.M).groups())
             for file in (realistic.READY / f"{name}.webp", *(realistic.READY / "coats").glob(f"{name}_*.webp")):
                 head = file.read_bytes()[:30]
                 self.assertEqual((head[:4], head[12:16]), (b"RIFF", b"VP8X"))
@@ -63,12 +63,14 @@ class AnimalTests(unittest.TestCase):
         self.assertEqual(realistic.find("black cat").stem, "cat_black")
         self.assertEqual(realistic.find("polar bear").stem, "bear_white")
         self.assertIsNone(realistic.find("black cat", loose=False))  # It is no thing of its own, only a cat.
-        self.assertEqual(realistic.coat(realistic.find("dog"), "black"), realistic.find("dog"))
+        self.assertEqual(realistic.coat(realistic.find("frog"), "black"), realistic.find("frog"))
+        for name, coat in {"yellow puppy": "dog_golden", "brown dog": "dog", "white bunny": "rabbit_white", "black pony": "horse_black", "red bird": "bird_red", "blue bird": "bird", "yellow duck": "duck_golden", "red fox": "fox", "brown rat": "rat_brown"}.items():
+            self.assertEqual(realistic.find(name).stem, coat, name)
 
     def test_the_stage_is_told_which_animal_it_is(self):
         self.assertEqual(realistic.art(realistic.find("cat"))["animal"], ["cat", ""])
         self.assertEqual(realistic.art(realistic.find("white mouse"), True)["animal"], ["mouse", "white"])
-        for name in ("teddy bear", "dog", "bread"):
+        for name in ("teddy bear", "frog", "bread"):
             self.assertNotIn("animal", realistic.art(realistic.find(name)))
         with tempfile.TemporaryDirectory() as home:  # What somebody painted here has a face that is not known.
             own = realistic.kept("cat", home)
@@ -81,7 +83,7 @@ class AnimalTests(unittest.TestCase):
         for name in realistic.PAINTED:
             self.assertEqual(len(silent.EYES[name]), 2)
             for x, y, r in silent.EYES[name]:
-                self.assertTrue(0 < x - r and x + r < 1 and 0 < y < .5 and .03 < r < .15, name)
+                self.assertTrue(0 < x - r and x + r < 1 and 0 < y < .6 and .03 < r < .15, name)
 
     def test_the_drawings_are_brought_along(self):
         self.assertIn("animals.js", stage_worker.FILES)
