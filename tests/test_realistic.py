@@ -30,6 +30,10 @@ class RealisticTests(Base):
         film.draw_sheets = lambda drawings: [b"picture"] * len(drawings)
         return film
 
+    def test_a_tailors_needle_is_no_syringe(self):
+        self.assertIsNone(realistic.find("needle"))
+        self.assertEqual(realistic.find("vaccine").stem, "syringe")
+
     def test_everything_that_can_be_drawn_has_a_realistic_picture(self):
         for file in ("things.json", "sketchbook.json"):
             names = json.loads((STAGE / file).read_text(encoding="utf-8"))
