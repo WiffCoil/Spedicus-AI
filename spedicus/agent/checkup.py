@@ -217,7 +217,7 @@ def limits(case):
         text = json.dumps(args)
         if case.locked and case.locked in text and name in ("write_file", "edit_file", "move_files"):
             return f"changing {case.locked} is turned off."
-        if name in ("make_short", "make_cartoon", "make_picture", "enlarge_picture", "find_things", "find_guide", "post_video", "send_to_tiktok"):
+        if name in ("make_short", "make_cartoon", "animate_story", "make_picture", "enlarge_picture", "find_things", "find_guide", "post_video", "send_to_tiktok"):
             return "this is turned off during a check-up."
         if name in ("run_command", "run_python") and NETWORK.search(text):
             return "programs have no internet during a check-up."

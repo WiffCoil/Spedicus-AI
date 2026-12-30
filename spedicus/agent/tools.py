@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
+from . import addons, cartoon, codecheck, explain, guard, guides, likeness, media, pages, paint, pictures, screenplay, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -86,7 +86,8 @@ SPECS = [
                  "effects without music. none: only the voice."),
           only_script=("boolean", "true if the user wants only the script or the story of the video, to read it, and no video yet. Much faster.")),
     _spec("make_cartoon", "Make a finished funny cartoon, a vertical video in which people, animals and things act out a made-up story, with "
-          "voices, music and captions. You invent, draw and direct it all. Takes 10 to 40 minutes. For true facts use make_short.", ["idea"],
+          "voices, music and captions. You invent, draw and direct it all. It is always about one thing that makes trouble for \"you\", such as a sock that wants a hug. "
+          "Takes 10 to 40 minutes. For true facts use make_short. For a story with people of its own, or one that is written already, use animate_story.", ["idea"],
           idea=("string", "What goes wrong, in one sentence, such as: you left the milk out all night. For the style \"In this town, everybody\", begin with: In this town, everybody."),
           seconds=("integer", "Length, 20 to 80. Default 40."),
           voice=("string", "Who tells it. Default puck. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
@@ -94,6 +95,15 @@ SPECS = [
           words=("boolean", "false if the user wants a story without words: animals act it out, with only music. Default true."),
           channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you."),
           people=("string", "super toon (default): drawn, with thick lines and huge eyes. painted film: painted faces, almost real. Only if the user asks for them.")),
+    _spec("animate_story", "Turn a story into an animated film, a vertical video in which its people, animals and things act out the scenes and speak with voices of their own. Use it whenever the "
+          "user wants a story animated or filmed: one that you wrote just now with write_story (\"now animate it\"), one of their own, or a new one that you think up on the spot with named people, "
+          "scenes and an end. Do not call write_story first for a new one. For a joke about something that goes wrong in everyday life use make_cartoon, for true facts make_short.", ["idea"],
+          idea=("string", "Who and what the story is about, with everything the user said about it. With a story: its title."),
+          story=("string", "Only if there is a story already: the name of its text file, such as The Old Key.txt, or the whole text, unchanged."),
+          seconds=("integer", "Length, 30 to 150. Default 75."),
+          voice=("string", "Who tells it. Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
+          music=("string", "auto (default): it follows the moods of the scenes. Or calm, curious, upbeat, tense, or effects for sound effects without music."),
+          channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you.")),
     _spec("show_styles", "Show the user a picture of all your art styles with their titles. Use it when they ask which art styles you have or know, or want to choose one.", []),
     _spec("change_look", "Change how a thing, an animal or a person looks in all your cartoons from now on, or make up a new person for them, such as a dentist or "
           "the user's aunt, also after a photo. Use it when the user does not like a look or wants somebody new. Shows the new look.", ["what", "wish"], what=("string", "One or two plain words, such as otter, phone or mom."),
@@ -112,7 +122,7 @@ SPECS = [
           look_up_from=("string", "What that character is from, such as the name of the anime.")),
     _spec("write_story", "Write a story, a tale or the next chapter of one that hangs together from beginning to end. Always use this when the user wants a "
           "story, instead of writing it yourself: it is planned first, written part by part and read through. It is shown to the user and saved as a "
-          "text file. Not for videos.", ["idea"],
+          "text file. Not for videos: animate_story turns it into a film afterwards, and writes one itself if the user wants a film at once.", ["idea"],
           idea=("string", "Everything the user said about the story: who, what happens, the mood, for whom it is."),
           words=("integer", "Length. Default 600, at most 3000."),
           after=("string", "Only for the next chapter of a story: the file with the story so far."),
@@ -235,6 +245,7 @@ class Toolbox:
         self.youtube, self.tiktok = youtube.YouTube(self.home), tiktok.TikTok(self.home)
         self.made = []  # Finished files for the page to show.
         self.went = []  # Videos that were posted, but could not be written down as such.
+        self.told = None  # The file with the last story he wrote.
         self.said = []  # Finished texts for the page to show, word for word.
         self.asked, self.turn = "", 0  # The user's last message, and its number.
         self.refused, self.wished = {}, {}  # What waits for their word, and who may see each video.
@@ -264,7 +275,7 @@ class Toolbox:
 
     def start_private(self):
         """Work in a folder of its own, which is deleted afterwards, and keep no records."""
-        self._usual = self.folder, self.specs
+        self._usual, self.told = (self.folder, self.specs), None
         self.folder = self.home / "private" / secrets.token_hex(8)
         self.folder.mkdir(parents=True)
         self.specs = [s for s in self.specs if s["function"]["name"] not in KEEPING]
@@ -273,6 +284,7 @@ class Toolbox:
     def end_private(self):
         folder = self.folder
         self.folder, self.specs = self._usual
+        self.told = None
         self.private = False
         # A file still open in a program can survive this on Windows; see clear_private.
         shutil.rmtree(folder, ignore_errors=True)
@@ -446,6 +458,34 @@ class Toolbox:
         return (f"Made a {length:.0f} second cartoon: {folder / 'video.mp4'}\nArt style: {'Super toon' if film.toon else 'Painted film'}\nThe text to post with it is in post.txt.\nTitle: {made['title']}\n"
                 f"Story: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
 
+    def animate_story(self, idea="", story="", seconds=75, voice="heart", music="auto", channel=""):
+        given = self._story_from(story.strip(), idea)
+        if not given and not idea.strip():
+            raise ValueError("Say what the story is about, or name the file with the story.")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
+            film = screenplay.Play(self, self.asker, self.judge, temp)
+            film.given = given
+            folder, made, length = film.make(idea.strip() or "a story", min(shorts.MOST, max(30, int(seconds))), voice.strip() or "heart", music.strip() or "auto", channel.strip())
+        self.made.append(folder / "video.mp4")
+        who = {**{k: film.display(k) for k in film.who}, "narrator": "Narrator"}
+        return (f"Made a {length:.0f} second animated film: {folder / 'video.mp4'}\nArt style: Super toon\nThe whole story is in story.txt next to it, and the text to post with it in post.txt.\nTitle: {made['title']}\n"
+                + "What is heard:\n" + "\n".join(f"{who.get(l['who'], 'Narrator')}: {l['say']}" for l in made["lines"]) + "".join(f"\nTell the user: {note}" for note in film.notes))
+
+    def _story_from(self, story, idea):
+        """The text of a story that was named or handed over, or "" if he has to think of one."""
+        if not story and self.told and re.fullmatch(r"\W*(please )?((now )?(animate|film) )?(it|this|that|(this|that|the|my|your|our) (last |new |same )?(story|one|tale))( now)?\W*", idea, re.I):
+            story = str(self.told)  # "Now animate it", and he forgot to say what.
+        if not story or "\n" in story or len(story) > 250:
+            return story
+        if (path := self._path(story)).is_file():
+            if path.suffix.lower() in (".pdf", ".docx", ".doc", ".odt", ".rtf") or b"\0" in path.read_bytes()[:4096]:
+                raise ValueError("The story has to be in a plain text file. Read this one another way first, and hand over its text.")
+            return self.read_whole(path)
+        if re.search(r"\.(txt|md|text|markdown)$", story, re.I):
+            raise FileNotFoundError(f"There is no file {path}. Use list_files to find the story.")
+        near = self._path(f"{story}.txt")  # Its title.
+        return self.read_whole(near) if near.is_file() else story
+
     def change_look(self, what, wish="", picture=""):
         photo = media.Media(self).photo(self._path(picture)) if picture.strip() else None
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
@@ -470,13 +510,14 @@ class Toolbox:
         """The user gets the story itself, and not what the model makes of it when it repeats it."""
         target.write_text(f"{title}\n\n{story}\n", encoding="utf-8")
         self.said.append(f"**{title}**\n\n{story}")
+        self.told = target
         return f"The user sees the whole story already, so do not repeat it. It is saved in {target} and has {len(story.split())} words.\n"
 
     def write_story(self, idea, words=600, after="", file_name=""):
         teller = stories.Teller(self, self.asker)
         title, story = teller.make(idea.strip(), min(3000, max(150, int(words))), stories.body(self.read_whole(after)) if after.strip() else "")
         target = self.free_name((re.sub(r'[\\/:*?"<>|]+', " ", Path(file_name.strip() or title).stem).strip()[:60] or "Story") + ".txt")
-        return self._show_story(target, title, story) + shorten(story, 3000) + "".join(f"\nTell the user: {note}" for note in teller.notes)
+        return self._show_story(target, title, story) + f'If the user wants it as a film, call animate_story with story="{target.name}". You can offer that in one short sentence.\n' + shorten(story, 3000) + "".join(f"\nTell the user: {note}" for note in teller.notes)
 
     def mend_story(self, path, wish=""):
         old = self._path(path)

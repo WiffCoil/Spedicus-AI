@@ -16,7 +16,9 @@ PLANS = {
     "mend_story": [("Reading it", 20), ("Finding what does not fit", 30), ("Putting it right", 60)],
     "make_cartoon": [("Making up the story", 90), ("Choosing what to draw", 20), ("Drawing", 240), ("Directing", 150), ("Recording the voices", 20),
                      ("Timing", 2), ("Music and sounds", 10), ("Filming", 120), ("Checking the film", 15)]}
-SIZE = {"write_story": ("words", 600), "practise_writing": ("rounds", 1), "make_short": ("seconds", 30), "make_cartoon": ("seconds", 45), "enlarge_picture": ("times", 4)}
+# A story becomes a film in the same steps, but more is decided with one question.
+PLANS["animate_story"] = [("Writing the script", 90), ("Choosing what to draw", 2), ("Drawing", 40), ("Directing", 60), *PLANS["make_cartoon"][4:]]
+SIZE = {"animate_story": ("seconds", 75), "write_story": ("words", 600), "practise_writing": ("rounds", 1), "make_short": ("seconds", 30), "make_cartoon": ("seconds", 45), "enlarge_picture": ("times", 4)}
 STAGE = re.compile(r"^(\d+)\. ")
 COUNT = re.compile(r"(\d+) of (\d+)")
 FETCHING = re.compile(r"^(?:Installing|Downloading) ")
