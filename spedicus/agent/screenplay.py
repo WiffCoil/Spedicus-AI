@@ -909,7 +909,7 @@ class Play(cartoon.Cartoon):
             shot["thing_does"] = "talks"
         shot["also"] = plan["also"] or ("" if shot["also"] == shot["thing"] or shot["with"] else shot["also"])
         shot["speaker"] = "narrator" if not plan["speaks"] else "thing" if plan["main"] in cast else plan["main"]
-        if plan["cut"] or not before or plan["camera"] == "close on with" and before["camera"] not in (*cartoon.CLOSE, "close on with"):
+        if plan["cut"] or not before or plan["camera"] == "close on with" and before["camera"] not in cartoon.CLOSE:
             shot["camera"] = plan["camera"]
         elif shot["camera"] == "close on with":
             shot["camera"] = "push in" if before["camera"] != "push in" else "zoom in"
@@ -925,6 +925,10 @@ class Play(cartoon.Cartoon):
             self.stretch += 1
         shot, found = self.watching.mend({**line, "scene": self.stretch}, shot, last=self.made_so_far == len(self.said))  # Here and not at the end, so that the next shot follows from what is really seen.
         shot["mood"] = plan["mood"]
+        if other := self.who.get(shot.get("also"), {}).get("alive"):  # Somebody of the story, with a face.
+            shot["also_alive"], shot["also_feels"] = bool(other), shot.get("also_feels") or plan["feels"]
+        if shot.get("caption"):  # Both stand at the top of the picture.
+            shot["shout"] = ""
         self.mended += [(self.made_so_far, kind, text) for kind, text in found if kind != "mood"]
         return shot
 

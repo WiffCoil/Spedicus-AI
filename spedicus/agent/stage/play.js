@@ -177,7 +177,7 @@ const SIZE={small:.62,big:1.1,giant:2.1};
 // These look to the right in their pictures (stage/real). Beside a person, who stands on the left, they are turned around.
 const RIGHTWARD=/\b(badger|bear|beaver|bird|boar|camel|capybara|cat|chick|chicken|cow|crow|deer|dinosaur|dog|dove|duck|eagle|elephant|flamingo|fox|giraffe|goat|goose|griffin|hamster|hedgehog|horse|leopard|lion|monkey|mouse|ostrich|otter|owl|ox|panda|parrot|penguin|pig|pigeon|rabbit|raccoon|rat|rooster|seagull|sheep|skunk|sloth|squirrel|swan|tiger|turkey|wolf|worm|zebra|donkey|kitten|puppy)s?$/i;
 // Whoever comes into a room or leaves it is heard: the door, and the steps. The walk keeps to the times of these sounds (see sound.py): in after 0.1 seconds, behind a door after 0.75, and out 1.3 seconds before the end, behind a door 2.2.
-const INDOORS=new Set(['bedroom','kitchen','bathroom','living room','laundry room','school','office','shop','restaurant','hospital','hallway','castle','attic','library','house','hut','tower']);
+const INDOORS=new Set(['bedroom','kitchen','bathroom','living room','laundry room','school','office','shop','restaurant','hospital','hallway','castle','attic','library','house','hut','tower','tower room']);
 // For these somebody needs the whole of the first place in the picture; the arms of these are full.
 const FIRST=new Set(['sleeps','climbs','locks the door','knocks','pushes','pulls','digs','hides','is stuck','falls','throws']),HOLDS=new Set(['holds','eats','throws','hugs','gives']);
 // The two change places: whoever was second is played as the first one, on the other side.

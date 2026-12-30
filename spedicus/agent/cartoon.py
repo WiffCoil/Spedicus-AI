@@ -237,7 +237,7 @@ MOVING = {"swallows": r"\b(swallow|gobble|devour|eat)s?\b|drinks", "grows": r"gr
           "knocks at the door": r"\b(knock|bang)s? (at|on) (the|your)\b|rings? (the|your) (door)?bell", "opens the door": r"\bopens? (the|your) (front )?door\b",
           "sits in your chair": r"\bsits?\b.*\b(chair|sofa|couch|seat|armchair)\b", "waves": r"\bwaves?\b", "talks": r"\b(sing|shout|scream|say|speak|talk|yell|whisper|hum|howl)s?\b",
           "grabs": r"\b(steal|snatch|grab|take|knock|pull)s?\b"}
-CLOSE = ("close on face", "close on thing")
+CLOSE = ("close on face", "close on thing", "close on with")  # The last one only comes from screenplay.py: it needs somebody to talk to.
 
 
 # The same for "you", when a line says what you do.
@@ -1006,6 +1006,9 @@ class Cartoon(shorts.Line):
                 cues.append(("cut", part["start"]))
             if told:
                 cues += (walks := sound.walks(shot, part["start"], part["end"]))
+                if shot.get("enters") in ("who", "both"):  # First they come in, and then they do it. The same times as in play.js.
+                    door = 0.75 if shot["place"] in sound.INDOORS and long > 2.2 else 0.1
+                    at = max(at, part["start"] + min(door + min(max(long * 0.45, 0.65), 1.35), long * 0.7))
                 kind = kind if walks and shot["does"] == "walks" else sound.deed(shot) or kind
             if kind := kind or ACT_SOUNDS.get(shot["does"]):
                 cues.append((kind, at))

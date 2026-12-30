@@ -8,7 +8,7 @@ AROUND = {"sea": "sea", "beach": "sea", "harbor": "sea", "island": "sea", "ship"
           "space": "space", "inside the body": "body"}
 AT_NIGHT = {"nature": "night", "market": "night"}
 SOFT = {"sea", "nature", "wind", "night", "forest night"}  # Grass, sand and snow: nobody's heels are heard there.
-INDOORS = {"bedroom", "kitchen", "bathroom", "living room", "laundry room", "school", "office", "shop", "restaurant", "hospital", "hallway", "castle", "attic", "library", "house", "hut", "tower"}
+INDOORS = {"bedroom", "kitchen", "bathroom", "living room", "laundry room", "school", "office", "shop", "restaurant", "hospital", "hallway", "castle", "attic", "library", "house", "hut", "tower", "tower room"}
 DEEDS = {"knocks": "knock", "knocks at the door": "knock", "opens the door": "door", "walks": "steps"}  # Better than what a cartoon has for them.
 SHORTEST = 2.5  # Seconds of a scene that are worth music of their own.
 EVERY = 1 / 1.15  # Seconds between two heartbeats, as scene_worker.py draws them.
