@@ -648,7 +648,7 @@ class Cartoon(shorts.Line):
 
     def real_thing(self, name, looks, alive):
         """A picture as from an animated film instead of a drawing: one painted from scratch for this film if this computer can, or a ready one. None if there is neither."""
-        home, art = self.box.home, lambda file: realistic.art(file, self.toon)  # Beside people with thick lines, things have thick lines.
+        home, art = self.box.home, lambda file: realistic.art(realistic.coat(file, f"{name}, {looks}"), self.toon)  # Beside people with thick lines, things have thick lines.
         if file := self.fresh_thing(name, looks, alive) or realistic.find(name, home, loose=False):
             return art(file), True
         near = None if name in self.book.own else realistic.find(name, home)  # What he drew himself fits better than something similar.
