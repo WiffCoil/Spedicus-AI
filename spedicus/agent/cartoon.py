@@ -20,8 +20,9 @@ from .library import words
 ENDING = "Subscribe for more."
 MADE_BY = "This video was made by AI."
 TRIES, MOST_PARTS = 3, 16
+FAR = ["castle", "tower room", "cave", "mountain", "old village", "harbor", "ship", "train", "attic", "library", "market", "snow", "desert", "campfire", "swamp"]  # Where stories go. Films that explain have their own, see explain.py.
 PLACES = ["bedroom", "kitchen", "bathroom", "living room", "street", "car", "laundry room", "park", "school", "office", "shop", "space", "sea",
-          "inside the body", "nowhere", "forest", "beach", "farm", "restaurant", "hospital", "garden", "bus", "roof", "hallway"]
+          "inside the body", "nowhere", "forest", "beach", "farm", "restaurant", "hospital", "garden", "bus", "roof", "hallway", *FAR]
 PEOPLE = ["you", "mom", "dad", "grandma", "kid", "friend", "boss", "nobody"]
 ACTS = ["stands", "walks", "runs", "jumps", "falls", "points", "holds", "eats", "throws", "hides", "sleeps", "shakes", "cheers", "cries",
         "thinks", "looks closely", "panics", "hugs", "is stuck", "pushes", "pulls", "locks the door", "knocks", "gives", "climbs", "laughs", "digs",
@@ -39,13 +40,17 @@ COLORS = {"white": "#ffffff", "light grey": "#dfe6f2", "grey": "#aab4c8", "dark 
 SURFACES = ["furry", "feathered", "scaly", "spotted", "striped", "wooden", "checked", "shiny"]
 KINDS = ["oval", "box", "triangle", "dome", "bowl", "drop", "star", "heart"]
 # Words in a line that say where it happens, or when. Without one the story stays where it is.
-HINTS = {"bedroom": "bed blanket bedroom mattress", "kitchen": "kitchen fridge freezer stove oven cereal counter", "bathroom": "bathroom shower toilet bathtub tub",
+# No "train", "tower", "snow", "deck", "captain", "crew", "stall" or "tent" here: they mean too many other things. The far places come before the sea, the beach and the park, whose words are in them too.
+HINTS = {"desert": "desert deserts dune dunes oasis", "swamp": "swamp swamps marsh bog", "campfire": "campfire campfires campsite camping bonfire", "harbor": "harbor harbour lighthouse pier docks quay",
+         "attic": "attic loft", "cave": "cave cavern", "market": "market marketplace bazaar", "train": "railway locomotive", "snow": "igloo sled sledding skiing glacier",
+         "bedroom": "bed blanket bedroom mattress", "kitchen": "kitchen fridge freezer stove oven cereal counter", "bathroom": "bathroom shower toilet bathtub tub",
          "laundry room": "washing washer dryer laundry", "living room": "sofa couch tv television carpet hallway living", "car": "seatbelt dashboard steering wheel driver driver's backseat windshield drives driving", "street": "street outside road bus sidewalk traffic", "park": "park tree grass bench", "school": "school classroom teacher",
-         "office": "office work desk meeting", "shop": "shop store supermarket mall", "space": "space moon rocket planet", "sea": "sea ocean beach boat island swim swims swimming underwater",
+         "office": "office work desk meeting", "shop": "shop store supermarket mall", "space": "space moon rocket planet", "ship": "ship ships shipwreck sailors mast", "mountain": "mountain mountains summit cliff", "sea": "sea ocean beach boat island swim swims swimming underwater",
          "inside the body": "stomach belly brain lungs",
          "forest": "forest woods jungle", "beach": "beach sand sandcastle shore", "farm": "farm barn farmer tractor", "restaurant": "restaurant waiter cafe",
          "hospital": "hospital doctor nurse ambulance", "garden": "garden backyard yard flowerbed", "bus": "passenger passengers", "roof": "roof rooftop chimney",
-         "hallway": "hallway doormat doorbell"}
+         "hallway": "hallway doormat doorbell",
+         "castle": "castle castles palace throne", "tower room": "turret", "old village": "village villages villagers blacksmith", "library": "library librarian bookshelf bookshelves"}
 # What a thing can put on. From then on it wears it in every picture.
 WEARS = {"mustache": r"mo?ustache", "hat": r"hat\b", "glasses": r"glasses", "crown": r"crown", "tie": r"\b(bow ?)?tie\b", "scarf": r"scarf"}
 NIGHT, DAY = r"\b(night|midnight|dark|asleep|a\.?m\.?)\b|in the morning", r"\b(sunrise|daylight|noon|lunch|next (day|morning)|breakfast)\b"
@@ -114,7 +119,7 @@ At most four, the most important first."""
 DIRECT = """You are the director of a cartoon. For one line at a time you choose what is seen.
 Everything in the film is drawn in one art style: people, things and places belong together. No photos.
 - "a_picture": in one short sentence, what we see happen. Show the line itself, as big and silly as you can.
-- "b_place": bedroom, kitchen, bathroom, living room, street, car (sitting in it), laundry room, park, school, office, shop, space, sea (under water), forest, beach, farm, restaurant, hospital, garden, bus (sitting in it), roof, hallway (at the front door), inside the body or nowhere. Stay where the story is, until it goes somewhere else. "nowhere" is a bright background for a thought or a joke.
+- "b_place": bedroom, kitchen, bathroom, living room, street, car (sitting in it), laundry room, park, school, office, shop, space, sea (under water), forest, beach, farm, restaurant, hospital, garden, bus (sitting in it), roof, hallway (at the front door), castle (its throne hall), tower room, cave, mountain, old village (of long ago), harbor (with a lighthouse), ship (on its deck), train (inside a carriage), attic, library, market, snow (a white winter land), desert, campfire (in the woods), swamp, inside the body or nowhere. Stay where the story is, until it goes somewhere else. "nowhere" is a bright background for a thought or a joke.
 - "c_night": true if it is dark.
 - "d_who": you, mom, dad, grandma, kid, friend, boss or nobody. "you" is the hero. "nobody" if only the thing matters.
 - "e_does": what that person does: stands, walks, runs, jumps, falls, points, holds, eats, throws, hides (behind a box), sleeps, shakes, cheers, \

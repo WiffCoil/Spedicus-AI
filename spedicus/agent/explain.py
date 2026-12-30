@@ -43,10 +43,10 @@ BELIEF = re.compile(r"\W*(?:(?:everybody|everyone|most people|people|they|you) (
 SOMEBODY = re.compile(r"\b(I|we|you|your|he|she|they|suspects?|case|let's|nobody|somebody)\b", re.I)
 CHECKED = f"Every line was checked. No source that was read says those marked {COMMON}, so look at them before you post the video."
 DESIGNED = ["library", "laboratory", "garage", "bakery", "museum", "attic", "mountain", "church", "castle", "courtroom", "old town", "ship deck", "plane cabin"]  # Only a blueprint knows these, see places.py.
-PLACES = [*cartoon.PLACES, "under the ground", "inside a machine", *DESIGNED]
+PLACES = [*(p for p in cartoon.PLACES if p not in cartoon.FAR), "under the ground", "inside a machine", *DESIGNED]
 HINTS = {"library": "library librarian bookshelf bookshelves", "laboratory": "laboratory lab chemist", "garage": "garage mechanic workbench", "bakery": "bakery baker dough",
          "museum": "museum", "attic": "attic loft", "mountain": "mountain mountains peak peaks cliff cliffs cave caves", "church": "church churches cathedral chapel", "castle": "castle castles throne palace", "courtroom": "courtroom judge jury", "old town": "village villages villagers townspeople marketplace", "ship deck": "deck sailors crew aboard", "plane cabin": "", "under the ground": "underground soil root roots burrow burrows tunnel tunnels dirt buried", "inside a machine": "gear gears piston pistons turbine generator motor",
-         **{place: " ".join(w for w in words.split() if w not in ("outside", "work", "wheel", "drives", "driving", "driver", "store", "living")) for place, words in cartoon.HINTS.items()}}
+         **{place: " ".join(w for w in words.split() if w not in ("outside", "work", "wheel", "drives", "driving", "driver", "store", "living")) for place, words in cartoon.HINTS.items() if place not in cartoon.FAR}}
 # (A motor that drives a wheel is no car, and what works is no office.)
 THERE = [(place, re.compile(rf"\b(?:{words})\b", re.I)) for place, words in (  # What one word alone does not tell: a ship is a thing, but on a ship is a place.
     ("ship deck", r"on (?:a|an|the|his|her|their|your|this) (?:\w+ )?ship|on board"),
