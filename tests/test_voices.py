@@ -113,6 +113,29 @@ class TimingTests(unittest.TestCase):
         words = shorts.word_times("One, two.", 0, after[0]["lasts"], after[0]["pauses"])
         self.assertAlmostEqual(words[0][1], 0.25), self.assertAlmostEqual(words[0][2], comma[0], 1), self.assertAlmostEqual(words[1][2], tail[0])
 
+    @unittest.skipUnless(np, "numpy is not here")
+    def test_a_line_with_nothing_to_say_is_silence_and_no_end_of_the_film(self):
+        asked = []
+
+        def create(line, voice, speed, lang):
+            asked.append(speed)
+            if not any(c.isalnum() for c in line):
+                raise ValueError("Nothing to synthesize")  # As kokoro-onnx has it.
+            return np.full(24000, {"quiet": 0.004, "dead": 0}.get(line, 0.4)), 24000
+        kokoro = types.SimpleNamespace(create=create, get_voices=lambda: ["am_puck"])
+
+        def run(lines, **more):
+            (Path(temp) / "job.json").write_text(json.dumps({"voice": "puck", "speed": 0.95, "lines": lines, **more}), encoding="utf-8")
+            voice_worker.main("", Path(temp) / "job.json", temp)
+            return [one["lasts"] for one in json.loads(told.call_args[0][0])]
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(voice_worker, "load", lambda addon: kokoro), mock.patch("builtins.print") as told:
+            self.assertEqual(run(["Hi.", "...", "", "dead", "quiet"]), [1, 0.5, 0.5, 0.5, 1])
+            self.assertEqual(run(["?!", "Hi."], cast=[["puck", 1.2]] * 2, ways=[{"gain": 1.2, "before": 0.25}, {}])[0], 0.75)
+            run(["Hi."], cast=[["puck", 9]])
+            with self.assertRaisesRegex(SystemExit, "Nothing could be spoken"):
+                run(["...", "?!"])
+        self.assertTrue(all(0.5 <= speed <= 2 for speed in asked))
+
 
 class SceneTests(unittest.TestCase):
     def test_scenes_and_the_big_moment(self):

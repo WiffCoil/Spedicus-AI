@@ -1041,7 +1041,7 @@ class Cartoon(shorts.Line):
         if not spoken:
             self._go_on()
             job.write_text(json.dumps(what), encoding="utf-8")
-            spoken = json.loads(addons.work(self._addon("voice"), "voice", job, self.temp, stopping=self.box.stopping))
+            spoken = json.loads(addons.work(self._addon("voice"), "voice", job, self.temp, stopping=self.box.stopping, timeout=3600))  # A slow processor, and a long story.
         if (length := sum(v["lasts"] + shorts.GAP for v in spoken)) > shorts.MOST:
             raise shorts.ShortError(f"The story takes {length:.0f} seconds to say, and the most is {shorts.MOST}.")
         return spoken
@@ -1091,7 +1091,7 @@ class Cartoon(shorts.Line):
         """Have sound_worker.py write mix.wav."""
         job = self.temp / "sound.json"
         job.write_text(json.dumps(what), encoding="utf-8")
-        addons.work(self._addon("voice"), "sound", job, self.temp, stopping=self.box.stopping)
+        addons.work(self._addon("voice"), "sound", job, self.temp, stopping=self.box.stopping, timeout=3600)
 
     def film(self, lines, shots, spoken, mood):
         """The finished video from what was chosen."""
@@ -1122,6 +1122,7 @@ class Cartoon(shorts.Line):
 
     def make(self, idea, seconds, voice, music, channel=""):
         """The whole way, from an idea to a folder with a video that is ready to post. Whoever has the page open can watch it from the first scenes on."""
+        self.known(voice, "auto")  # Now, and not after an hour of directing.
         with live.follow(self):
             return self.produce(idea, seconds, voice, music, channel)
 
@@ -1152,7 +1153,7 @@ class Cartoon(shorts.Line):
         spoken = self.speak(lines, voice)
         if self.reel:
             for number, said in enumerate(spoken):
-                self.reel.hear(number, said, (self.temp / f"{number}.wav").read_bytes())
+                self.reel.hear(number, said, live.patiently((self.temp / f"{number}.wav").read_bytes))
             self.reel.whole()
         mood = self.mood(music, shots)
         self.box.rest()  # Drawing thousands of pictures needs the memory that the chat model holds. It loads again by itself.

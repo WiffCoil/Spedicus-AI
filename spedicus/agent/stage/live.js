@@ -26,22 +26,23 @@ const SIZES=[720,540,405,300];let size=0;
 function resize(n){size=n;const k=fine=SIZES[n]/W;view.width=SIZES[n];view.height=Math.round(H*k);shrink(cv,k)}
 
 // ---- what there is of the film ----
-let scenes=[],state='making',version=-1,opening=false,broken=false;const things={},puppets={},sounds=new Map(),had=new Map(); // The sounds and things by their number.
+let scenes=[],state='making',version=-1,opening=false,broken=false;const things={},puppets={},sounds=new Map(),had=new Map();let fresh={}; // Painted people can come long before the scene that needs them, so they wait in `fresh`. The sounds and things by their number.
 const get=async path=>{for(let n=0;;n++){const r=await fetch(path).catch(e=>{if(n>5)throw e});if(r?.ok)return r;if(r&&r.status<500)throw Error('gone');await new Promise(k=>setTimeout(k,300<<n))}};
 const part=n=>get('part/'+n);let sound=null;const player=()=>sound||=new AudioContext();
 async function follow(){try{for(;;){const f=await(await get('film?have='+version)).json();await take(f);version=f.version;state=f.state;news();if(state!='making')return}}
   catch(e){if(state=='making')state='failed';news()}}
 // What is new is fetched and made ready while the scenes before it play. Only then does it count.
 async function take(f){Object.assign(WHO,f.people);
-  await Promise.all(f.scenes.map(async s=>{if(!sounds.has(s.voice)){sounds.set(s.voice,null);sounds.set(s.voice,await player().decodeAudioData(await(await part(s.voice)).arrayBuffer()))}}));
-  const fresh={};await Promise.all([...Object.entries(f.things).map(async([n,k])=>{if(had.get('thing '+n)!=k){had.set('thing '+n,k);things[n]=await(await part(k)).json()}}),
+  await Promise.all(f.scenes.map(async s=>{if(!sounds.has(s.voice)){sounds.set(s.voice,null);const raw=await(await part(s.voice)).arrayBuffer();try{sounds.set(s.voice,await player().decodeAudioData(raw))}catch(e){console.error(e)}}})); // Better a silent scene than no film.
+  await Promise.all([...Object.entries(f.things).map(async([n,k])=>{if(had.get('thing '+n)!=k){had.set('thing '+n,k);things[n]=await(await part(k)).json()}}),
     ...Object.entries(f.puppets).map(async([n,k])=>{if(had.get('puppet '+n)!=k){had.set('puppet '+n,k);fresh[n]=await(await part(k)).json()}})]);
   if(JSON.stringify(f.scenes)==JSON.stringify(scenes))return;
-  opening=true;try{if(Object.keys(fresh).length)await puppets_(fresh);await open_({book:things,shots:f.scenes.map(s=>({...s.shot})),timeline:f.scenes});
+  opening=true;try{if(Object.keys(fresh).length){const all=fresh;fresh={};await puppets_(all)}await open_({book:things,shots:f.scenes.map(s=>({...s.shot})),timeline:f.scenes});
     for(const d of Object.values(things))if(d.pic)delete d.art; // It is a picture now, and need not be read again with every scene.
     scenes=f.scenes;while((!playing||waiting)&&ready<scenes.length){ahead();if(playing)break;await new Promise(k=>setTimeout(k))} // Somebody who waits sees the next scene as soon as it can be drawn.
-  }catch(e){broken=true;console.error(e)}finally{opening=false;count=0}
-  $('place').max=end();if(playing)waiting?resume(end_was):speak();else show();end_was=end();
+  }catch(e){failed(e)}finally{opening=false;count=0}
+  $('place').max=end();// Nothing is drawn in a tab that nobody looks at, nor while the stage is set. The clock went on all the same, and a scene that comes late must not begin in the middle of a word.
+  if(playing)waiting||now()>end_was&&end_was<end()?resume(end_was):speak();else show();end_was=end();
   if(!started&&location.hash=='#start'&&(scenes.length>1||f.state!='making'))begin(true)}
 const end=()=>scenes.at(-1)?.end||0;let end_was=0;
 
@@ -52,7 +53,8 @@ const now=()=>playing&&!waiting?at+Math.max(0,sound.currentTime-since-(sound.out
 function speak(){for(const s of scenes){const b=sounds.get(s.voice);if(!b||speaking.has(s.voice)||s.start+b.duration<=now())continue;const q=sound.createBufferSource(),t=since+s.start-at;q.buffer=b;q.connect(sound.destination);q.start(Math.max(t,sound.currentTime),Math.max(0,sound.currentTime-t));speaking.set(s.voice,q)}}
 function hush(){for(const q of speaking.values())q.stop();speaking.clear()}
 function resume(from){hush();waiting=0;at=from;since=sound.currentTime+.03;speak();news()}
-async function begin(by_itself){started=true;if(!scenes.length)return;const from=at>=end()&&state!='making'?0:at;player().resume();for(let n=0;n<20&&sound.state!='running';n++)await new Promise(k=>setTimeout(k,25));
+async function begin(by_itself){started=true;if(!scenes.length)return;const from=at>=end()&&state!='making'?0:at;player().resume();for(let n=0;n<80&&sound.state!='running';n++)await new Promise(k=>setTimeout(k,25)); // Wireless headphones take a moment.
+  if(playing)return; // Clicked twice.
   if(sound.state!='running'&&by_itself)return; // The browser wants a click before anything is heard.
   playing=true;resume(from);tell('playing');faces()}
 function halt(is='paused'){at=Math.min(now(),end());playing=false;waiting=0;hush();show();tell(is);news();faces()}
@@ -68,12 +70,12 @@ function captions(t){const s=scenes.find(s=>t<s.end);if(!s)return;let n=0;for(co
     const said=g.map(w=>w[0].toUpperCase()),gap=p.measureText(' ').width,rows=[[]];let x=0;said.forEach((w,i)=>{const l=p.measureText(w).width;if(x&&x+l>W-180){rows.push([]);x=0}rows.at(-1).push([w,l,i]);x+=l+gap});
     const lit=g.findLastIndex(w=>t>=w[1]);p.textBaseline='alphabetic';p.lineJoin='round';p.lineWidth=18;rows.forEach((r,j)=>{let x=(W-r.reduce((a,w)=>a+w[1]+gap,-gap))/2;const y=1276-(rows.length-1-j)*104;
       for(const[w,l,i]of r){p.strokeStyle='#000';p.strokeText(w,x,y);x+=l+gap}x=(W-r.reduce((a,w)=>a+w[1]+gap,-gap))/2;for(const[w,l,i]of r){p.fillStyle=i==lit?'#ffe100':'#fff';p.fillText(w,x,y);x+=l+gap}});p.restore();return}}
-function show(t=now()){if(opening||broken||!scenes.length)return;try{draw(waiting?end()+(performance.now()-waiting)/1000:Math.min(t,end()-.01))}catch(e){broken=true;console.error(e);if(playing)halt();return news()} // While the next scene is awaited, the last one stays alive.
+function show(t=now()){if(opening||broken||!scenes.length)return;try{draw(waiting?end()+(performance.now()-waiting)/1000:Math.min(t,end()-.01))}catch(e){return failed(e)} // While the next scene is awaited, the last one stays alive.
   paste_.call(words,cv,0,0);if(!waiting)captions(t);$('place').value=t;const s=Math.min(t,end())|0;$('time').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`}
 // A place is painted the first time that it is seen, which would be a hitch in the film. So every scene is drawn once before its time, unseen: at once if nobody
 // is watching, otherwise in the silence after a line, when all mouths are shut. Many lines share a place, so most of them cost next to nothing.
-let ready=0;
-function ahead(most=0){const from=performance.now();do{try{draw(scenes[ready++].start+.1)}catch(e){broken=true;console.error(e)}}while(ready<scenes.length&&performance.now()-from<most)}
+let ready=0;const failed=e=>{broken=true;console.error(e);if(playing)halt();news()}; // Voices over a picture that stands still would be no film.
+function ahead(most=0){const from=performance.now();do{try{draw(scenes[ready++].start+.1)}catch(e){failed(e)}}while(!broken&&ready<scenes.length&&performance.now()-from<most)}
 const silent=t=>{const s=scenes.find(s=>t<s.end);return s&&t>=(s.words.at(-1)?.[2]??s.start)};
 // If this computer is too slow for the size, the next smaller one is taken.
 let drawn=-1,count=0,from=0,slow=0;

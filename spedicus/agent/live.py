@@ -6,13 +6,35 @@ voices as the clock. A Reel is one film as far as it is known. It lives in memor
 so a private chat leaves nothing behind.
 """
 import contextlib
+import functools
 import json
 import secrets
+import sys
 import threading
+import time
+import traceback
 
 from . import addons, shorts
+from .voice_worker import patiently
 
 WAIT = 10  # Seconds that a question for news stays open. The player asks again at once.
+DAY = 86400  # The voices wait for the director as long as it takes, on any computer. Stop, a failure and the end of the film end them.
+
+
+def spared(work):
+    """What is shown meanwhile is an extra. If it fails, the player says so, and the film itself is still made."""
+    @functools.wraps(work)
+    def careful(self, *args):
+        with self.news:
+            if self.broken:
+                return
+            try:
+                work(self, *args)
+            except Exception:  # Whatever it is.
+                traceback.print_exc(file=sys.stderr)
+                self.broken, self.state = True, "failed"
+                self._tell()
+    return careful
 
 
 class Reel:
@@ -23,7 +45,7 @@ class Reel:
         self.state = "making"  # Then "whole" once all scenes are there and only the video is still made; at the end "done", "stopped" or "failed".
         self.lines, self.shots, self.spoken, self.scenes = [], [], {}, []
         self.parts, self.things, self.puppets, self.people = [], {}, {}, {}  # A part is a voice, a thing or a person, and is fetched once by its number.
-        self.news = threading.Condition()
+        self.news, self.broken = threading.Condition(), False
 
     def _part(self, data, kind):
         self.parts.append((data, kind))
@@ -34,23 +56,23 @@ class Reel:
         if name not in had or had[name][0] is not what:
             had[name] = what, self._part(json.dumps(what).encode(), "application/json")
 
+    @spared
     def direct(self, lines, shots, puppets):
         """What is seen, as far as that is known. Every call brings everything, since a director may still change his mind."""
-        with self.news:
-            self.lines, self.shots = list(lines), list(shots)
-            for name, drawn in self.film.drawn.items():
-                self._pack(self.things, name, drawn)
-            for name, puppet in puppets.items():
-                self._pack(self.puppets, name, puppet)
-            self.people = {**self.film.crew_too, **(self.film.folk.own if self.film.folk else {})}
-            self._splice()
+        self.lines, self.shots = list(lines), list(shots)
+        for name, drawn in self.film.drawn.items():
+            self._pack(self.things, name, drawn)
+        for name, puppet in puppets.items():
+            self._pack(self.puppets, name, puppet)
+        self.people = {**self.film.crew_too, **(self.film.folk.own if self.film.folk else {})}
+        self._splice()
 
+    @spared
     def hear(self, number, voice, sound):
         """The voice of a line. The same line spoken again replaces it."""
-        with self.news:
-            if number not in self.spoken or self.parts[self.spoken[number][1]][0] != sound:
-                self.spoken[number] = voice, self._part(sound, "audio/wav")
-                self._splice()
+        if number not in self.spoken or self.parts[self.spoken[number][1]][0] != sound:
+            self.spoken[number] = voice, self._part(sound, "audio/wav")
+            self._splice()
 
     def _splice(self):
         """The scenes from the first to the last that has everything. A later one waits for those before it."""
@@ -68,8 +90,9 @@ class Reel:
 
     def whole(self):
         with self.news:
-            self.state = "whole"
-            self._tell()
+            if not self.broken:
+                self.state = "whole"
+                self._tell()
 
     def end(self, state):
         with self.news:
@@ -120,23 +143,33 @@ class Voices(threading.Thread):
 
     def __init__(self, film, voice):
         super().__init__(daemon=True)
-        self.film, self.voice, self.enough, self.told, self.spoken = film, voice, threading.Event(), 0, None
+        self.film, self.voice, self.enough, self.told, self.spoken = film, voice, threading.Event(), 0, []
         self.given = []  # What it was asked to say, as in the job for all lines at once.
+        self.signed, self.whole = 0, False
 
     def is_set(self):
-        """addons.run asks this many times a second, to know whether to stop. So it is also the moment to pick up what is ready."""
-        self.pick_up()
+        """addons.run asks this many times a second, to know whether to stop. So it is also the moment to pick up what is ready,
+        and to let the program that speaks know that somebody is still here. Whatever happens here, it has to come to an answer: otherwise nobody would end that program."""
+        try:
+            if time.monotonic() - self.signed > 5:
+                (self.film.temp / "here").touch()
+                self.signed = time.monotonic()
+            self.pick_up()
+        except (OSError, ValueError):
+            pass  # Next time.
         return self.enough.is_set() or self.film.box.stopping.is_set()
 
     def pick_up(self):
         while (note := self.film.temp / f"{self.told}.json").is_file():
-            self.film.reel.hear(self.told, json.loads(note.read_text(encoding="utf-8")), (self.film.temp / f"{self.told}.wav").read_bytes())
+            said, sound = json.loads(patiently(lambda: note.read_text(encoding="utf-8"))), patiently((self.film.temp / f"{self.told}.wav").read_bytes)
+            self.film.reel.hear(self.told, said, sound)
+            self.spoken.append(said)
             self.told += 1
 
     def _give(self, line):
         draft = self.film.temp / "next"
-        draft.write_text(json.dumps(line), encoding="utf-8")
-        draft.replace(self.film.temp / f"{len(self.given)}.say")  # Never seen half written.
+        patiently(lambda: draft.write_text(json.dumps(line), encoding="utf-8"))
+        patiently(lambda: draft.replace(self.film.temp / f"{len(self.given)}.say"))  # Never seen half written.
         self.given.append(line)
 
     @staticmethod
@@ -150,13 +183,18 @@ class Voices(threading.Thread):
             self._give(line)
 
     def run(self):
-        file = self.film.temp / "along.json"
-        try:
-            file.write_text(json.dumps({"along": True, "voice": self.voice, "speed": shorts.SPEED}), encoding="utf-8")
-            self.spoken = json.loads(addons.work(self.film._addon("voice"), "voice", file, self.film.temp, stopping=self, timeout=7200))
-            self.pick_up()
-        except (addons.AddonError, OSError, ValueError, TypeError):
-            pass  # speak() tries once more, and then says what is wrong.
+        for attempt in range(3):  # If the program breaks off, for want of memory perhaps, another one goes on where it was. Otherwise nothing more could be watched until the end.
+            file = self.film.temp / f"along{attempt}.json"
+            try:
+                self.pick_up()
+                file.write_text(json.dumps({"along": True, "from": self.told, "voice": self.voice, "speed": shorts.SPEED}), encoding="utf-8")
+                addons.work(self.film._addon("voice"), "voice", file, self.film.temp, stopping=self, timeout=DAY)
+                self.pick_up()
+                self.whole = True
+                return
+            except Exception:  # speak() tries once more, and then says what is wrong.
+                if self.enough.wait(attempt) or self.film.box.stopping.is_set():
+                    return
 
     def of(self, job):
         """What was recorded, if all of it is what is wanted. If something has changed since, this stops, so that two programs never write the same files."""
@@ -167,7 +205,7 @@ class Voices(threading.Thread):
         else:
             self.enough.set()
         self.join()
-        return self.spoken if fits else None
+        return self.spoken if fits and self.whole else None
 
 
 @contextlib.contextmanager
