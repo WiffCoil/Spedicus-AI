@@ -989,14 +989,19 @@ class Cartoon(shorts.Line):
 
     def moments(self, shots, timeline):
         """[(sound, seconds)]: what is heard, at the word where play.js lets it happen."""
-        cues = []
+        cues, starts = [], [t["start"] for t in timeline]
+        self.heard = {"story": sound.story(shots, starts, timeline[-1]["end"]), "places": sound.scenery(shots, starts, timeline[-1]["end"])} if any(s.get("mood") for s in shots) else {}
         for number, (shot, part) in enumerate(zip(shots, timeline)):
             long = part["end"] - part["start"]
             said = next((a - part["start"] for w, a, _ in part["words"] if shot["when"] and shorts.bare(w).startswith(shot["when"])), long * 0.35)
             at = part["start"] + (0.12 if number == 0 else max(0.12, min(said, long * 0.75)))
             kind = self.sounds.get(shot["thing_does"]) if shot["thing"] else None
-            if number:
+            told, before = bool(self.heard), shots[number - 1] if number else {}
+            if number and (not told or before["place"] != shot["place"] and part["start"] not in self.heard["story"]["big"]):  # A talk of ten short lines needs no ten cuts that are heard, and the big moment has silence before it.
                 cues.append(("cut", part["start"]))
+            if told:
+                cues += (walks := sound.walks(shot, part["start"], part["end"]))
+                kind = kind if walks and shot["does"] == "walks" else sound.deed(shot) or kind
             if kind := kind or ACT_SOUNDS.get(shot["does"]):
                 cues.append((kind, at))
             elif shot["shout"] or shot["camera"] == "shake":
@@ -1005,7 +1010,9 @@ class Cartoon(shorts.Line):
 
     def mix(self, spoken, cues, starts, length, mood):
         self.box.tell("7. Making the music and the sounds.")
-        self.sounds_job({"length": length, "seed": self.topic, "mood": mood, "own": "", "places": [],
+        heard = getattr(self, "heard", {})
+        told = heard and mood == "auto"  # With any other word the user asked for one kind of music, and gets it.
+        self.sounds_job({"length": length, "seed": self.topic, "mood": "" if told else "upbeat" if mood == "auto" else mood, "own": "", "places": heard.get("places", []), **({"story": heard["story"]} if told else {}),
                          "voice": [[str(self.temp / f"{n}.wav"), start] for n, start in enumerate(starts)],
                          "cues": [[kind, at, 1, n % 5] for n, (kind, at) in enumerate(cues)]})
 

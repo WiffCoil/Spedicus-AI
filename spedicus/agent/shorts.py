@@ -127,10 +127,14 @@ def split_script(text):
 
 def word_times(line, start, lasts, pauses=()):
     """[(word, from, to)]. Longer words get more of the time, and a comma in the text
-    is matched to the pause in the recording that is nearest to where it should be."""
+    is matched to the pause in the recording that is nearest to where it should be. Quiet
+    before and after the words, see voice_worker.py, belongs to none of them."""
     words = line.split()
     if not words:  # In a story without words.
         return []
+    before = next((b for a, b in pauses if a == 0), 0)
+    lasts = min([a for a, b in pauses if b > lasts + 0.5], default=lasts) - before
+    start, pauses = start + before, [(a - before, b - before) for a, b in pauses if a and b <= lasts + before + 0.5]
     weights = [len(re.sub(r"\W", "", w)) + 2 for w in words]
     stops = [n for n, w in enumerate(words[:-1]) if re.search(r"[.,;:!?\u2026]$", w)]
     edges, left, first = [], [tuple(p) for p in pauses], 0  # (first word, last word, from, to)

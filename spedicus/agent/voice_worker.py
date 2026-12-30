@@ -1,9 +1,11 @@
 """Speak lines of text: python voice_worker.py ADDON_FOLDER JOB_FILE OUT_FOLDER
 
 The job is JSON: {"voice": ..., "speed": ..., "lines": [...]}, and "cast" if not every line has
-the same voice: a [voice, pitch] for each line, where 1.2 sounds smaller and 0.9 bigger. Writes
-0.wav, 1.wav and so on, without silence at the ends, and prints for each how many seconds it
-lasts and where the pauses in it are.
+the same voice: a [voice, pitch] for each line, where 1.2 sounds smaller and 0.9 bigger. "ways", if there is one, says for each line how it is spoken:
+{"speed", "gain", "before", "after"}, the last two in seconds of quiet that are put around it.
+Writes 0.wav, 1.wav and so on, without other silence at the ends, and prints for each how many
+seconds it lasts, all quiet included, and where the pauses in it are. The quiet around it is told as
+a pause from 0, and as one that reaches past the end; shorts.word_times keeps the words out of both.
 """
 import json
 import os
@@ -60,18 +62,24 @@ def main(addon, job, out):
         if not voice:
             sys.exit(f"There is no voice called {name}. Choose from: {', '.join(v[3:] for v in voices)}")
         cast.append((voice, pitch))
-    done = []
+    ways, done = job.get("ways") or [{}] * len(job["lines"]), []
     for number, line in enumerate(job["lines"]):
-        voice, pitch = cast[number]
-        sound, rate = kokoro.create(line, voice=voice, speed=job["speed"] / pitch, lang=LANGUAGES[voice[0]])
+        (voice, pitch), way = cast[number], ways[number] or {}
+        sound, rate = kokoro.create(line, voice=voice, speed=job["speed"] / pitch * way.get("speed", 1), lang=LANGUAGES[voice[0]])
         if pitch != 1:  # Played faster it is higher; it was spoken slower to make up for that.
             sound = np.interp(np.arange(0, len(sound) - 1, pitch), np.arange(len(sound)), sound)
         loud = np.flatnonzero(np.abs(sound) > 0.01)
         if not len(loud):
             sys.exit(f"Nothing could be spoken for: {line}")
         sound = sound[max(0, loud[0] - rate // 50):loud[-1] + rate // 20]
+        quiet = pauses(sound, rate, np)
+        if way:
+            before, after = (round(way.get(side, 0) * rate) for side in ("before", "after"))
+            ends = (before + len(sound)) / rate
+            quiet = [*([(0, before / rate)] if before else []), *((a + before / rate, b + before / rate) for a, b in quiet), *([(ends, ends + after / rate + 1)] if after else [])]
+            sound = np.pad(sound * min(way.get("gain", 1), 0.97 / np.abs(sound).max()), (before, after))
         save(out / f"{number}.wav", sound, rate, np)
-        done.append({"lasts": len(sound) / rate, "pauses": pauses(sound, rate, np)})
+        done.append({"lasts": len(sound) / rate, "pauses": quiet})
     print(json.dumps(done))
 
 

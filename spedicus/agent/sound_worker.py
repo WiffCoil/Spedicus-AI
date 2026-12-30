@@ -3,7 +3,8 @@
 Everything is worked out here from sine waves and noise, so there are no recordings and
 nothing to license. The job is JSON: {"length", "seed", "mood" (or "" for no music), "own"
 (a stereo WAV of the user's own music, or ""), "voice": [[file, from]], "cues": [[kind, from,
-lasts, number]], "places": [[place, from, to]], "score": [[mood, from, to]] and "lead": true for a film without words}, with times in seconds. Writes mix.wav, and
+lasts, number]], "places": [[place, from, to]], "score": [[mood, from, to]] and "lead": true for a film without words}, with times in seconds. A story that
+is told has "story": {"scenes": [[mood, from, to]], "big": [seconds], "last": seconds} instead of a score; see sound.story(). Writes mix.wav, and
 prints how loud each part is while someone speaks, in decibels.
 """
 import json
@@ -23,6 +24,11 @@ MOODS = {
 }
 # How far below the voice each part is while someone speaks, in decibels.
 BELOW = {"music": 19, "effects": 17, "places": 33}
+# What plays the melody of a story in each mood, how loud, and how much higher than the chords. No whistling here: it would talk over the voices.
+LEADS = {"calm": ("bell", 0.26, 12), "curious": ("pluck", 0.32, 12), "upbeat": ("pluck", 0.36, 12), "sad": ("bell", 0.30, 12), "tense": ("bell", 0.24, 0)}
+# Places that only a told story has; see Studio.scenery.
+OUTSIDE = ("sea", "ship", "street", "wind", "train", "market", "cave", "forest night")
+HUSH = 0.7  # Seconds without music before the big moment.
 
 
 def easy(size):
@@ -151,11 +157,53 @@ class Studio:
             self.put(whole, start, part * (np.minimum(1, t / 0.08) * np.minimum(1, np.maximum(0, (end - start + 0.5 - t) / 0.5)))[:, None])
         return whole
 
-    def music(self, mood="", length=0, key=0, tune=()):
-        """A chord every two beats of four, and a short figure that repeats and changes with the chords. With a tune it only plays along."""
+    def story(self):
+        """Music under a story that is told: one key and one melody from beginning to end, and every scene plays them in its own mood. A scene is given as many
+        whole beats as fit in it, a little faster or slower, so that every change is on a beat and exactly at the cut."""
+        np, told, title = self.np, self.job["story"], self.job["seed"]
+        luck = lambda what: np.random.default_rng(zlib.crc32(f"{what} {title}".encode()))
+        self.dice, whole, size = luck("melody"), self.track(), self.size
+        tune, root, pace, end = self.tune(), 57 + int(self.dice.integers(0, 5)), self.dice.uniform(0.96, 1.04), told["scenes"][-1][2]
+        home = max(told["last"], end - 3.5) if end - told["scenes"][-1][1] > 2 else end  # The last chord comes with the last picture, and dies away on it.
+        for mood, start, stop in told["scenes"]:
+            stop, beat = min(stop, home), 60 / (MOODS[mood][0] * pace)
+            if stop - start < 0.2:
+                continue
+            many = max(1, round((stop - start) / beat))
+            if (bars := round(many / 4) * 4) and abs(bars * beat / (stop - start) - 1) < 0.07:  # Whole bars, if they nearly fit anyway.
+                many = bars
+            beat, self.dice = (stop - start) / many, luck(mood)  # A mood that comes back brings its own figure along.
+            self.size = round((stop - start + 0.5) * RATE)
+            until = many - 2 if stop == home < end and many > 2 else many + 1  # The beats before the last chord belong to the one that leads home.
+            part, t = self.music(mood, stop - start, root, tune, beat, LEADS[mood], until), np.arange(self.size) / RATE
+            self.size = size
+            self.put(whole, start, part * (np.minimum(1, t / 0.03) * np.clip((stop - start + 0.5 - t) / 0.5, 0, 1))[:, None])
+        if home < end:
+            self.put(whole, 0, self.close(mood, root, beat, home, end, home - told["scenes"][-1][1] > 2 * beat))
+        for at in told["big"]:  # Silence says that something is about to happen.
+            whole *= np.interp(np.arange(size) / RATE, [at - HUSH - 0.1, at - HUSH, at - 0.03, at], [1, 0, 0, 1])[:, None]
+        return whole
+
+    def close(self, mood, root, beat, home, end, leads=True):
+        """The end of a story: two beats that want to go home, if the scene has room for them, and then the chord at home, which rings until it is quiet."""
+        np, scale, out = self.np, MOODS[mood][1], self.track()
+        kind, loud, up = LEADS[mood]
+        for step, high, at, lasts in ((4, 1, home - 2 * beat, 2 * beat), (0, 0, home, end - home))[0 if leads else 1:]:
+            for tone in sorted(root + (scale[(step + k) % 7] - 7) % 12 - 5 for k in (0, 2, 4)):
+                self.put(out, at, self.note("pad", tone, lasts + 0.2 if high else lasts), 0.10)
+            self.put(out, at, self.note("bass", root - 12 + scale[step] - (12 if scale[step] > 6 else 0), lasts), 0.20)
+            self.put(out, at, self.note(kind, root + up + scale[high], max(1.8, lasts)), loud)
+        for number, step in enumerate((0, 2, 4)):  # The last chord is spread out, from low to high.
+            self.put(out, home + 0.09 * (number + 1), self.note("bell", root + 12 + scale[step], max(1.8, end - home)), 0.13, 0.4 * (number - 1))
+        out = self.room(out, 1.6, 0.35)
+        return out * np.clip((end - 0.1 - np.arange(len(out)) / RATE) / max(0.3, (end - home) * 0.6), 0, 1)[:, None]
+
+    def music(self, mood="", length=0, key=0, tune=(), beat=0, lead=(), until=10 ** 9):
+        """A chord every two beats of four, and a short figure that repeats and changes with the chords. With a tune it only plays along.
+        A story says how long a beat is, who has the melody, and after how many beats nothing new begins."""
         np, dice = self.np, self.dice
         speed, scale, orders, band = MOODS[mood or self.job["mood"]]
-        beat, root, order = 60 / (speed * dice.uniform(0.95, 1.05)), key or 55 + int(dice.integers(0, 8)), orders[dice.integers(len(orders))]
+        beat, root, order = beat or 60 / (speed * dice.uniform(0.95, 1.05)), key or 55 + int(dice.integers(0, 8)), orders[dice.integers(len(orders))]
         song, dry, bar = self.track(), self.track(), 4 * beat
         # Eight half beats for each of two bars: which note of the chord, or none.
         steps = [[int(dice.integers(0, 5)) if dice.random() < (0.45 if s % 2 else 0.8) else None for s in range(8)] for _ in range(2)]
@@ -165,11 +213,15 @@ class Studio:
             chord = [scale[(step + k) % 7] for k in (0, 2, 4, 6)]
             # Close to the notes before, instead of jumping with the chord.
             tones = sorted(root + (c - 7) % 12 - 5 for c in chord[:3 if number % 4 else 4])
+            if number * 4 >= until:
+                break
             for tone in tones:
-                self.put(song, start, self.note("pad", tone, bar + 0.4), 0.10)
+                self.put(song, start, self.note("pad", tone, min(4, until - number * 4) * beat + 0.4), 0.10)
             full = "kick" in band and number > 0
             for place, pick in enumerate(steps[number % 2]):
                 at = start + place * beat / 2
+                if number * 4 + place / 2 >= until:
+                    break
                 if pick is not None:
                     tone = tones[pick % len(tones)] + 12 * (1 + pick // len(tones))
                     if "pluck" in band:
@@ -184,19 +236,27 @@ class Studio:
             if "bass" in band and "pulse" not in band:
                 low = root - 12 + (scale[step] if scale[step] < 7 else scale[step] - 12)
                 for place, long in ((0, 1.4), (1.5, 0.5), (2.5, 1.2)):
-                    self.put(song, start + place * beat, self.note("bass", low, long * beat), 0.20)
+                    if number * 4 + place < until:
+                        self.put(song, start + place * beat, self.note("bass", low, long * beat), 0.20)
             if full:
                 for place in (0, 2) if "clap" not in band else (0, 1, 2, 3):
-                    self.put(dry, start + place * beat, kick, 0.34)
+                    if number * 4 + place < until:
+                        self.put(dry, start + place * beat, kick, 0.34)
                 if "clap" in band:
                     for place in (1, 3):
-                        self.put(dry, start + place * beat, clap, 0.10)
+                        if number * 4 + place < until:
+                            self.put(dry, start + place * beat, clap, 0.10)
         slow = mood in ("sad", "calm")
         for again in range(int((length or self.job["length"]) / bar / 4) + 1 if tune else 0):
             for at, step, lasts in tune:
+                if lead and again % 2 or again * 16 + at / 2 >= until:  # In a story the melody comes back, but it is not always there.
+                    continue
                 if at % 4 == 0:  # On the strong beats it sings a note of the chord. Between them it may wander.
                     chord = [(order[(again * 4 + at // 8) % len(order)] + k) % 7 for k in (0, 2, 4)]
                     step = min(range(-1, 9), key=lambda s: (s % 7 not in chord, abs(s - step)))
+                if lead:
+                    self.put(song, (again * 32 + at) * beat / 2, self.note(lead[0], root + lead[2] + scale[step % 7] + 12 * (step // 7), max(0.7, lasts * beat * 0.8)), lead[1])
+                    continue
                 pitch = root + 12 + scale[step % 7] + 12 * (step // 7)
                 self.put(song, (again * 32 + at) * beat / 2, self.note("bell" if slow else "whistle", pitch, max(0.3, lasts * beat / 2 * (1.6 if slow else 0.95))), 0.30 if slow else 0.17)
         return self.room(song, 1.6, 0.35) + dry
@@ -237,6 +297,24 @@ class Studio:
         if kind == "ding":
             t = self.time(1.0)
             return [(0, sum(np.sin(2 * np.pi * f * t) * a for f, a in ((1318, 0.5), (2637, 0.22), (3951, 0.1))) * self.shape(len(t), 0.003, 0.24) * 0.7)]
+        if kind in ("steps", "soft steps", "many steps"):  # Heel and toe, on a floor or on grass, sand and snow. No step is quite like the one before.
+            sounds, soft = [], kind == "soft steps"
+            for walker, pace in ((0, 0.46), (1, 0.41))[:2 if kind == "many steps" else 1]:
+                for step in range(int(max(1.4, lasts) / pace)):
+                    for late, loud in ((0, 0.42), (0.09, 0.2)):
+                        rub = self.hiss(0.09 if soft else 0.05, *((400, 3000) if soft else (180, 1500)))
+                        body = self.slide(0.09, 150 - 25 * walker, 70, 0.5) * self.shape(len(self.time(0.09)), 0.002, 0.02) * (0.3 if soft else 0.8)
+                        sounds += [(walker * 0.2 + step * pace + late, rub * self.shape(len(rub), 0.012 if soft else 0.002, 0.025 if soft else 0.012) * loud * self.dice.uniform(0.75, 1)),
+                                   (walker * 0.2 + step * pace + late, body * loud * self.dice.uniform(0.8, 1))]
+            return sounds
+        if kind in ("door", "knock"):
+            wood = lambda hertz, loud: (self.slide(0.16, hertz * 1.3, hertz, 0.4) * self.shape(len(self.time(0.16)), 0.002, 0.035)
+                                        + 0.4 * (s := self.hiss(0.16, 300, 2600)) * self.shape(len(s), 0.001, 0.012)) * loud
+            if kind == "knock":
+                return [(0.19 * n, wood(230 - 8 * (n % 2), loud)) for n, loud in enumerate((0.7, 0.55, 0.75))]
+            t = self.time(0.55)  # A handle, hinges that need oil, and the door that falls shut.
+            hinge = np.sign(np.sin(2 * np.pi * np.cumsum(np.interp(t, [0, 0.3, 0.55], [38, 62, 44])) / RATE)) * 0.6 + self.hiss(0.55, 300, 1200)
+            return [(0, self.hiss(0.05, 1500, 6000) * self.shape(len(self.time(0.05)), 0.001, 0.008) * 0.35), (0.08, self.only(hinge, 450, 1500) * np.sin(np.pi * t / 0.55) ** 2 * 0.16), (0.72, wood(105, 0.75))]
         low, high, seconds, peak, loud = {
             "whoosh": (300, 3400, 0.45, 0.2, 0.6), "creak": (260, 900, 0.6, 0.3, 0.6),
             "cut": (500, 5000, 0.5, 0.25, 0.4), "swim": (180, 1100, 0.9, 0.35, 0.6), "zoom": (250, 2600, 1.2, 0.95, 0.3),
@@ -255,6 +333,8 @@ class Studio:
         t, still = self.time(seconds), {"plain": 0}
         if place in still:
             return np.zeros((len(t), 2))
+        if place in OUTSIDE:
+            return self.scenery(place, seconds)
         low, high = {"ocean": (50, 380), "body": (40, 170), "space": (45, 210), "city": (60, 420), "fire": (80, 700),
                      "night": (90, 300)}.get(place, (250, 1100))
         sound = np.stack([self.hiss(seconds, low, high) for _ in range(2)], axis=1)
@@ -270,6 +350,79 @@ class Studio:
             small = small[:len(t) - at]
             sound[at:at + len(small)] += small[:, None] * np.array([1, dice.uniform(0.4, 1)])
         return sound * np.minimum(1, np.minimum(t, seconds - t) / min(0.3, seconds / 2))[:, None]
+
+    def scenery(self, place, seconds):
+        """The places of a told story, each as loud as the others on average."""
+        np, dice = self.np, self.dice
+        t, sound = self.time(seconds), np.zeros((len(self.time(seconds)), 2))
+        # A line that wanders slowly between two values, about so many times a second.
+        drift = lambda often, low, high: np.interp(t, np.linspace(0, seconds, (many := int(seconds * often) + 3)), dice.uniform(low, high, many))
+        both = lambda low, high: np.stack([self.hiss(seconds, low, high) for _ in range(2)], axis=1)
+
+        def now_and_then(every, make, first=0.3):
+            """Something short, about every so many seconds."""
+            at = dice.uniform(first, first + every)
+            while at < seconds - 0.4:
+                small, start = make(), round(at * RATE)
+                small = small[:len(t) - start]
+                sound[start:start + len(small)] += small[:, None] * np.array([1, dice.uniform(0.4, 1)])[::dice.choice([-1, 1])]
+                at += every * dice.uniform(0.6, 1.4)
+        if place in ("sea", "ship"):  # Waves come in quickly and run out slowly, and never all at once.
+            for size, long in ((1, 7.3), (0.7, 4.9)):
+                wave_ = ((t / long + dice.uniform()) % 1)
+                swell = np.where(wave_ < 0.35, np.sin(np.pi / 2 * wave_ / 0.35) ** 2, np.cos(np.pi / 2 * (wave_ - 0.35) / 0.65) ** 2)
+                sound += both(120, 900) * (0.12 + size * swell)[:, None] + both(900, 4500) * (0.45 * size * swell ** 3)[:, None]
+            if place == "ship":
+                now_and_then(4.5, lambda: self.only(np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(26, 48, round(0.7 * RATE))) / RATE)), 200, 900) * np.hanning(round(0.7 * RATE)) * 0.5)
+        elif place == "street":  # Cars that pass, far away.
+            sound += both(60, 500) * drift(0.3, 0.4, 0.7)[:, None]
+            now_and_then(5, lambda: self.hiss(3.2, 120, 1100) * np.hanning(len(self.time(3.2))) ** 2 * dice.uniform(0.5, 1), 0)
+        elif place == "wind":
+            gust = drift(0.5, 0.15, 1)
+            sound += both(120, 700) * gust[:, None] + both(500, 900) * (0.5 * gust ** 2)[:, None]
+            howl = np.sin(2 * np.pi * np.cumsum(330 + 130 * gust + drift(3, -6, 6)) / RATE)
+            sound += (howl * gust ** 3 * 0.10)[:, None]
+        elif place == "train":  # Wheels over the gaps between the rails, two and two.
+            sound += both(50, 420) * 0.7
+            clack = lambda loud: self.hiss(0.09, 250, 1900) * self.shape(len(self.time(0.09)), 0.002, 0.018) * loud
+            for beat in np.arange(0.1, seconds - 0.5, 0.78):
+                for late, loud in ((0, 0.8), (0.13, 0.6)):
+                    self.lay(sound, beat + late, clack(loud))
+        elif place == "market":  # Many people talk, too far away to make out a word.
+            for _ in range(9):
+                pitch, talks = dice.uniform(105, 235) * drift(2.5, 0.85, 1.2), np.clip(drift(dice.uniform(6, 9), -0.7, 1), 0, 1) * np.clip(drift(0.5, -0.4, 1.4), 0, 1)
+                turn = 2 * np.pi * np.cumsum(pitch) / RATE
+                words_ = sum(np.sin(k * turn) / k ** 0.8 for k in range(2, 9)) * talks
+                sound += words_[:, None] * np.array([1, dice.uniform(0.3, 1)])[::dice.choice([-1, 1])] * 0.12
+            sound = self.only(sound, 260, 1300) + both(150, 700) * 0.12
+        elif place == "cave":  # A drop falls, and the walls answer.
+            sound += both(50, 260) * 0.25
+
+            def drop():
+                high = dice.uniform(900, 1900)
+                one = self.slide(0.1, high, high * 1.5, 0.6) * self.shape(len(self.time(0.1)), 0.002, 0.02)
+                out = np.zeros(round(1.3 * RATE))
+                for again in range(5):
+                    out[(start := round(0.23 * again * RATE)):start + len(one)] += one * 0.5 ** again
+                return out * dice.uniform(0.5, 1)
+            now_and_then(1.9, drop)
+        else:  # The forest at night: leaves, crickets, and now and then an owl.
+            sound += both(250, 1400) * drift(0.4, 0.1, 0.3)[:, None]
+            chirp = np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 27 * t) > 0.2) * np.clip(np.sin(2 * np.pi * 0.9 * t) * 4, 0, 1)
+            sound += self.only(chirp, 3000, 6000)[:, None] * np.array([0.06, 0.03])
+
+            def owl():
+                calls = [self.slide(long, 400, 340, 2) * np.hanning(len(self.time(long))) for long in (0.35, 0.7)]
+                return np.concatenate([calls[0], np.zeros(round(0.25 * RATE)), calls[1]]) * 0.35
+            now_and_then(8, owl, 1)
+        sound *= 0.05 / (np.sqrt((self.only(sound, 150, 9000) ** 2).mean()) + 1e-9)
+        return sound * np.minimum(1, np.minimum(t, seconds - t) / min(0.3, seconds / 2))[:, None]
+
+    def lay(self, sound, at, small):
+        """Add something short to a stretch that is not as long as the film."""
+        start = round(at * RATE)
+        small = small[:len(sound) - start]
+        sound[start:start + len(small)] += small[:, None]
 
     # The mix
 
@@ -289,6 +442,15 @@ class Studio:
         heard = self.only(sound, 150, 9000)[where]
         return 10 * self.np.log10((heard ** 2).mean() + 1e-12)
 
+    def talk(self, speaking):
+        """The same line, with the gaps between the lines of a conversation closed."""
+        np = self.np
+        line, change = speaking.copy(), np.flatnonzero(np.diff(speaking))
+        for end, start in zip(change, change[1:]):
+            if speaking[end] and start - end < 1.1 * RATE:
+                line[end:start + 1] = 1
+        return line
+
     def mix(self):
         np, job = self.np, self.job
         voice, speaking = self.track(), np.zeros(self.size)
@@ -296,7 +458,7 @@ class Studio:
             sound = self.read(file)
             self.put(voice, start, np.repeat(sound[:, :1], 2, axis=1))
             speaking[round(start * RATE):round(start * RATE) + len(sound)] = 1
-        said = speaking > 0
+        said, told = speaking > 0, job.get("story")
         level, parts = self.loud(voice, said), {}
         # The music makes room for the voice, and holds its breath when something stops.
         room = 1 - 0.35 * self.smooth(speaking)
@@ -310,10 +472,14 @@ class Studio:
             parts["music"] = np.tile(own, (self.size // len(own) + 1, 1))[:self.size]
         elif job.get("score"):
             parts["music"] = self.score()
+        elif told:
+            parts["music"] = self.story()
         elif job["mood"]:
             parts["music"] = self.music()
         if job.get("lead"):  # A film without words. The music is what is heard, and it only steps back for the voice at the end.
             room = 1 - 0.75 * self.smooth(speaking)
+        if told:  # Between two lines that follow each other it stays down. Up and down with every line would be restless.
+            room = 1 - 0.6 * self.smooth(self.talk(speaking))
         if "music" in parts:
             parts["music"] = parts["music"] * room[:, None]
         parts["effects"], parts["places"] = self.track(), self.track()
@@ -321,7 +487,10 @@ class Studio:
             for later, sound in self.effect(kind, lasts, number):
                 self.put(parts["effects"], start + later, sound, 1, 0.25 * np.sin(number * 2.4))
         for place, start, end in job["places"]:
-            self.put(parts["places"], start, self.around(place, end - start))
+            near = self.around(place, end - start)
+            if told and np.abs(near).max():  # Every place as loud as the next one, however it is made.
+                near = near * 0.05 / np.sqrt((self.only(near, 150, 9000) ** 2).mean())
+            self.put(parts["places"], start, near)
         # Less of everything where a voice is clearest, while there is one.
         clear = self.smooth(speaking)[:, None] * 0.65
         for name, part in parts.items():
@@ -334,6 +503,10 @@ class Studio:
                 gain = 10 ** ((level - 3 - self.loud(part, ~said)) / 20)
             elif name == "effects" and job.get("lead"):
                 gain = 10 ** ((level + 7) / 20) / np.abs(self.only(part, 150, 9000)).max()
+            elif name == "effects" and told:  # In a story there may be nothing but footsteps, and they are to stay footsteps.
+                gain = 10 ** ((level + 20 - BELOW[name]) / 20) / max(0.6, np.abs(self.only(part, 150, 9000)).max())
+            elif told and name == "places":  # Not all of the film has a sound of its own, and somebody may be silent just where it has.
+                gain = 10 ** ((level - 29 - self.loud(part, np.abs(part).max(axis=1) > 0)) / 20)
             elif name == "effects":  # Short ones, so what counts is how loud they are at their loudest.
                 gain = 10 ** ((level + 20 - BELOW[name]) / 20) / np.abs(self.only(part, 150, 9000)).max()
             else:
