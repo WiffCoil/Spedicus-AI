@@ -7,7 +7,7 @@ for everything that it answers badly there is a plain way without it, so that a 
 """
 import re
 
-from . import cartoon, folk, realistic, shorts, silent, stories, voices
+from . import cartoon, continuity, folk, realistic, shorts, silent, stories, voices
 
 form, rows = cartoon.form, cartoon.rows
 LONGEST = 3000  # Words of a story that he reads for one film. That is as much as he writes himself, and fits into what a small model sees at once.
@@ -242,6 +242,7 @@ class Play(cartoon.Cartoon):
     def story(self, idea, seconds):
         self.box.tell("1. Reading the story." if self.given else "1. Thinking up a story.")
         self.crew()
+        self.mended = []
         if self.box.private:
             self.book.file = self.temp / "sketchbook.json"
         given = self.given.strip()
@@ -511,6 +512,15 @@ class Play(cartoon.Cartoon):
             near = next(s for s in reversed(plain) if s["from"] <= first)
             scenes.append({"from": first if scenes else 0, "place": row.get("b_place") if row.get("b_place") in places else near["place"], "night": row.get("c_night") is True,
                            "mood": row.get("d_mood") if row.get("d_mood") in MOODS else near["mood"], "caption": self.card(row.get("e_caption"))})
+        for jump in plain if scenes else []:  # "In the morning" begins a scene, also where the model saw none.
+            if jump["caption"] and jump["from"] and jump["from"] not in [s["from"] for s in scenes]:
+                near = max((s for s in scenes if s["from"] < jump["from"]), key=lambda s: s["from"])
+                if following := next((s for s in scenes if s["from"] == jump["from"] + 1), None):
+                    following["from"] = jump["from"]  # It was one line late.
+                    following["caption"] = following["caption"] or jump["caption"]
+                else:
+                    scenes.append({**near, "from": jump["from"], "night": jump["night"], "caption": jump["caption"]})
+                    scenes.sort(key=lambda s: s["from"])
         scenes = scenes or plain
         while len(scenes) > most:  # The shortest one becomes a part of the one before.
             at = min(range(1, len(scenes)), key=lambda n: ((scenes[n + 1]["from"] if n + 1 < len(scenes) else len(units)) - scenes[n]["from"]) * (1 if scenes[n]["place"] == scenes[n - 1]["place"] else 3))
@@ -567,7 +577,7 @@ class Play(cartoon.Cartoon):
             else:
                 self.box.tell(f"1. Writing scene {number + 1} of {len(self.scenes)}.")
                 chosen = self.shorten(role, mine, sum(map(cost, mine)) if fits else share, last)
-            lines += [{"say": u["say"], "who": u["who"], "scene": number, "goes_on": u.get("goes_on", False)} for u in chosen]
+            lines += [{"say": u["say"], "who": u["who"], "scene": number, "place": scene["place"], "goes_on": u.get("goes_on", False)} for u in chosen]
         most = min(time * 1.25, shorts.MOST - 12)
         while sum(map(cost, lines)) > most and len(lines) > 4:  # The first and the last line stay whatever happens.
             worth, parts = self.worth(lines, units), self.sentences(lines)[1:-1]
@@ -715,6 +725,8 @@ class Play(cartoon.Cartoon):
     def direct(self, lines, cast):
         self.said, self.there, self.plans = [{"scene": 0, **l} for l in lines], cast, {}
         self.turning = self.turning_point(self.said)
+        self.watching, self.mended, self.made_so_far = continuity.Supervisor(cast, self.people), [], 0
+        self.stretch = 0
         return super().direct(lines, cast)
 
     def turning_point(self, lines):
@@ -908,6 +920,12 @@ class Play(cartoon.Cartoon):
             shot["big"] = True
         if plan["speaks"]:
             line["feels"] = plan["feels"]  # Also for an animal, whose face is not the one of the person in the picture.
+        self.made_so_far += 1
+        if not before or plan["cut"]:  # Where only the mood turns, the picture goes on. A fade between a threat and the answer to it would tear them apart.
+            self.stretch += 1
+        shot, found = self.watching.mend({**line, "scene": self.stretch}, shot, last=self.made_so_far == len(self.said))  # Here and not at the end, so that the next shot follows from what is really seen.
+        shot["mood"] = plan["mood"]
+        self.mended += [(self.made_so_far, kind, text) for kind, text in found if kind != "mood"]
         return shot
 
     def goodbye(self, channel):
@@ -928,4 +946,6 @@ class Play(cartoon.Cartoon):
     def pack(self, script, video, credits):
         folder = super().pack(script, video, credits)
         (folder / "story.txt").write_text(f"{script['title']}\n\n" + "\n\n".join(self.text.split("\n")) + "\n", encoding="utf-8")
+        said = "\n".join(f"{n}. {self.display(l['who']) if l['who'] in self.who else 'Narrator'}: {l['say']}" for n, l in enumerate(script["lines"], 1))
+        (folder / "how-it-was-written.txt").write_text(f"{self.calls} questions to the model.\n\nWhat is heard:\n{said}\n\nWhat was put right in the pictures:\n" + ("\n".join(f"Line {n}, {kind}: {text}" for n, kind, text in self.mended) or "Nothing.") + "\n", encoding="utf-8")
         return folder

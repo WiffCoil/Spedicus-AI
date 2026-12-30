@@ -417,6 +417,8 @@ into a text file and say *"Animate my story.txt"*. You get the same kind of fold
    seconds are about 160 words) is filmed word for word. A longer one is cut down scene by scene, with its people, its order and its end. A line with somebody or something
    that is not in your story is thrown out.
 4. He directs one scene at a time. Where the words say what is seen ("Ben ran up the stairs"), the words decide and not the model.
+   `continuity.py` watches every shot as it is made: nobody changes sides, whoever speaks is seen, and it stays night until the story says otherwise. What it put
+   right stands in `how-it-was-written.txt`, with the number of questions to the model.
 
 - For each step there is a way without the model, so a weak answer makes a plainer film, but not none. Only with nothing but an idea, and no usable
   story from the model, does he give up and say so.

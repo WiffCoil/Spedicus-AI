@@ -103,7 +103,7 @@ class PlayTests(Base):
             self.assertIn(shot["who"], [*film.people])
             self.assertNotEqual(shot["who"], shot["with"])
             self.assertIn(shot["thing"], ["", *film.there])
-            self.assertTrue(shot["speaker"] in ("narrator", "thing") or shot["speaker"] == shot["who"], shot)
+            self.assertTrue(shot["speaker"] in ("narrator", "thing") or shot["speaker"] in (shot["who"], shot["with"]), shot)  # Who stands on the right may speak too, so that nobody changes sides.
             if shot["speaker"] == "thing":
                 self.assertEqual((shot["thing"], shot["alive"]), (line["who"], True))
         json.dumps(shots)
@@ -209,8 +209,8 @@ class PlayTests(Base):
         row = {"a_first": 1, "b_place": "the lighthouse", "c_night": "yes", "d_mood": "funny", "e_caption": "Mara comes back"}
         film = self.play(LAMP, KEEPERS, [{**row, "a_first": 3}, {**row, "a_first": 2}, {**row, "a_first": 900}, {**row, "a_first": 9, "b_place": "roof", "d_mood": "tense", "e_caption": "This card is much too long for a scene"}])
         film.story("", 75)
-        self.assertEqual([(s["from"], s["caption"]) for s in film.scenes], [(0, ""), (8, "")])
-        self.assertEqual((film.scenes[1]["place"], film.scenes[1]["mood"]), ("roof", "tense"))
+        self.assertEqual([(s["from"], s["caption"]) for s in film.scenes], [(0, ""), (4, "That night"), (8, ""), (17, "In the morning")])  # Two of them it did not see, but the story says that time has passed.
+        self.assertEqual((film.scenes[2]["place"], film.scenes[2]["mood"]), ("roof", "tense"))
         self.assertIn(film.scenes[0]["place"], cartoon.PLACES)
 
     # What is seen
@@ -224,11 +224,11 @@ class PlayTests(Base):
         self.sound(film, lines, shots)
         by = {l["say"]: s for l, s in zip(lines, shots)}
         self.assertEqual((by["Ben ran up the stairs."]["who"], by["Ben ran up the stairs."]["does"]), ("ben", "runs"))
-        self.assertEqual((by["It has never stopped."]["who"], by["It has never stopped."]["with"], by["It has never stopped."]["speaker"]), ("ida", "ben", "ida"))
+        self.assertEqual(({by["It has never stopped."]["who"], by["It has never stopped."]["with"]}, by["It has never stopped."]["speaker"]), ({"ida", "ben"}, "ida"))
         self.assertEqual((by["Ida shook the clock."]["who"], by["Ida shook the clock."]["thing"]), ("ida", "clock"))
         self.assertNotIn("explodes", [s["thing_does"] for s in shots])
         self.assertNotIn("sleeps", [s["does"] for s in shots])
-        self.assertEqual(len([k for k, _ in self.asked if k == "direct"]), -(-len(lines) // screenplay.AT_ONCE))
+        self.assertEqual(len([k for k, _ in self.asked if k == "direct"]), sum(-(-sum(l["scene"] == n for l in lines) // screenplay.AT_ONCE) for n in {l["scene"] for l in lines}))
 
     def test_animals_act_and_talk(self):
         film = self.play(PIP, ANIMALS)
@@ -244,10 +244,18 @@ class PlayTests(Base):
         film = self.play(LAMP, KEEPERS, scenes)
         lines, shots = self.through(film)
         self.sound(film, lines, shots)
-        self.assertEqual([(s["cut"], s["caption"]) for s, l, b in zip(shots, lines, [None, *lines]) if not b or l["scene"] != b["scene"]], [("", "The lighthouse"), ("fade", "That night"), ("wipe", "")])
-        self.assertEqual(sum(bool(s["caption"]) for s in shots), 2)
+        self.assertEqual([(s["cut"], s["caption"]) for s, l, b in zip(shots, lines, [None, *lines]) if not b or l["scene"] != b["scene"]], [("", "The lighthouse"), ("fade", "That night"), ("wipe", ""), ("fade", "In the morning")])
+        self.assertEqual(sum(bool(s["caption"]) for s in shots), 3)
         big = [n for n, s in enumerate(shots) if s.get("big")]
         self.assertTrue(big and len(shots) // 2 <= big[0] < len(shots) - 1)
+
+    def test_a_turn_of_the_mood_tears_nothing_apart(self):
+        scenes = [{"a_first": n, "b_place": "living room", "c_night": True, "d_mood": mood, "e_caption": ""} for n, mood in ((1, "calm"), (6, "tense"), (15, "upbeat"))]
+        film = self.play(LAMP, KEEPERS, scenes)
+        lines, shots = self.through(film)
+        self.sound(film, lines, shots)
+        self.assertEqual([l["say"].split(",")[0] for l, s in zip(lines, shots) if s["cut"]], ["That night a storm took the power.", "In the morning the captain stood at the door with a fish as long as his arm."])
+        self.assertEqual(list(dict.fromkeys(s["mood"] for s in shots)), ["calm", "tense", "upbeat"])
 
     def test_a_scene_is_directed_when_its_first_line_is_reached(self):
         """So that the film can be watched while the rest of it is made."""
@@ -342,6 +350,9 @@ class PlayTests(Base):
         self.assertLessEqual({"ida", "ben", "captain"}, set(stage["people"]))
         self.assertEqual((stage["puppets"], len(stage["shots"]), stage["shots"][-1]["end"]), ({}, len(stage["timeline"]), "My channel"))
         self.assertEqual(film.topic, "The Last Lamp")
+        notes = (folder / "how-it-was-written.txt").read_text(encoding="utf-8")
+        self.assertIn("Ida: It has never stopped.", notes)
+        self.assertIn("side: ben stays on the left and ida on the right", notes)
 
     def test_a_voice_that_does_not_exist_is_told_at_once(self):
         with self.assertRaises(shorts.ShortError):
