@@ -67,6 +67,44 @@ class ActingTests(unittest.TestCase):
         shots = [{"thing": "ball", "thing_does": move, "alive": True, "with": other} for move in cartoon.MOVES for other in ("", "kid")]
         self.draw(shots, [(n, t) for n in range(len(shots)) for t in (0, 1.03, 2.4)])
 
+    def test_the_second_person_stays_in_the_picture_on_their_own_side(self):
+        alone = [{"does": d} for d in ("runs", "climbs", "knocks", "locks the door", "pushes", "pulls", "digs", "falls")]
+        with_it = [{"thing": "ball", "does": d} for d in ("runs", "climbs", "pushes", "pulls", "digs", "falls", "hides", "sleeps", "sits down", "is stuck")]
+        moves = [{"thing": "ball", "thing_does": m} for m in ("climbs on", "opens the door", "grabs", "hides behind", "follows", "sits in your chair", "waves", "chases", "hits")]
+        shots = [*alone, *with_it, *moves, {"thing": "ball", "also": "ball", "with_does": None}]
+        right = (560, 0, 520, 1920)
+        seen = [self.draw([{"with": other, **s} for s in shots], [(n, 2.5, right) for n in range(len(shots))]) for other in ("kid", "grandma")]
+        self.assertEqual([shots[n] for n, (a, b) in enumerate(zip(*seen)) if a == b], [])
+        # The one who was on the left in the first picture of a scene is still there when the other one is played first.
+        left = (0, 0, 400, 1920)
+        seen = [self.draw([x for s in shots for x in ({"who": other, "with": "mom", "cut": "fade"}, {"with": other, **s})], [(2 * n + 1, 2.5, left) for n in range(len(shots))]) for other in ("kid", "grandma")]
+        self.assertEqual([shots[n] for n, (a, b) in enumerate(zip(*seen)) if a == b], [])
+
+    def test_whoever_falls_beside_somebody_stays_inside_the_picture(self):
+        edge = (0, 1600, 6, 260)  # Here only the ground may be, whoever it is that lies there.
+        falls = [self.draw([{"who": who, "with": "kid", "does": "falls", "camera": "zoom in"}], [(0, 2.5, edge), (0, 2.5)]) for who in ("dad", "mom")]
+        self.assertEqual(falls[0][0], falls[1][0])
+        self.assertNotEqual(falls[0][1], falls[1][1])
+
+    def test_two_people_do_something_together(self):
+        pairs = ("dances with", "argues", "pulls away", "whispers", "sneaks", "waves")
+        shots = [{"with": "kid", "does": d, "thing": t} for d in pairs for t in ("", "ball")]
+        times = [(n, t) for n in range(len(shots)) for t in (0.4, 2.2)]
+        made = self.draw(shots, times)
+        self.assertEqual(made, self.draw(shots, times[::-1])[::-1])
+        self.assertEqual(len(set(made)), len(made))
+        # It does not matter of whom of the two it is said, and the other one takes part.
+        for act in ("dances with", "argues", "pulls away"):
+            halves = [(n, 2, part) for part in ((0, 0, 400, 1920), (680, 0, 400, 1920)) for n in range(3)]
+            left, right = zip(*[iter(self.draw([{"with": "kid", "cut": "fade", **s} for s in ({}, {"does": act}, {"with_does": act})], halves))] * 3)
+            self.assertNotIn(left[0], left[1:], act)
+            self.assertNotIn(right[0], right[1:], act)
+        # Nobody has to be there for it.
+        self.draw([{"does": d, "with": "", "thing": t} for d in pairs for t in ("", "ball")], [(n, 1.5) for n in range(12)])
+
+    def test_somebody_who_is_followed_can_speak(self):
+        self.draw([{"thing": "ball", "thing_does": "follows", "alive": True, "speaker": s, "with": w} for s in ("mom", "kid") for w in ("", "kid")], [(n, 1.0) for n in range(4)])
+
     def test_what_the_second_person_does_and_who_speaks_is_seen(self):
         two = {"with": "kid"}
         stands, cheers, mom, kid = self.draw([two, {**two, "with_does": "cheers"}, {**two, "speaker": "mom"}, {**two, "speaker": "kid"}], [(n, 1.6, (600, 500, 480, 900)) for n in range(4)])
