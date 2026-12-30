@@ -27,8 +27,9 @@ PROMPT = ("A cartoon prop from a cheerful 3D animated family film: {says}. Simpl
           "almost no fine texture. Stylized and hand-made, not a photograph and not photorealistic. The complete {name} is centered and fully visible with space around it, "
           "on a perfectly plain solid {back} background, no shadow, no text, nothing else.")
 REAL = re.compile(r",? ?(?:like |as )?(?:in )?(?:an? )?(?:very |highly )?\b(?:photo-?realistic(?:ally)?|realistic(?:ally)?|lifelike|real-life|photographic|photo of)\b(?: \w+ sculpture)?", re.I)  # Words that would bring a photo back.
-PAINTED = ("cat", "wolf", "mouse", "bear", "pig", "owl")  # Painted in code, by stage/animals.js, which can also give them another face.
-COATS = {"black": "black", "grey": "grey", "gray": "grey", "silver": "grey", "white": "white", "polar": "white", "snowy": "white", "brown": "brown", "orange": "", "ginger": "", "red": "", "pink": ""}  # Those without a name are as in stage/real.
+PAINTED = ("cat", "dog", "fox", "rabbit", "horse", "rat", "duck", "bird", "wolf", "mouse", "bear", "pig", "owl")  # Painted in code, by stage/animals.js, which can also give them another face.
+COATS = {"black": "black", "grey": "grey", "gray": "grey", "silver": "grey", "white": "white", "polar": "white", "snowy": "white", "brown": "brown", "chestnut": "brown", "golden": "golden", "gold": "golden", "blond": "golden", "yellow": "golden",
+         "blue": "blue", "green": "green", "red": "red", "orange": "orange", "ginger": "orange", "pink": "pink"}  # The usual color of each animal has no picture of its own in stage/real/coats.
 WISHES = "* wishes of the user"  # In notes.json. No name of a thing has a star.
 BLUE = re.compile(r"\b(blue|navy|azure|cyan|teal|turquoise|indigo|violet|purple|sky|water|ocean|sea|jeans|denim)\b")
 

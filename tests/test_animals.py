@@ -63,12 +63,14 @@ class AnimalTests(unittest.TestCase):
         self.assertEqual(realistic.find("black cat").stem, "cat_black")
         self.assertEqual(realistic.find("polar bear").stem, "bear_white")
         self.assertIsNone(realistic.find("black cat", loose=False))  # It is no thing of its own, only a cat.
-        self.assertEqual(realistic.coat(realistic.find("dog"), "black"), realistic.find("dog"))
+        self.assertEqual(realistic.coat(realistic.find("frog"), "black"), realistic.find("frog"))
+        for name, coat in {"yellow puppy": "dog_golden", "brown dog": "dog", "white bunny": "rabbit_white", "black pony": "horse_black", "red bird": "bird_red", "blue bird": "bird", "yellow duck": "duck_golden", "red fox": "fox", "brown rat": "rat_brown"}.items():
+            self.assertEqual(realistic.find(name).stem, coat, name)
 
     def test_the_stage_is_told_which_animal_it_is(self):
         self.assertEqual(realistic.art(realistic.find("cat"))["animal"], ["cat", ""])
         self.assertEqual(realistic.art(realistic.find("white mouse"), True)["animal"], ["mouse", "white"])
-        for name in ("teddy bear", "dog", "bread"):
+        for name in ("teddy bear", "frog", "bread"):
             self.assertNotIn("animal", realistic.art(realistic.find(name)))
         with tempfile.TemporaryDirectory() as home:  # What somebody painted here has a face that is not known.
             own = realistic.kept("cat", home)
