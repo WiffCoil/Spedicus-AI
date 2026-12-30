@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, checkup, folk, guests, llm, loop, progress, screenplay, shorts, stories, tools
+from spedicus.agent import addons, cartoon, checkup, continuity, folk, guests, llm, loop, progress, screenplay, shorts, stories, tools
 from tests.test_agent import Base
 
 LAMP = """The Last Lamp
@@ -229,6 +229,21 @@ class PlayTests(Base):
         self.assertNotIn("explodes", [s["thing_does"] for s in shots])
         self.assertNotIn("sleeps", [s["does"] for s in shots])
         self.assertEqual(len([k for k, _ in self.asked if k == "direct"]), sum(-(-sum(l["scene"] == n for l in lines) // screenplay.AT_ONCE) for n in {l["scene"] for l in lines}))
+
+    def test_who_is_told_something_does_not_say_it(self):
+        lines, _ = self.through(self.play('Ida kept the lamp.\nBen came in.\n"Whoever screams is the thief," she told Ben.\n"Not me," he said to Ida.', KEEPERS))
+        self.assertEqual([l["who"] for l in lines if "thief" in l["say"] or "Not me" in l["say"]], ["ida", "ben"])
+
+    def test_red_faces_do_not_walk_and_what_is_gone_is_not_seen(self):
+        first = lambda say: screenplay.first_of(screenplay.ACTED, say)[0]
+        for say, act in (("Her face went red, and she screamed.", "panics"), ("She took a big bite.", "eats"), ("Ben crawled under the counter.", "hides"), ("Ben went home.", "walks")):
+            self.assertEqual(first(say), act, say)
+        lines, shots = self.through(self.play("Ida kept the lamp.\nIda put the lamp on the table.\nIt was gone by ten.\nIda looked for Ben, and Ben laughed.", KEEPERS))
+        self.assertEqual((shots[2]["thing"], shots[2]["who"]), ("", "ida"))
+
+    def test_it_is_dark_when_the_lights_go_out(self):
+        self.assertTrue(continuity.re.search(continuity.NIGHT, "The lamps went out.", continuity.re.I))
+        self.assertFalse(continuity.re.search(continuity.NIGHT, "Ben went out.", continuity.re.I))
 
     def test_what_two_do_together(self):
         first = lambda say: screenplay.first_of(screenplay.ACTED, say)[0]

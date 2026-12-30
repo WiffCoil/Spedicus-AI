@@ -260,9 +260,11 @@ class LiveTests(Base):
             self.assertEqual([said["lasts"] for said in speaker.of(job)], [1, 2, 3, 4])
         self.assertEqual(starts, [0, 2])
         self.assertEqual([call.args[0] for call in film.reel.hear.call_args_list], [0, 1, 2, 3])
+        really = threading.Event.wait
         with mock.patch.object(addons, "work", mock.Mock(side_effect=addons.AddonError("It never works."))) as tried, mock.patch.object(live.threading.Event, "wait", lambda *_: False):
             speaker = live.Voices(film, "puck")
             speaker.start()
+            really(speaker._started)  # Python itself waits for that, and the line above has switched all waiting off.
             self.assertIsNone(speaker.of(job))  # speak() tries it once more, and says what is wrong.
         self.assertEqual(tried.call_count, 3)
 

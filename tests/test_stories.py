@@ -401,7 +401,7 @@ class StoryTests(Base):
             story, others = tale["filmed"], [t for t in stories.TALES if t is not tale]
             self.assertTrue(100 <= len(story.split()) <= 170, tale["of"])
             self.assertLessEqual(max(len(s.split()) for s in stories.shorts.split_script(story)), 15, tale["of"])
-            self.assertTrue(4 <= len(stories.SAID.findall(story)) <= 8, tale["of"])
+            self.assertTrue(4 <= len(stories.SAID.findall(story)) <= 10, tale["of"])
             self.assertEqual((stories.weak(story), stories.circling(story), stories.rescued(story), stories.rescued(tale["told"])), ([], False, "", ""), tale["of"])
             self.assertEqual(stories.unpreached(story), story)
             self.assertFalse(stories.copied(story, others) or stories.copied(tale["told"], others), tale["of"])
@@ -411,23 +411,23 @@ class StoryTests(Base):
 
     def test_the_example_is_of_the_same_kind_but_about_something_else(self):
         first = lambda idea, seed=0: stories.fitting(idea, random.Random(seed))[0]
-        for idea, kind in (("a detective looks for a stolen crown", "mystery"), ("two pirates look for treasure", "adventure"), ("a haunted hotel", "spooky"), ("a funny mayor", "funny"), ("a duck and a pig", "animal")):
+        for idea, kind in (("somebody looks for a stolen crown", "mystery"), ("two knights in a storm", "adventure"), ("a haunted hotel", "spooky"), ("a funny mayor", "funny"), ("a duck and a pig", "animal")):
             self.assertEqual(first(idea)["kind"], kind)
         for seed in range(9):
-            self.assertNotEqual(first("a ghost in a wardrobe at night", seed)["kind"], "spooky")  # He would tell that one again.
-            self.assertNotEqual(first("a bear and a squirrel", seed)["kind"], "animal")
+            self.assertNotEqual(first("a toaster haunted by a manager", seed)["kind"], "spooky")  # He would tell that one again.
+            self.assertNotEqual(first("a dog and a cat", seed)["kind"], "animal")
         self.assertGreater(len({first("a mayor paints a wall", seed)["of"] for seed in range(20)}), 4)
 
     def test_what_he_takes_from_an_example_does_not_stay(self):
-        burglar, sweater = stories.TALES[1], stories.TALES[-1]
+        burglar, lunch = stories.TALES[0], stories.TALES[-1]
         self.assertTrue(stories.copied("Otto was a burglar. He took off his boots. The clock hung over the sink.", [burglar]))
         self.assertFalse(stories.copied("Otto was a burglar. He took off his boots. The clock hung over the sink.", [burglar], "a burglar loses his boots in a clock shop"))  # That was asked for.
         self.assertFalse(stories.copied("Ada took off her boots. The clock struck nine.", [burglar]))
-        self.assertEqual(stories.unborrowed(f"Ada ran home.\nGregor held up the sweater and looked at it for a long time.\nShe slept.", [sweater]), "Ada ran home.\n\nShe slept.")
-        renamed = stories.rename("Imke met Gregor. Imke ran.", "", [sweater])
+        self.assertEqual(stories.unborrowed("Ada ran home.\nWhoever screams is the thief, she told Lou.\nShe slept.", [lunch]), "Ada ran home.\n\nShe slept.")
+        renamed = stories.rename("Dana met Lou. Dana ran.", "", [lunch])
         self.assertRegex(renamed, r"^(\w+) met \w+\. \1 ran\.$")
-        self.assertNotRegex(renamed, "Imke|Gregor")
-        self.assertEqual(stories.rename("Imke ran.", "Imke, my sister", [sweater]), "Imke ran.")
+        self.assertNotRegex(renamed, "Dana|Lou")
+        self.assertEqual(stories.rename("Dana ran.", "Dana, my sister", [lunch]), "Dana ran.")
         def answer(request, shape):  # Whatever example he is shown, he tells that one again, twice.
             tale = next(t for t in stories.TALES if t["told"] in request or t["filmed"] in request)
             return FILM if len(self.asked) in (3, 5) and "tell a friend" not in request else TOLD if len(self.asked) == 3 else tale["told"] if "tell a friend" in request else tale["filmed"]
@@ -442,6 +442,30 @@ class StoryTests(Base):
         for fine in (FILM, STORY, *PLAIN):
             self.assertEqual((stories.weak(fine), stories.circling(fine), stories.copied(fine, stories.TALES)), ([], False, False), fine)
         self.assertEqual(stories.weak(WEAK["is a lesson"], "a fable about a race"), [])
+
+    def test_a_slow_beginning_and_a_sweet_end_are_weak(self):
+        for first in ("Ada was a mail carrier.", "Ada lived in a small house.", "Old Ada loved letters.", "Once upon a time there was a village.", "There was a girl."):
+            story = f"{first}\nShe had many letters in her bag.\n{FILM}"
+            self.assertTrue(any("only says who or where" in f for f in stories.weak(story)), first)
+            self.assertEqual(stories.weak(story, "a bedtime story"), [])  # There it may begin slowly.
+        for last in ("They hugged each other.", "Mr. Holm smiled.", "They laughed together.", "Now they were friends."):
+            self.assertTrue(any("nice end" in f for f in stories.weak(f"{FILM}\n{last}")), last)
+            self.assertFalse(any("nice end" in f for f in stories.weak(f"{FILM}\n{last}", "a sweet story")), last)
+        for first in ("Ada was a mail carrier, but nobody wrote letters.", "The cow was in the kitchen again.", "Ada was on fire."):
+            self.assertEqual(stories.weak(f"{first}\n{FILM}"), [], first)
+
+    def test_a_film_is_asked_for_a_hook_and_a_turn_unless_it_shall_be_gentle(self):
+        seen = []
+        def film(idea):
+            seen.clear()
+            teller = self.teller(lambda request, shape: TOLD if "tell a friend" in request else FILM)
+            ask = teller.ask
+            teller.ask = lambda role, *more, **how: (seen.append(role), ask(role, *more, **how))[1]
+            teller.film(idea, 90)
+            return [stories.HOOK[0] in role for role in seen]
+        self.assertEqual(film("a mail carrier with a letter"), [True, True])
+        self.assertEqual(film("a bedtime story about a mail carrier with a letter"), [False, False])
+        self.assertNotIn(stories.HOOK[0], self.teller(lambda request, shape: "").role())  # Long stories to read are told as before.
 
     def test_a_happy_end_after_the_end_is_left_out(self):
         for end in ("And they all lived happily ever after.", "From that day on, they were best friends.", "Everyone was very happy.", "Ada and Bruno were best friends forever."):

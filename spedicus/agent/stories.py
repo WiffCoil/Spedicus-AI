@@ -31,6 +31,14 @@ EXAMPLE = ("a baker in the snow", "Mara was a baker in a mountain village, and s
            "but it was closed because of the snow. And while she was gone, her oven went out. So she burned her two kitchen chairs to get it hot again, but without yeast the dough stayed as "
            "flat as a plate. Then she saw that the jar on the shelf had pushed its own lid off: it was alive, and it could lift bread. So she kneaded it into the dough, pulled the loaves "
            "over on her sled, and the guests ate them warm.")
+# What a film of a minute needs besides. Without it he told of a nice person with a small problem, and everybody was friends in the end.
+HOOK = [
+    "The first sentence shows something that is wrong or that nobody has ever seen. No weather, and not who somebody is or where they live.",
+    "One mad thing is true, and everybody treats it as if it were quite normal.",
+    "People are stubborn, petty and sure that they are right. What they do against the trouble is what makes it bigger, each time.",
+    "The end turns something around that one has believed since the beginning, and it was there to be seen all the time. Then stop at once: nobody hugs, thanks or explains.",
+]
+GENTLE = re.compile(r"\b(?:bedtime|lullaby|gentle|calm|sooth\w*|sad|touching|moving|heartwarming|goodbye|toddlers?|babies|cute|sweet|fables?|fairy)\b", re.I)  # Who asks for that gets it.
 # How a step of it becomes a piece of the story. Without this he copied it word for word, and nobody ever said anything.
 SCENE = """In the story of the baker, "So she ran to the shop, but it was closed because of the snow. And while she was gone, her oven went out." became this:
 Mara tied two scarves around her head and pushed the door open with her shoulder. It took her ten minutes to get across the square.
@@ -57,10 +65,10 @@ Nell took a bite. "Never throw that jar away," she said."""
 # everybody spoke in whole, friendly sentences, and one could not tell who said what.
 VOICES = """- Mara. Wants from the others: one packet of yeast, now. Talks: asks for less and less until one cannot say no. Says: "I only need one packet."
 - Tom. Wants from the others: to go back to bed. Talks: makes a dry joke out of every bad news. Says: "I'd give you ten if I had them.\""""
-# More stories like that, one of each kind, told and filmed. Somebody who always sees the baker writes about somebody who runs to a closed shop. What they are about is
+# Stories for films, at least one of each kind, told and filmed. The first ones were gentle, and nobody wanted to know how they went on. In these, something is wrong in the first sentence, what they do
+# against it makes it worse, and the end turns around what one has believed. Somebody who always sees the same one writes that one again. What they are about is
 # made for the stage: its places, its deeds, two or three people. "names" and "things" are what must not turn up in his own story, see copied(); she and he say who can stand in for whom.
 TALES = [
-    {"kind": "everyday", "of": EXAMPLE[0], "she": "Mara Nell", "he": "Tom", "things": "baker dough jar lid yeast oven", "told": EXAMPLE[1], "filmed": FILMED},
     {"kind": "funny", "of": "the burglar without boots", "she": "Hedda", "he": "Edgar", "things": "burglar plumber sink clock boots", "told":
      "Edgar was a burglar with good manners, so he took off his boots before he climbed into old Hedda's kitchen. He wanted the gold clock on her wall. But Hedda woke up and took him for the plumber, so he had to "
      "mend the sink. Because he pulled too hard, the water shot up and put out the lamp, and he had to mend that as well. When she slept at last, he ran off with the clock. But the street was cold, and his boots were still "
@@ -76,122 +84,117 @@ In the street the stones were cold. He looked down at his feet.
 He climbed back in, but his boots were gone.
 Hedda held them on her lap, and both her eyes were open.
 "That clock stopped years ago," she said. "Repair it, and you get your boots." """.strip()},
-    {"kind": "spooky", "of": "the knocking in the wardrobe", "she": "Jonna", "he": "", "things": "wardrobe ghost lamp coats knocking", "told":
-     "Somebody knocked inside Jonna's wardrobe every night, and she wanted to sleep. She held on to her little moon lamp, though she was eleven and nobody was allowed to know about it. She pushed a chair against the wardrobe, but the "
-     "chair slid away. So she locked it, but because of that the whole wardrobe shook, and somebody cried in it. So she opened it. Between the coats sat a small ghost that was afraid of the dark. Jonna "
-     "gave it her lamp, and now she lay in the dark herself. Then a small white hand came out of the wardrobe and held hers.", "filmed": """Every night at twelve, somebody knocked inside Jonna's wardrobe.
-Jonna pulled up her blanket and held her little moon lamp.
-She was eleven, and nobody knew that she still had it.
-"Stop that!" she called. "I have to sleep."
-She pushed a chair against the wardrobe. The chair slid away by itself.
-So she locked the wardrobe and threw the key under the bed.
-Now the whole wardrobe shook, and somebody cried in it.
-Jonna crawled under the bed, got the key and opened the door.
-Between the coats sat a small ghost with its hands over its eyes.
-"It is so dark in here," whispered the ghost.
-Jonna looked at her lamp for a long time. Then she hung it between the coats.
-"But now you are in the dark," said the ghost.
-"I am eleven," said Jonna, and she lay down.
-At one, a small white hand came out of the wardrobe and held hers."""},
-    {"kind": "adventure", "of": "the rooster on the mountain", "she": "Runa", "he": "Bero", "things": "rooster shoe hut backpack mountain rope", "told":
-     "Runa climbed a mountain because her father was lost up there in his hut. She took his rooster along, though Bero, the guide, laughed at her: every morning her father threw a shoe at that rooster. But halfway up the rope tore, and their "
-     "bread was gone. Then it snowed so hard that they could not see the hut, and because of the wind nobody heard them call. Bero wanted to turn back. So Runa held the cold, angry rooster up high, and it crowed. A shoe flew "
-     "out of the snow, and she ran to where it had come from.", "filmed": """Runa climbed the mountain with a rooster in her backpack.
-"Why the bird?" asked Bero, the guide.
-"My father throws a shoe at him every morning," said Runa. "He misses him."
-Her father had been in his hut for nine days. The path was gone.
-Halfway up, the rope tore, and their bread fell down the mountain.
-Then it snowed so hard that Bero could not see his own hands.
-Runa called for her father, but the wind was louder.
-They dug a hole in the snow and hid. Their lamp went out.
-"We go back," said Bero. "Nobody finds a hut in this."
-Runa opened the backpack and held the rooster up high.
-He was cold and angry, and he crowed as never before.
-Nothing moved.
-Then a shoe flew out of the snow and hit Bero on the hat.
-"There is the hut," said Runa, and she ran."""},
-    {"kind": "touching", "of": "the small red umbrella", "she": "Svea", "he": "Albin", "things": "umbrella school father rain window", "told":
-     "Every day at four, old Albin took a small red umbrella and wanted to fetch his girl from school. But his girl was Svea, and she was forty now. She was afraid that he would get lost, so she locked the door. Because of that he climbed out of the "
-     "window, in the rain. She looked for him everywhere and found him at the school, wet to the skin, and he did not know her. He would not leave without his girl. So Svea went in at the back, ran "
-     "through the school and came out at the front. And Albin opened the umbrella over her.", "filmed": """Every day at four, Albin put on his coat and took a small red umbrella.
-"Where are you going?" asked Svea.
-"To school," said Albin. "My girl has no umbrella."
-Svea was his girl. She was forty now.
-So she locked the front door and hid the key.
-The next day the window stood open, and Albin was gone.
-Svea ran through the rain. She looked in the shop and on the bus.
-At last she saw him at the school. Water ran out of his sleeves.
-"Come home, Father," said Svea, and she pulled at his arm.
-Albin shook his head. "I cannot leave. I am waiting for my girl."
-Svea let go of his arm and thought.
-Then she ran in at the back and down the long hallway.
-She pushed the front door open and jumped down the steps.
-"There you are," said Albin, and he opened the small red umbrella over her."""},
-    {"kind": "mystery", "of": "the last pages", "she": "Ottilie", "he": "Nuri", "things": "librarian page flour footprints pillow", "told":
-     "Every night somebody tore the last page out of a library book. Ottilie, the librarian, wanted to catch the thief, because soon nobody would come any more. She was tired, for she read sad books until late and cried over them. She locked the door, but in the "
-     "morning the next page was gone. She lay in wait, but she fell asleep, and then ten were gone. So she threw flour on the floor. White footprints led up to her own bed, and under her pillow lay all the sad ends. So she "
-     "gave the boy Nuri a pencil, and they wrote better ones.", "filmed": """Every night, somebody in the library tore the last page out of a book.
-"It was a ghost," said Nuri, who came every day after school.
-"Ghosts do not read," said Ottilie, the librarian. "I will catch him."
-She wiped her red eyes. Her book had been so sad again.
-That night she locked the library and put the key under her pillow.
-In the morning, the next page was gone.
-So she hid behind a shelf and waited, but she fell asleep. Now ten pages were gone.
-On the third evening she threw flour on the whole floor.
-In the morning, white footprints led up the stairs and into a bedroom.
-"That is your bed," said Nuri.
-Ottilie looked at her feet. They were white.
-Nuri lifted the pillow. There lay all the last pages. "They all end badly," he said.
-Ottilie gave him a pencil. "Not any more," she said."""},
-    {"kind": "clever", "of": "the better half", "she": "Dorte", "he": "Ulf", "things": "cheese donkey gate half guard", "told":
-     "Ulf guarded the castle gate, and he kept the front half of everything that came through. Dorte wanted to sell her cheese at the castle, because the winter had been long. But he took half of her cheese, and the next day the front wheels of her cart. "
-     "Because of that she had to carry everything, and he took half again. At home she had one cheese left, and a donkey that kicked everybody. So she led the donkey to the gate, and it snapped at Ulf. Then he wanted the back "
-     "half, just this once. Dorte stepped aside, and Ulf flew onto the roof.", "filmed": """Ulf guarded the castle gate, and he kept the front half of everything.
-Dorte came with a cart, because she wanted to sell her cheese.
-"The front half is mine," said Ulf, and he cut her cheese in two.
-On Tuesday he took the front wheels of her cart.
-On Wednesday Dorte carried the cheese on her back. Ulf took half of it again.
-At home she sat down. She had one cheese left, and a donkey.
-The donkey kicked the bucket over the roof, as it did every evening.
-In the morning Dorte led the donkey to the gate.
-Ulf reached for its head. Big yellow teeth snapped at him.
-"The front half is yours," said Dorte. "Take it."
-"Oh no," said Ulf. "Today I take the back half."
-Dorte stepped aside. Ulf pulled at the tail.
-Then Dorte carried her cheese through the gate, and nobody cut it.
-"How is the view?" she called up to the roof."""},
-    {"kind": "animal", "of": "the bear who was still awake", "she": "", "he": "Bolo Fitz", "things": "bear squirrel cave nuts drop", "told":
-     "Bolo the bear wanted to sleep through the winter, but in his cave a drop fell on his nose all night. Outside, Fitz the squirrel dug one hole after the other, because he had forgotten where his nuts were. Bolo pushed a stone into the crack, but because of that "
-     "the wall broke, and the water washed him out into the snow. Now he had no bed at all. Then he looked at the holes, and he dug the biggest one deeper. The nuts were in it. But before Fitz could take "
-     "them, Bolo lay on top of them and slept.", "filmed": """It was January, and Bolo the bear was still awake.
-A drop fell on his nose. It had done that since November.
-"I have to sleep," said Bolo. "What are you doing out there?"
-"I look for my nuts," said Fitz the squirrel. He dug the ninth hole.
-Bolo pushed a stone into the crack in his cave. Now there were two drops.
-He pushed harder. The wall broke, and the water threw him out into the snow.
-Bolo sat down and shook. His cave was full of water.
-Then he looked closely at the holes. One of them was nearly big enough.
-"Move over," he said, and he dug with both paws.
-The hole got deep, and it was dry and warm. Something rolled around in it.
-"My nuts!" called Fitz.
-But Bolo lay on top of them already, and he slept.
-Fitz climbed onto the big belly, sat down and waited for April."""},
-    {"kind": "everyday", "of": "the sweater that shrank", "she": "Imke", "he": "Gregor", "things": "sweater sleeve laundry dog neighbor", "told":
-     "Imke had washed her neighbor's sweater by mistake, and now it was as small as a glove. She wanted to give it back before he saw it, so she pulled at it. But because of that a sleeve came off. Then Gregor came in with his little dog, which "
-     "was always cold, and he asked for the sweater. It was the last one that his mother had made. Imke hid it and said nothing, and she lay awake all night. So in the morning she knocked at his door and gave it to him. Gregor looked at it for a long time, and "
-     "then he pulled it over the dog.", "filmed": """Imke hid in the laundry room with a sweater as small as a glove.
-This morning it had still fitted Gregor, the biggest man in the house.
-She had to make it big again before he saw it, so she pulled.
-A sleeve came off.
-Gregor walked in with his little dog on his arm. The dog shook with cold.
-"Where is my sweater?" asked Gregor. "It is the last one my mother made."
-Imke held it behind her back. "No idea," she said.
-That night Imke did not sleep. Above her, Gregor pushed all his furniture around.
-In the morning she knocked at his door.
-"I washed it too hot," said Imke. "And the sleeve was me, too."
-Gregor held up the sweater and looked at it for a long time.
-Then he sat down on the floor and pulled it over the dog. It fitted.
-"Mother always said that he was cold," said Gregor."""},
+    {"kind": "spooky", "of": "the toaster that came back", "she": "Vera", "he": "Emil", "things": "toaster receipt counter manager shop", "told":
+     "Vera had not slept since Monday, because her toaster screamed at night, and she wanted her money back. But Emil in the shop asked for the receipt. The toaster spat it out, and it burned, so Emil refused. Because of that the toaster got angry: the lamps went out and every radio laughed. It wanted to speak to the manager. But the manager had died in March, and Emil had to say so. It turned out that the toaster was the manager, and he wanted his job back. The next day he sat behind the counter and asked for receipts himself.", "filmed": """Vera slammed a toaster on the counter. "It screams at night," she said.
+"Do you have the receipt?" asked Emil.
+The toaster spat out the receipt. It was on fire.
+Emil stamped on it. "We take nothing back that is burned," he said.
+The lamps went out. Every radio in the shop began to laugh.
+"I want to speak to the manager," said the toaster.
+Emil crawled under the counter. "The manager died in March," he said.
+"I know," said the toaster. "Who has my chair?"
+Emil stood up slowly. It was his chair now.
+Vera ran out of the shop without her money.
+In the morning she came back with a kettle that cried.
+The toaster sat behind the counter and wore a tie.
+"Do you have the receipt?" it asked."""},
+    {"kind": "adventure", "of": "the forgotten shovel", "she": "Brida", "he": "Jonk", "things": "pirate shovel island chest anchor treasure", "told":
+     "Brida the pirate had looked for the treasure island for eleven years, and when she stood on it at last, she had forgotten the shovel. She would not admit it, so she made Jonk dig with her hat. The hat tore. So they took the anchor off the ship and dug with that, but because of that the ship floated away. Now they had to find the treasure, or it had all been for nothing. At night they hit a chest. In it lay a shovel, and a note in Brida's own writing: she had been there before.", "filmed": """After eleven years, Brida the pirate stood on the treasure island. She had forgotten the shovel.
+"Dig with your hands," she told Jonk.
+"With my hands?" asked Jonk. "There are crabs in there."
+So he dug with her best hat. A crab ate the hat.
+Brida ran back to the ship and dragged the anchor onto the beach.
+The anchor dug very well. They laughed and dug until it got dark.
+Then Jonk looked up. "Captain, what held the ship?"
+The ship was already very small.
+"Dig faster," said Brida.
+At midnight they hit a chest. Brida broke the lock with her boot.
+There was no gold in it. There was a shovel, and a note.
+Jonk held the note up to the moon. "Do not forget it again," he read.
+He looked at Brida. "Captain, this is your writing." """.strip()},
+    {"kind": "touching", "of": "the chainsaw at midnight", "she": "Ines", "he": "Mattis", "things": "chainsaw bed wife pig quiet", "told":
+     "Mattis started a chainsaw in his bedroom every midnight, and Ines next door wanted to sleep. She shouted at him, but he only said that it was too quiet. She took the chainsaw away, so he fetched a pig, and because the pig ate his pillow and made no noise, he played the tuba. Then Ines sat down on the chair beside his bed to watch him until he was quiet. He told her that his wife had snored for forty years, and that her side had been empty since March. Ines was so tired that she fell asleep on the chair, and she snored like a chainsaw. So Mattis slept at last.", "filmed": """At midnight, Mattis started a chainsaw in his bedroom.
+Ines from next door hammered at his door. "Are you cutting up the bed?"
+"I cannot sleep," said Mattis. "It is too quiet."
+Ines took the chainsaw away from him.
+The next night he brought a pig to bed. The pig ate the pillow and said nothing.
+So he played the tuba until the plates fell off her wall.
+Ines walked in with her blanket and sat down beside his bed.
+"I will sit here until you are quiet," she said. "What is wrong with you?"
+Mattis looked at the empty side of the bed.
+"My wife snored for forty years," he said. "She stopped in March."
+Ines wanted to say something, but her eyes fell shut.
+Then she snored. The window shook, and the pig ran away.
+Mattis pulled up his blanket. "Much too loud," he said, and he slept."""},
+    {"kind": "mystery", "of": "the hat on the night train", "she": "Fenna", "he": "Pavel", "things": "train hat detective suitcase conductor king", "told":
+     "Fenna the detective woke up on the night train, and her hat was gone. She wanted it back at any price, so she locked all the doors and searched everybody. In the first suitcase she found stolen gold, but she did not care, because it was no hat. Under a seat lay a king in handcuffs, and she pushed him back. Meanwhile the train went faster and faster. Then she saw the hat on Pavel, the conductor. He had been cold up in front. But a conductor has no business in front, so he had to admit that he was the driver. So she had her hat, and nobody was driving.", "filmed": """"Nobody leaves this train," said Fenna, the detective. "Somebody has stolen my hat."
+She locked the doors and opened the first suitcase. It was full of stolen gold.
+"No hat," she said, and she closed it again.
+The train went a little faster.
+Under a seat lay a king in handcuffs. "Help me!" he whispered.
+"Do you have my hat?" asked Fenna. He shook his head. She pushed him back.
+The lamps shook now, and the gold rolled down the floor.
+Then she saw Pavel, the conductor. He wore her hat.
+"I was cold," said Pavel. "The window in front is broken."
+"What does a conductor do in front?" asked Fenna.
+Pavel looked at his shoes. "I am not the conductor. I am the driver."
+Fenna put on her hat and smiled. She had never been so fast.
+Then she stopped smiling. "Pavel, who drives the train?" """.strip()},
+    {"kind": "clever", "of": "the devil without a stamp", "she": "Gesa", "he": "", "things": "devil paper stamp office knees", "told":
+     "Gesa had sold her soul to the devil for two good knees, and after ten years he stood in her kitchen and wanted it. She did not say no. She only asked for the paper, and there was no stamp on it. So he had to go to the office and wait in line all day. But the stamp was blue, and it had to be red. When he came back with the red one, he had lost a horn in the crowd, and now form nine was missing. Nobody at the office had ever heard of form nine. The devil tore up the paper and cried. Gesa had run that office for forty years.", "filmed": """The devil stood in Gesa's kitchen. "Ten years are over," he said. "I want your soul."
+Gesa had sold it to him for two good knees.
+"Of course," said Gesa. "Where is the stamp?"
+The devil looked at his paper. There was no stamp on it.
+So he stood in line at the office until it got dark.
+On Tuesday he held the paper under her nose.
+"That stamp is blue," said Gesa. "It has to be red."
+On Wednesday he came back with a red stamp and only one horn.
+"Very good," said Gesa. "And form nine?"
+The devil sat down on the floor and cried. Nobody at the office knew form nine.
+He tore up the paper, threw it into the oven and slammed the door.
+Gesa danced through the kitchen on her two good knees.
+On the wall hung an old picture. It showed Gesa, the boss of the office."""},
+    {"kind": "animal", "of": "the dog and the vacuum cleaner", "she": "Minka", "he": "Rufus", "things": "vacuum cleaner dog cat sofa hole", "told":
+     "Rufus the dog wanted to protect the house, and Minka the cat wanted the sofa for herself. So she told him that the vacuum cleaner ate dogs, and he buried it in the garden. She said the same about the television, so he buried that too. But the man thought of burglars, and because of that he bought a second dog, a very big one. Now there were two dogs on the sofa, and Minka sat on the floor. So she whispered something into the ear of the big one. Then he looked at Rufus and began to dig.", "filmed": """"The vacuum cleaner eats dogs," said Minka the cat. "I saw it."
+Rufus the dog looked at it. It had a very long mouth.
+At night he dragged it into the garden and buried it.
+Now the house was quiet, and Minka lay on the sofa.
+"The television is worse," she said. "It has already eaten small people."
+So Rufus buried the television. The hole was bigger this time.
+In the morning the man stood in the empty room. "Burglars!" he cried.
+And he bought a second dog, as big as a cow.
+Now two dogs lay on the sofa, and Minka sat on the cold floor.
+She thought for a while. Then she jumped up to the big dog.
+"Do you see that small one?" she whispered. "That is a vacuum cleaner."
+The big dog looked at Rufus. Then he went out and began to dig."""},
+    {"kind": "everyday", "of": "the war of the two walls", "she": "Halina", "he": "Ruben", "things": "trumpet wall drum neighbor broom", "told":
+     "Every morning at six Ruben played the trumpet, and Halina on the other side of the wall wanted to sleep. She knocked with a broom, but he played louder. So she bought a drum and hit it whenever he played. Because of that he bought a bigger trumpet, and she bought a bigger drum, until a hole broke into the wall. They stood in front of each other and shouted. Then it was quiet, and they heard that the whole street was clapping. They had sold no tickets, and they still could not stand each other. But somebody below them knocked with a broom, and he had rhythm.", "filmed": """Every morning at six, Ruben played the trumpet. He knew one song, and he played it wrong.
+Behind the wall, Halina fell out of bed.
+She knocked at the wall with her broom. Ruben played louder.
+So Halina bought a drum. "Good morning, neighbor!" she called, and she hit it.
+On Tuesday Ruben had two trumpets.
+On Wednesday her drum was as big as a car.
+On Thursday the wall fell down.
+"You are too loud!" shouted Halina through the dust.
+"You are too slow!" shouted Ruben.
+Then they heard something. Down in the street, two hundred people clapped.
+"I still hate you," said Halina. "I know," said Ruben. "Same time tomorrow?"
+Under their feet, somebody knocked at the ceiling with a broom.
+They both listened. "He is good," said Halina."""},
+    {"kind": "everyday", "of": "the lunch thief", "she": "Dana", "he": "Lou", "things": "sandwich fridge office lunch thief salt", "told":
+     "Somebody at the office stole Dana's lunch every day and complained about the salt. She wanted to catch the thief, so she wrote her name on the box, but it was gone by ten. She locked the fridge, but then the lock was gone too. So she made a sandwich with nine hot peppers and waited for somebody to scream. Nobody did. Now she was hungry, so she took a box from the back of the fridge, as she did every day, and she screamed herself. The box belonged to Lou. Because somebody ate his lunch every day, he had eaten hers, and today he had put her sandwich into his box.", "filmed": """Somebody at the office had stolen Dana's lunch again. This time there was a note.
+"Less salt tomorrow," Dana read out loud.
+She wrote her name on the box. It was gone by ten.
+She put a lock on the fridge. Then the lock was gone too.
+So on Thursday she made a sandwich with nine hot peppers.
+"Whoever screams is the thief," she told Lou.
+Lou looked at his shoes.
+At noon, nobody screamed. Dana waited until two, and she got hungry.
+So she took a box from the fridge, as she did every day.
+She took a big bite. Her face went red, and she screamed.
+"That is my box," said Lou. "Somebody eats my lunch every day."
+Dana drank the water out of the flowers.
+"So I eat yours," said Lou. "Today I gave the thief your sandwich." """.strip()},
 ]
 # By which words of an idea one knows which kind of story it will be.
 KINDS = {
@@ -203,13 +206,13 @@ KINDS = {
     "everyday": r"neighbou?rs?|school|bus|office|work|kitchen|elevator|family|sister|brother|birthday|everyday|shop|apartment|teacher|driver|phone|wedding"}
 
 # When nobody says what a story shall be about. A small model that has to think of something always thinks of the same: a girl, a forest, a glowing stone. Any of these goes with any other.
-WHO = ["a retired pirate", "a very small dragon", "a night bus driver", "a scarecrow", "a giant who is afraid of mice", "an old robot", "a polar bear", "a beekeeper", "a knight who faints easily", "a shy vampire",
-       "a crossing guard", "a raccoon in a stolen suit", "a grandmother with a motorbike", "the worst magician in town"]
-WANTS = ["wants to learn to dance before Saturday", "has to get a piano up a hill", "wants to return a library book that is fifty years late", "wants to win the prize for the biggest pumpkin", "has to bake a cake for somebody who hates cake",
-         "wants to sleep one whole night", "wants back a hat that a seagull has stolen", "has to give back a bicycle without being seen", "wants to plant a tree on a roof", "has to look after an egg that is not a chicken's",
-         "wants to say sorry after thirty years", "has to deliver a wedding dress in the rain"]
-SNAGS = ["but a goose comes along and will not keep quiet", "but the only helper is a child who asks questions", "but the only way leads through a swamp", "but a baby sleeps next door and nothing may make a noise",
-         "but the last train leaves in an hour", "but the neighbor wants to be first", "but a dog has run off with the left shoe", "but everybody thinks that somebody famous has come", "but the suitcase with everything in it was swapped on the train", "but all that is needed is locked up, and the key is inside a snowman"]
+WHO = ["a ghost", "a retired pirate", "a night bus driver", "the worst magician in town", "a vampire", "a very polite burglar", "a king", "a dentist for dragons", "a grandmother with a motorbike", "a crossing guard",
+       "a raccoon in a stolen suit", "a robot", "a wedding singer", "a detective"]
+WANTS = ["wants to return something that is haunted", "has to share an elevator with an old enemy", "wants to win against the neighbor at any price", "has to pretend to be a doctor for one day", "wants to find out who eats the lunch in the fridge",
+         "has been declared dead by mistake and wants that put right", "has to hide a cow in an apartment", "wants to be thrown out of a very friendly hotel", "has sold the same house to two people", "wants the last piece of cake",
+         "has to give a speech for somebody nobody knows", "wants to complain about the end of the world"]
+SNAGS = ["but the only witness is a parrot that lies", "but everybody is much too helpful", "but every lie comes true an hour later", "but somebody else says exactly the same", "but the form for that is only given out on Mondays", "but the other one has known it all along",
+         "but the thing has a will of its own", "but a child has seen everything and wants money for it", "but it was the wrong door", "but everybody thinks that it is a show, and they clap"]
 IDEAS_KEPT = 12
 # What somebody says who has no idea yet, only a wish for one. The second part says of which kind, and that counts.
 OPEN = set("""story stories tale film movie video cartoon animation animate animated short long little small nice good great cool best new original own another different first any some something anything whatever idea ideas surprise surprising
@@ -270,6 +273,9 @@ SUMMARY = re.compile(r"\b(?:(?:over|during|in|for) the (?:next|following|coming)
 # What everybody can say to everybody in every story. If that is all they say, one cannot tell them apart.
 HOLLOW = re.compile(r"\b(?:we (?:can|will|must|have to|did|made) (?:do |make )?(?:it|this)(?: together)?|we did it|together,? we|(?:never|do not|don['\u2019]t) (?:give up|worry|be afraid)|believe in (?:you|yourself|us|me)|(?:i(?: am|['\u2019]m)|we(?: are|['\u2019]re)) (?:so |very |really )?(?:proud|happy|glad|grateful|sorry|scared|here for you)"
                     r"|thank you(?: so much| for)|you(?: are|['\u2019]re) (?:right|welcome|amazing|a (?:true|good|real) friend)|everything will be|i will help you|i['\u2019]ll help you|let me help|(?:good|great) (?:job|idea|work)|well done|what a (?:wonderful|beautiful|great|lovely) \w+)\b", re.I)
+# A beginning that only says who somebody is, and an end in which all are nice to each other. Both are what a small model writes when nothing else comes to its mind.
+SLOW = re.compile(r"(?:once\b.*|(?:there|it) (?:once )?(?:was|lived)\b.*|(?:the |an? |old |little |young )*[\w'-]+(?:,? (?:the|an?) [\w' -]+,?)? (?:was an? .*|lived .*|(?:always )?(?:loved|liked|enjoyed) .*))", re.I)
+SWEET = re.compile(r"\b(?:hugg?(?:s|ed)|(?:smiled|laughed)(?: at (?:each other|him|her|them))?[.!]?$|(?:laughed|smiled|danced|ate|celebrated|played) (?:\w+ )?together|thank(?:s|ed)\b.*|(?:friends|friend)[.!]?$|cheered|(?:perfect|wonderful|happy)[.!]?$)", re.I)
 SAID = re.compile(r'["\u201c]([^"\u201c\u201d]+)["\u201d]')
 VAGUE = set("idea plan courage bravery love hope help hand hands voice luck truth time nothing friend friends friendship kindness patience determination strength trust memory mind heart eyes teamwork cleverness honesty it him her them "
             "himself herself themselves told something someone everyone".split())
@@ -494,6 +500,11 @@ def weak(story, idea=""):
         found.append("Nobody wants anything and nothing goes wrong. At the beginning somebody says what they want and why it has to be today. The first try makes it worse, and only the second one works.")
     elif not trouble:
         found.append("Nothing goes wrong. Something stands in the way, the first try makes it worse, and only the second one works.")
+    if not GENTLE.search(idea):
+        if (OPENING.match(said[0]) or SLOW.fullmatch(said[0].strip(' .!?"'))) and not any(TROUBLE.search(s) for s in said[:2]):
+            found.append(f'"{said[0]}" only says who or where somebody is. Begin with the first thing that is wrong, and tell the rest on the way.')
+        if SWEET.search(SAID.sub(lambda m: m[1], said[-1])) and not TROUBLE.search(said[-1]):
+            found.append(f'"{said[-1]}" is a nice end that everybody expects. End with the one thing that turns out to be different from what one believed, and stop there.')
     if late := names(" ".join(said[-max(2, len(said) // 5):])) - capitals(" ".join(said[:-max(2, len(said) // 5)])) - capitals(idea):
         found.append(f"{' and '.join(sorted(late))} is new at the end. Whoever is there at the end is seen at the beginning.")
     last = SAID.search(said[-1])
@@ -534,10 +545,10 @@ class Teller:
             self._go_on()  # It was not the user who stopped him.
             return None
 
-    def role(self, tip=""):
+    def role(self, tip="", hook=False):
         """Who he is while he writes: the craft, what practice has taught him, and what the user said about stories."""
         wishes = [f for f in self.box.facts() if re.search(r"\b(stor(y|ies)|tales?|chapters?|writ(e|es|ing)|characters?|endings?)\b", f, re.I)][:8]
-        return (f"{ROLE}\n\nWhat you know about stories:\n" + "\n".join(f"- {rule}" for rule in [*CRAFT, *learned(self.box.home), *([tip] if tip else [])])
+        return (f"{ROLE}\n\nWhat you know about stories:\n" + "\n".join(f"- {rule}" for rule in [*CRAFT, *(HOOK if hook else []), *learned(self.box.home), *([tip] if tip else [])])
                 + ("\nWhat the user told you to keep to:\n" + "\n".join(f"- {f}" for f in wishes) if wishes else ""))
 
     def outline(self, idea, words, before=""):
@@ -556,10 +567,12 @@ class Teller:
                 break
         return rename(max(good, key=lambda t: soundness(t) + .3 * drive(t), default=told), f"{idea} {before} {self.past} {' '.join(self.box.facts())}")
 
-    def tell_once(self, idea, words=500, before="", fault="", example=EXAMPLE):
-        return clean(self.ask(self.role(self.tip), f"Before you write a story, you tell a friend what happens in it, in {max(7, min(14, words // 70))} or so sentences, in the past tense. "
+    def tell_once(self, idea, words=500, before="", fault="", example=EXAMPLE, hook=False):
+        end = ("it gets worse with everything they try, and in the end it turns out that something was quite different from what one believed" if hook else
+               "it gets worse, and then they see what they can do with something small that was there from the beginning, and they do it themselves, though it costs them something")
+        return clean(self.ask(self.role(self.tip, hook), f"Before you write a story, you tell a friend what happens in it, in {max(7, min(14, words // 70))} or so sentences, in the past tense. "
                               "Who is it about, what do they want, and why? What goes wrong, what do they do about it, and what does that lead to? One thing happens because of the other, "
-                              "it gets worse, and then they see what they can do with something small that was there from the beginning, and they do it themselves, though it costs them something. Few people, few things. Nothing magical, unless it is asked for.\n\n"
+                              f"{end}. Few people, few things. " + ("" if hook else "Nothing magical, unless it is asked for.") + "\n\n"
                               f"You told the story of {example[0]} like this:\n{example[1]}\n\n{before}Now tell another one, with other people and other things. This is what it has to be about: "
                               f"{idea}{fault}", None, steady=False)).replace("\n\n", " ")
 
@@ -585,13 +598,13 @@ class Teller:
         both answers are good, and one more if a program finds something weak in it; the long way of make() would take longer than the filming."""
         if open_wish(idea):
             idea = invent(self.box.home, idea, not self.box.private)
-        fault, told, tales = "", "", fitting(idea)
+        fault, told, tales, hook = "", "", fitting(idea), not GENTLE.search(f"{idea} {wishes}")
         known = f"{idea} {wishes} {' '.join(self.box.facts())}"
         for _ in range(TRIES):
             self._go_on()
             tale = tales[0]
             try:
-                last = self.tell_once(idea, 490, "", fault, (tale["of"], tale["told"]))
+                last = self.tell_once(idea, 490, "", fault, (tale["of"], tale["told"]), hook)
             except RuntimeError:  # No usable answer. The next one may be better.
                 self._go_on()
                 continue
@@ -611,11 +624,11 @@ class Teller:
         for number in range(1, TRIES):
             self._go_on()
             tale = tales[number]
-            raw = self.reads(self.role(self.tip), f"You write a story that is filmed as an animated film at once. The story of {tale['of']} was filmed like this:\n\n{tale['filmed']}\n\nNow another one. Take no names, things or jokes from that one. The idea: {idea}\n"
+            raw = self.reads(self.role(self.tip, hook), f"You write a story that is filmed as an animated film at once. The story of {tale['of']} was filmed like this:\n\n{tale['filmed']}\n\nNow another one. Take no names, things or jokes from that one. The idea: {idea}\n"
                            f"What happens in it:\n{told}\n{wishes}\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- At most 4 people or animals, each with a "
-                           "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 4 to 8 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
-                           "- What helps in the end is seen at the beginning. The main person does the last deed themselves.\n- The first sentence makes one curious. The last one can be seen or is said by somebody. It is no lesson.\nWrite only the story, without a title." + fault, None, steady=False) or ""
-            text = rename(unborrowed(unpreached(clean(raw), idea), [TALES[0], tale]), known, [TALES[0], tale])
+                           "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
+                           "- What counts in the end is seen at the beginning.\n- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
+            text = rename(unborrowed(unpreached(clean(raw), idea), [tale]), known, [tale])
             wrong = "It copies the example." if copied(raw, [tale], known) else self.unfilmable(raw, text, words, idea, told)
             if not wrong:
                 return self.sharpen(text, words, idea, told)
@@ -636,7 +649,7 @@ class Teller:
         still the same story, still a usable one, and better in what was counted."""
         if not (faults := weak(text, idea)):
             return text
-        raw = self.reads(self.role(self.tip), f"This story is filmed as an animated film at once:\n\n{text}\n\nThis is not good in it:\n" + "\n".join(f"- {f}" for f in faults[:2])
+        raw = self.reads(self.role(self.tip, not GENTLE.search(idea)), f"This story is filmed as an animated film at once:\n\n{text}\n\nThis is not good in it:\n" + "\n".join(f"- {f}" for f in faults[:2])
                          + f"\nWrite the whole story again, so that this is put right. Keep the same people, what happens and all that is good. About {words} words, sentences of at most 14 words, and who speaks is always named. "
                          "Write only the story, without a title.", None, steady=False) or ""
         new = rename(unpreached(clean(raw), idea), f"{idea} {told} {text}")

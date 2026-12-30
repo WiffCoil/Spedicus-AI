@@ -40,6 +40,7 @@ ARTICLE = r"(?:(?:the|an?|his|her|their|your|my|our|its|this|that|two|three|both
 COMES = r"(?:here|there|in|out|up|down|away|along|back) (?:comes?|came|stands?|sits?|goes|runs|flies|is|are) "
 PREPOSITION = r"\b(?:with|without|of|behind|under|over|near|to|for|at|by|from|like|about|than|beside|beyond|between|after|before) (?:[\w']+ )?$"
 MEETS = r"\b(?:hug(?:s|ged)?|kiss(?:es|ed)?|ask(?:s|ed)?|tells?|told|gives?|gave|show(?:s|ed)?|help(?:s|ed)?|meets?|met|greet(?:s|ed)?|thank(?:s|ed)?|followed|chased|caught|carried|found|visited|rescued|saved|follows?|chases?|catch(?:es)?|carr(?:y|ies)|push(?:es)?|pulls?|feeds?|wakes?|finds?|joins?|visits?|rescues?|saves?|tickles?|scares?|offers?|hands?|brings?|takes?|(?:walk|run|go|goe|sit|stand|play|talk|speak|dance|wave|say|laugh|look|smile|shout|bow|nod|whisper|sing|point|goodbye|talk|play|danc|smil|wav)(?:s|ed)?(?: \w+)? (?:to|with|at|beside|next to))\b"
+VANISHED = r"\b(?:it|they) (?:was|were|is|are|had) (?:\w+ )?(?:gone|missing|disappeared|vanished)\b"  # Nobody says the name of the thing, and it is just not there.
 ABSENT = r"\b(?:not|never|no|nothing|nobody|nowhere|without|lost|loses?|gone|missing|miss(?:es)?|forg[eo]ts?|remembers?|dreams?|imagines?|wish(?:es)?|wants?|needs?|look(?:s|ing)? for|search(?:es)?(?: for)?|waits? for|hop(?:es|ing) for|thinks? (?:of|about)|about|instead of|like an?|as \w+ as|if|afraid of|scared of|left|empty)\b|n't\b"
 LEAVES = (r"\b(?:goes|go|went|walk(?:s|ed)?|runs?|ran|flies|flew|drives?|drove|rides?|rode|sail(?:s|ed)?|swims?|swam|sneak(?:s|ed)?|storm(?:s|ed)?|march(?:es|ed)|hurr(?:ies|ied)|rush(?:es|ed)|slip(?:s|ped)?|crawl(?:s|ed)?|jump(?:s|ed)?) (?:\w+ )?(?:home|away|off|out|outside)\b(?! of (?:bed|breath|the (?:box|water|bed)))|\b(?:disappear(?:s|ed)?|vanish(?:es|ed)?|is gone|are gone|says? goodbye and)\b"
           r"|\b(?:leaves?|left)(?=\W*$| (?:for|without|through|again|forever|quietly|quickly|slowly|him|her|them|us|me|town)\b| (?:the|her|his|their) (?:house|room|party|town|castle|village|cave|kitchen|bedroom|school|office|shop|park|farm|forest|hospital|restaurant|garden|classroom)\b)")
@@ -48,7 +49,7 @@ MOVES = LEAVES + "|" + ENTERS + r"|\b(?:goes|go|went|walks?|runs?|flies|follows?
 PHONE = r"\b(?:tele)?phones?\b|\bdials?\b|\bhangs? up\b|\bradio\b|\bon the line\b|\bvideo call\b|\bcalls? (?:home|for help)\b|\b(?:answers|takes) the call\b"
 VOICE = r"\bvoices?\b|\b(?:from|calls?|shouts?|yells?|cries) (?:\w+ )?(?:outside|behind|upstairs|downstairs|below|above|inside|far away|somewhere|the other side)\b|\bthrough the (?:door|wall|window)\b|\bloudspeaker\b|\bon (?:the )?(?:tv|television)\b|\bbehind the (?:door|wall|curtain)\b|\bknocks?\b|\bdoorbell\b"
 POINTS = r"\b(?:look at|here(?:'s| is| are)|see|this|that|these|there(?:'s| is| are)|take|hold|catch|your|give me)\b"
-NIGHT = r"\b(?:midnight|(?:that|one|at|by|late at|in the middle of the|the next|the same) night|it (?:is|was|gets|got|grows|grew|becomes|became|turns) (?:\w+ )?(?:dark|night)|night (?:falls|comes|fell|came)|the moon (?:rises|shines|rose|shone|is (?:up|out|full))|the sun (?:sets|goes down|went down|is gone)|under the stars|(?:one|two|three|four) (?:o'clock )?in the morning)\b"
+NIGHT = r"\b(?:midnight|(?:lamps?|lights?|candles?|power) (?:went|goes|go) out|(?:that|one|at|by|late at|in the middle of the|the next|the same) night|it (?:is|was|gets|got|grows|grew|becomes|became|turns) (?:\w+ )?(?:dark|night)|night (?:falls|comes|fell|came)|the moon (?:rises|shines|rose|shone|is (?:up|out|full))|the sun (?:sets|goes down|went down|is gone)|under the stars|(?:one|two|three|four) (?:o'clock )?in the morning)\b"
 DAY = r"\b(?:(?:next|following|one|in the|by|this|that|early|sunny|same) (?:morning|afternoon)|the next day|at (?:dawn|sunrise|noon|lunch)|sunrise|the sun (?:rises|comes up|shines|rose|came up|is (?:up|out))|broad daylight|morning (?:comes|came))\b"
 DUSK = r"\b(?:dark|darkness|moon(?:light)?|stars?|shadows?|lantern|candle|torch|asleep|evening|bedtime|night)\b"
 JUMPS = r"\b(?:the )?next (?:day|morning|night|evening|week|year)\b|\b(?:hours|days|weeks|months|years|a (?:day|week|month|year)|an hour|minutes) (?:later|after|pass(?:es)?|go(?:es)? by)\b|\b(?:later|that (?:night|evening|morning|afternoon)|(?:^|[.,;] )in the morning|at (?:dawn|sunrise|noon|midnight)|when (?:spring|summer|autumn|winter|morning|night) comes)\b"
@@ -563,6 +564,8 @@ class Supervisor:
             left, right = self.order(self.get("who"), met, self.sided)
             self.seat(left, right, "missing", f"The line needs {met} as well", heir="")
         for name in things:
+            if not self.names(name) and re.search(VANISHED, self.say, re.I):
+                continue
             if name not in self.shown() and not (not self.names(name) and set(told.maybe) & {*self.shown(), *self.seen()}):
                 old = self.get("thing")
                 named = old and old in told.named and self.names(old)
@@ -600,7 +603,7 @@ class Supervisor:
             pointed = re.search(POINTS, line, re.I)
             named = [calls[m[1].lower()] for m in find.finditer(line)] if find and pointed and not re.search(ABSENT, line, re.I) and not line.rstrip().endswith("?") else []
         else:
-            named = [n for n in told.named if n not in told.absent]
+            named = [n for n in told.named if n not in told.absent and (self.names(n) or not re.search(VANISHED, self.say, re.I))]
         named = [n for n in dict.fromkeys(named) if self.is_thing(n) and n not in cartoon.HINTS.get(self.get("place"), "").split()]
         away = [n for n in named if re.search(rf"\bputs? (?:\w+ )?{re.escape(n)} (?:down|away|back)\b", line, re.I)]
         named = [n for n in named if n not in away] or named

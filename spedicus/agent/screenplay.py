@@ -123,14 +123,14 @@ ACTED = [("is stuck", r"(?:got|was|were|is|are) (?:stuck|trapped)"), ("hugs", r"
          ("calls", r"phoned|(?:picked up|answered|called on) the (?:tele)?phone|dial(?:s|led)"), ("cries", r"cr(?:ied|ies|ying)(?! out)|wept|weeps|sobb?(?:s|ed)"), ("laughs", r"laugh(?:s|ed|ing)?|giggle[sd]|chuckle[sd]"),
          ("knocks", r"knock(?:s|ed|ing)?(?! (?:over|down|off|\w+ (?:over|down|off)))"), ("locks the door", r"(?:lock(?:s|ed)|bolt(?:s|ed)|slam(?:s|med)|shuts?|closed) (?:\w+ ){1,2}door"),
          ("throws", r"throws?|threw|toss(?:es|ed)|hurl(?:s|ed)|fl(?:ung|ings)"), ("climbs", r"climb(?:s|ed|ing)?|scrambled up"), ("digs", r"digs?|dug|shovel(?:s|ed|led)"), ("falls", r"f[ea]ll(?:s|en)?|tripp?(?:s|ed)|slipp?(?:s|ed)|stumble[sd]|tumble[sd]"),
-         ("hides", r"hid(?:es|ing|den)?|ducked|crouche[sd]"), ("jumps", r"jump(?:s|ed|ing)?|leap(?:s|ed|t)?|hopp?(?:s|ed)"), ("panics", r"panic(?:s|ked)"),
+         ("hides", r"hid(?:es|ing|den)?|ducked|crawl(?:s|ed) (?:under|behind|beneath)|crouche[sd]"), ("jumps", r"jump(?:s|ed|ing)?|leap(?:s|ed|t)?|hopp?(?:s|ed)"), ("panics", r"panic(?:s|ked)|scream(?:s|ed)|shriek(?:s|ed)"),
          ("runs", r"r[au]n(?:s|ning)?|race[sd]|rush(?:es|ed)|hurr(?:ies|ied)|dash(?:es|ed)|chase[sd]|fled|flees|rode|rides"), ("pushes", r"push(?:es|ed|ing)?|shov(?:es|ed)"), ("pulls", r"pull(?:s|ed|ing)?|drag(?:s|ged)|tugg?(?:s|ed)|heave[sd]"),
-         ("gives", r"gives?|gave|handed|hands(?= (?:him|her|them|it|over|out|back|the|an?)\b)|offer(?:s|ed)|deliver(?:s|ed)"), ("eats", r"eats?|ate|took a bite|bit(?:es)?(?= into)|bites? into|chew(?:s|ed)|drank|drinks|sipp?(?:s|ed)|tast(?:es|ed)"),
+         ("gives", r"gives?|gave|handed|hands(?= (?:him|her|them|it|over|out|back|the|an?)\b)|offer(?:s|ed)|deliver(?:s|ed)"), ("eats", r"eats?|ate|took a (?:\w+ )?bite|bit(?:es)?(?= into)|bites? into|chew(?:s|ed)|drank|drinks|sipp?(?:s|ed)|tast(?:es|ed)"),
          ("cheers", r"cheer(?:s|ed|ing)?|danc(?:es|ed|ing)|clapp?(?:s|ed)|celebrate[sd]"), ("sits down", r"sat|sits(?: down)?"), ("points", r"point(?:s|ed)|switch(?:es|ed) (?:on|off)|show(?:s|ed)|press(?:es|ed)"),
          ("looks closely", r"search(?:es|ed|ing)?|examine[sd]|peer(?:s|ed)|stud(?:ies|ied)|inspect(?:s|ed)|look(?:s|ed)? (?:for|into|inside|under|behind|closely|through)|reads?|found"), ("shakes", r"shiver(?:s|ed|ing)?|trembl(?:es|ed|ing)|(?:shook|shakes|shaking)(?= with|[.,;]|$)"),
          ("thinks", r"thought|thinks|wonder(?:s|ed)|remember(?:s|ed)|decide[sd]|dream(?:s|ed|t)? of|planned"),
          ("holds", r"holds?|held|pick(?:s|ed) up|carr(?:ies|ied|ying)|grabb?(?:s|ed)|t(?:ook|akes)(?= (?:the|a|an|his|her|their|its|out|one)\b)|lift(?:s|ed)|fetch(?:es|ed)|stirr?(?:s|ed)|put(?:s)?|packed|raised|hung"),
-         ("walks", r"walk(?:s|ed|ing)?|went|goes|c[ao]mes?|stepp?(?:s|ed)|left|leaves|march(?:es|ed)|wander(?:s|ed)|cross(?:es|ed)|climbed out|set off|follow(?:s|ed)")]
+         ("walks", r"walk(?:s|ed|ing)?|(?:went|goes)(?! (?:red|pale|white|green|dark|out|cold|quiet|black|wrong|mad|still|wild|by|bang)\b)|c[ao]mes?|stepp?(?:s|ed)|left|leaves|march(?:es|ed)|wander(?:s|ed)|cross(?:es|ed)|climbed out|set off|follow(?:s|ed)")]
 # The same for an animal or a thing.
 MOVED = [("knocks at the door", r"knock(?:s|ed) (?:at|on)|r[ai]ngs? the (?:door)?bell"), ("explodes", r"explod(?:es|ed)|bursts?|blew up|blows up"), ("flies in", r"fl(?:ew|ies|y|own|uttered|utters)|swoop(?:s|ed)|soar(?:s|ed)|landed"),
          ("floats away", r"rose|rises|float(?:s|ed)|drift(?:s|ed)|sail(?:s|ed)|sw(?:am|ims)|blew away"), ("grows", r"gr[eo]w(?:s|n)?|swell(?:s|ed)|bigger|widened"), ("shrinks", r"shr[aiu]nks?|smaller"), ("melts", r"melt(?:s|ed)"),
@@ -152,6 +152,7 @@ KINDS = [("old woman", r"old woman|grandmother|grandma|granny"), ("old man", r"o
 OTHER = {"man": "woman", "old man": "old woman", "boy": "girl"}
 COMES = re.compile(r"\b(?:c[ao]mes? (?:in|into|back|home|running|along|out|up|round|through|down)|enter(?:s|ed)|arriv(?:es|ed)|appear(?:s|ed)|(?:walk|stepp?|ran|run|rush|burst|hurri?|climb|crept|marche?)(?:s|es|ed)? (?:in|into|through the door|inside)|joined|turned up|showed up|returned)\b", re.I)
 GOES = re.compile(r"\b(?:(?:left|leaves)(?= (?:the (?:house|room|village|shop|town|kitchen|castle|ship|cave|farm|school)|home|without|at (?:once|dawn|night)|for)\b| ?[.,;!]|$)|(?:went|goes|walk(?:s|ed)|r[au]ns?|hurried|rushed|drove|rode|flew|sailed|crept|limped|marched|stormed) (?:away|off|out|home)|set off|disappeared|fled)\b", re.I)
+GONE = re.compile(r"\b(?:was|were|is|are|had) (?:\w+ )?(?:gone|missing|disappeared|vanished)\b", re.I)
 LATER = re.compile(r"^\W*((?:the )?(?:next|following|same|that|one) (?:morning|day|night|evening|afternoon|week|year|spring|summer|autumn|winter)|(?:an hour|two hours|a week|days|weeks|years|a year|a month|months) later|at (?:noon|midnight|dawn|sunset|night)|in the (?:morning|evening|night)|by (?:morning|evening|noon|nightfall))\b", re.I)
 TONES = [("tense", r"\b(storm|scream\w*|dark|fire|fell|broke\w*|gone|lost|stuck|run|ran|danger\w*|too late|shook|cold|afraid|closed|locked|crash\w*)\b"), ("sad", r"\b(cried|tears|alone|lonely|empty|sad\w*|wept|died|goodbye|nobody|missed)\b"),
          ("upbeat", r"\b(laugh\w*|smil\w*|danced?|cheer\w*|warm|together|sang|won|hug\w*|home|party|wedding|bright)\b"), ("curious", r"\b(found|strange|door|key|map|secret|wonder\w*|opened|light|letter|suddenly|heard|egg|what)\b")]
@@ -717,7 +718,10 @@ class Play(cartoon.Cartoon):
         cut = self.tag(after.lstrip(" ,.;-"), sure)
         for part, near in ((cut[0] if cut else "", True), (lead, lead.endswith((",", ":")))):
             if near and part:
-                if found := self.named(part):
+                heard = re.match(rf"\W*(he|she|it|they) (?:\w+ly )?{SAYS}\b", part, re.I)  # "she told Lou": Lou only listens.
+                if heard and (found := self.named(part)):
+                    to = to | set(found)
+                elif found := self.named(part):
                     return found[0], True
                 if self.foreign and (found := re.search(r"\b(?:(er|il|\u00e9l|lui|hij|ele)|(sie|elle|ella|lei|zij|ela))\b", part, re.I)):
                     return last.get("he" if found[1] else "she") or here or self.other(talk) or next(iter(self.who), "narrator"), True
@@ -1125,6 +1129,8 @@ class Play(cartoon.Cartoon):
                 plan.update(does=act, told=True)
             else:
                 plan["does"] = wish if wish in PLAIN or wish in self.acts and plan["thing"] and wish in ("holds", "looks closely", "gives") else "stands"
+            if plan["does"] == "eats" and not plan["thing"] and same and before["who"] == main and not self.there.get(before["thing"], {}).get("alive"):
+                plan["thing"] = before["thing"]  # "She took a big bite", of what she has in her hand.
             if plan["does"] in ("holds", "eats", "throws") and not (plan["thing"] and not self.there.get(plan["thing"], {}).get("alive")):
                 plan.update(does="stands" if plan["does"] == "holds" else "points" if plan["does"] == "throws" else "stands", told=False)
             if plan["does"] == "hugs" and plan["with"]:
@@ -1142,6 +1148,11 @@ class Play(cartoon.Cartoon):
                 word = moved or word
             if plan["who"] != "nobody":
                 plan["does"] = row["c_does"] if row.get("c_does") in PLAIN else "stands"
+        if plan["thing"] and plan["thing"] not in self.who and not speaks and (gone := GONE.search(say)):  # The box is not to be seen when the line says that it is gone. Whoever finds that out is.
+            seen = plan["who"] if plan["who"] != "nobody" else before["who"] if before else "nobody"
+            if person(seen):
+                plan.update(who=seen, thing="", also="", thing_does="", does="points" if plan["does"] == "holds" else plan["does"], feels="surprised", told=False)
+                word = gone[0]
         if plan["with"]:
             wish = row.get("f_with_does") or "stands"
             plan["with_does"] = wish if wish in PLAIN | {"sits down"} and not (speaks and wish == "points") else "hugs" if plan["does"] == "hugs" and "hugs" in self.acts else "stands"
