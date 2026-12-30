@@ -402,7 +402,11 @@ do, how they feel, what the camera does. You get the same kind of folder as for 
 - The first cartoon installs a drawing program (Chrome without a window, 110 MB) next to the voices and the editor. It gets one page
   from Spedicus itself and nothing from the internet.
 - The stories are made up. For facts, ask for a short video, which looks them up and checks them.
-- It takes 10 to 40 minutes, depending on your graphics card. A bigger model tells better stories.
+- You can watch it while he still makes it. As soon as the first lines have a picture and a voice, the film plays in the chat, drawn by your own browser, and
+  goes on as new scenes arrive. If you are faster than he is, it says that the next scene is being drawn. Loading the page again does not stop the film. If the page
+  stays closed for a minute and a half, he stops. A film in the usual drawn or painted look can be watched like this, but not a solid (3D) one or one without words.
+- The video to keep, with music and sounds, takes 10 to 40 minutes, depending on your graphics card. It then takes the place of the first one, but
+  not while you are watching. A bigger model tells better stories.
 
 ## Animated stories
 

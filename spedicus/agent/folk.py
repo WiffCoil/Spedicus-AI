@@ -122,7 +122,7 @@ def cast(film, lines, known):
     said = "\n".join(l["say"] for l in lines)
     found = film.ask("You choose the actors for a short cartoon by filling in a form.", ASK.format(known=", ".join(n for n in known if n != "nobody"), most=MOST) + f"\n\nThe story:\n{said}",
                      form(people=rows(form(a_name=str, **FIELDS), 0, MOST)))["people"]
-    acting = {n.split()[-1] for n in getattr(film, "drawn", None) or ()}  # An otter that plays along already is no person too.
+    acting = {n.split()[-1] for n in (*(getattr(film, "drawn", None) or ()), *getattr(film, "undrawn", ()))}  # An otter that plays along already is no person too.
     heard, names = f" {re.sub(r'[^a-z-]+', ' ', said.lower())} ", []
     for name in film.folk.ready:  # Who is named and there already costs nothing.
         if name not in known and re.search(rf"\b{re.escape(name)}s?\b", heard):

@@ -180,6 +180,11 @@ class CartoonTests(Base):
         self.assertEqual(cartoon.doing("So you throw a pillow at it to stop the hug."), "throws")
         self.assertEqual(cartoon.doing("The sock grabs your hand."), "")
         self.assertEqual([cartoon.place_of(say) for say in ("It fills the space where you were.", "It floats into space.", "You land on the moon.")], ["", "space", "space"])
+        ways = {"cave": ("You live in a cave in the woods.", "You walk to the cave."), "": ("You cave in and buy it.", "Don't cave in!", "Ship it!", "They ship it to you.", "He ships it to Rome.", "The stock market crashes.", "You put it on the market."),
+                "ship": ("The ship sinks.", "You run to the ship to hide.", "The ship that they love is old.", "You steer the ship and sing."), "market": ("You go to the market.", "The market is full of people.")}
+        for place, lines in ways.items():  # The same word, and something else is meant.
+            for say in lines:
+                self.assertEqual(cartoon.place_of(say), place, say)
         film = self.cartoon(lambda request, shape: SHOT)
         film.trouble, cast = "pirate", {"pirate": {"alive": True, "looks": ""}, "worm": {"alive": True, "looks": ""}}
         self.assertEqual((film.actors(cast), list(cast), film.players), ({"pirate": "pirate"}, ["worm"], ("pirate",)))  # He is a person, not a picture of one as well.

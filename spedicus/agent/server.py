@@ -6,11 +6,13 @@ import mimetypes
 import os
 import re
 import sqlite3
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import personality, transfers
+from . import live, personality, transfers
 from .boss import Boss
 from .ear import Ear, EarError
 from .mouth import VOICES, Mouth
@@ -18,6 +20,7 @@ from .guests import Desk
 from .llm import ModelError
 from .savefile import MAX_BYTES, SaveError
 from .schedule import Schedule
+from .stage_worker import FILES, STAGE
 from .transfers import Transfer
 from .update import UpdateError, Updates
 from .world import World
@@ -28,6 +31,7 @@ FONT = PAGE.with_name("font.woff2")
 WORLD, THREE = PAGE.with_name("world.html"), PAGE.with_name("three")
 MAX_UPLOAD = 2_000_000_000
 MAX_REQUEST = 1_000_000
+AWAY = 90  # Seconds without a word from the page after which it counts as closed. A page in the background may speak only once a minute.
 
 
 class Server(ThreadingHTTPServer):
@@ -43,6 +47,8 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
     schedule = Schedule(agent, desk, agent.toolbox.home / "schedule.json")
     saves, ear = agent.toolbox.home / "saves", Ear(agent.toolbox)
     mouth = Mouth(agent.toolbox)
+    show = agent.toolbox.live = live.Show()  # The film that can be watched while it is made.
+    heard = [time.monotonic()]  # When the page last asked for something.
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -114,13 +120,15 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 "voices": {name: about[:2] for name, about in VOICES.items()}, "online": agent.toolbox.online, "busy": desk.lock.locked() and not desk.guest,
                 "suggestions": suggestions.list() if suggestions else [],
                 "speed": agent.llm.speed, "on_card": agent.llm.on_graphics_card(),
-                "chat": agent.chat, "private": agent.toolbox.private, "manner": agent.manner, "chat_folder": agent.folder, "messages": list(agent.shown), "leak": agent.leak, "youtube": agent.toolbox.youtube.connected, "tiktok": agent.toolbox.tiktok.connected, "schedule": schedule.brief(),
+                "live": show.brief(), "chat": agent.chat, "private": agent.toolbox.private, "manner": agent.manner, "chat_folder": agent.folder, "messages": list(agent.shown), "leak": agent.leak, "youtube": agent.toolbox.youtube.connected, "tiktok": agent.toolbox.tiktok.connected, "schedule": schedule.brief(),
                 "chats": agent.chats.list() if agent.chats else []})
 
         def do_GET(self):
             if not self._from_our_page():
                 return
             url = urlsplit(self.path)
+            if url.path in ("/api/state", "/api/transfers") or url.path.startswith("/live/"):
+                heard[0] = time.monotonic()
             if url.path == "/":
                 self._send(200, PAGE.read_bytes(), "text/html")
             elif url.path == "/api/state":
@@ -132,6 +140,8 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 name = url.path[len("/three/"):]
                 file = next((f for f in THREE.rglob("*.js") if f.relative_to(THREE).as_posix() == name), None)
                 self._send(200, file.read_bytes(), "text/javascript") if file else self._send(404, {"error": "Not found"})
+            elif url.path.startswith("/live/"):
+                self._live(url)
             elif url.path == "/api/world":
                 self._send(200, world.view(parse_qs(url.query).get("have", [""])[0]))
             elif url.path == "/api/world/model":
@@ -189,6 +199,32 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                 self._send(200, agent.chats.list(parse_qs(url.query).get("q", [""])[0][:200]))
             else:
                 self._send(404, {"error": "Not found"})
+
+        def _live(self, url):
+            """The film that is being made, for the player in the chat; see live.py. Everything has a number, so nothing here is the name of a file."""
+            if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):  # Another site could not read it, but could play the voices.
+                return self._send(403, {"error": "Only Spedicus's own page can use this."})
+            stage, own = re.fullmatch(r"/live/stage/([a-z]+\.(?:js|css))", url.path), {"Cross_Origin_Resource_Policy": "same-origin"}
+            if stage and (stage[1] in FILES or stage[1] in ("live.js", "live.css")):
+                return self._send(200, (STAGE / stage[1]).read_bytes(), "text/css" if stage[1].endswith("css") else "text/javascript", **own)
+            asked = re.fullmatch(r"/live/([0-9a-f]{32})/(?:(film)|part/(\d{1,4}))?", url.path)
+            reel = asked and show.find(asked[1])
+            if not reel:
+                return self._send(404, {"error": "That film is no longer here."})
+            if asked[2]:
+                have = parse_qs(url.query).get("have", [""])[0]
+                news = reel.view(int(have) if re.fullmatch(r"\d{1,6}", have) else -1)
+                try:
+                    return self._send(200, news, **own)
+                except OSError:  # It waited for something new, and the page was closed meanwhile.
+                    return None
+            if asked[3]:
+                part = reel.parts[int(asked[3])] if int(asked[3]) < len(reel.parts) else None
+                return self._send(200, *part, **own) if part else self._send(404, {"error": "Not found"})
+            # The story was written by a model, and may name anything. The player only draws it, and could not reach the rest of this server if it tried.
+            here = f"http://{self.headers['Host']}/live/"
+            self._send(200, (STAGE / "live.html").read_bytes(), "text/html", X_Frame_Options="SAMEORIGIN", Referrer_Policy="no-referrer", Content_Security_Policy=
+                       f"default-src 'none'; script-src {here}stage/; style-src {here}stage/; connect-src {here}{reel.id}/; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'", **own)
 
         def do_POST(self):
             if not self._from_our_page():
@@ -269,6 +305,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                         try:
                             if agent.toolbox.private:
                                 agent.reset()
+                                show.clear()
                         finally:
                             desk.leave()
                 return self._send(200, {})
@@ -312,6 +349,8 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                     agent.delete()
                 else:
                     agent.delete(chat)
+                if self.path != "/api/edit":  # Another chat, or none.
+                    show.clear()
                 self._state()
             except KeyError:
                 self._send(404, {"error": "That chat no longer exists."})
@@ -514,7 +553,20 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             self._send(200, {"name": target.name})
 
         def _chat(self, text, think, aloud=False):
-            self._stream(agent.ask(text, think, aloud), agent.stop)
+            self._stream(agent.ask(text, think, aloud), self._gone)
+
+        def _gone(self):
+            """The page was closed, so nobody can press Stop. But a film that can be watched goes on if the page was only loaded again."""
+            turn = agent.toolbox.turn
+            if agent.toolbox.private or not show.reel or show.reel.over:
+                return agent.stop()
+
+            def watch():
+                while agent.working and agent.toolbox.turn == turn:
+                    if time.monotonic() - heard[0] > AWAY:
+                        return agent.stop()
+                    time.sleep(0.5)
+            threading.Thread(target=watch, daemon=True).start()
 
         def _stream(self, events, gone=lambda: None):
             self.send_response(200)
@@ -525,10 +577,12 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             for event in events:
                 if not watching:
                     continue  # Let the agent finish stopping cleanly.
+                if event["type"] == "progress" and show.reel:
+                    event = {**event, "live": show.brief()}
                 try:
                     self.wfile.write(json.dumps(event).encode() + b"\n")
                     self.wfile.flush()
-                except OSError:  # The page was closed, so nobody can press Stop.
+                except OSError:  # The page was closed.
                     watching = False
                     gone()
 

@@ -6,10 +6,14 @@ the same voice: a [voice, pitch] for each line, where 1.2 sounds smaller and 0.9
 Writes 0.wav, 1.wav and so on, without other silence at the ends, and prints for each how many
 seconds it lasts, all quiet included, and where the pauses in it are. The quiet around it is told as
 a pause from 0, and as one that reaches past the end; shorts.word_times keeps the words out of both.
+
+With "along" in place of "lines", the lines come while it runs, each as {"say", "voice", "way"} in a file of its own:
+0.say, 1.say and so on, and "null" after the last one. What is printed about a line is then in 0.json as soon as it can be heard.
 """
 import json
 import os
 import sys
+import time
 import wave
 from pathlib import Path
 
@@ -50,21 +54,37 @@ def save(file, sound, rate, np):
         out.writeframes((np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes())
 
 
+def coming(out):
+    """The lines that are written by another program at the same time. After half an hour without one, that program is gone."""
+    number = 0
+    while True:
+        file, late = out / f"{number}.say", time.monotonic() + 1800
+        while not file.exists():
+            if time.monotonic() > late:
+                sys.exit("No more lines came.")
+            time.sleep(0.03)
+        if (line := json.loads(file.read_text(encoding="utf-8"))) is None:
+            return
+        yield line["say"], line["voice"], line["way"]
+        number += 1
+
+
 def main(addon, job, out):
     job, out = (Path(p).resolve() for p in (job, out))
     kokoro = load(addon)
     import numpy as np
     job = json.loads(job.read_text(encoding="utf-8"))
     voices = [v for v in kokoro.get_voices() if v[0] in LANGUAGES]
-    cast = []
-    for name, pitch in job.get("cast") or [(job["voice"], 1)] * len(job["lines"]):
+
+    def known(name):
         voice = next((v for v in voices if name.lower() in (v, v[3:])), None)
         if not voice:
             sys.exit(f"There is no voice called {name}. Choose from: {', '.join(v[3:] for v in voices)}")
-        cast.append((voice, pitch))
-    ways, done = job.get("ways") or [{}] * len(job["lines"]), []
-    for number, line in enumerate(job["lines"]):
-        (voice, pitch), way = cast[number], ways[number] or {}
+        return voice
+    along, lines, done = job.get("along"), job.get("lines", []), []
+    cast = [(known(name), pitch) for name, pitch in job.get("cast") or [(job["voice"], 1)] * len(lines)]
+    for number, (line, (voice, pitch), way) in enumerate(coming(out) if along else zip(lines, cast, job.get("ways") or [{}] * len(lines))):
+        voice, way = known(voice) if along else voice, way or {}
         sound, rate = kokoro.create(line, voice=voice, speed=job["speed"] / pitch * way.get("speed", 1), lang=LANGUAGES[voice[0]])
         if pitch != 1:  # Played faster it is higher; it was spoken slower to make up for that.
             sound = np.interp(np.arange(0, len(sound) - 1, pitch), np.arange(len(sound)), sound)
@@ -80,6 +100,9 @@ def main(addon, job, out):
             sound = np.pad(sound * min(way.get("gain", 1), 0.97 / np.abs(sound).max()), (before, after))
         save(out / f"{number}.wav", sound, rate, np)
         done.append({"lasts": len(sound) / rate, "pauses": quiet})
+        if along:  # Under another name first, so that nobody reads half of it.
+            (out / f"{number}.part").write_text(json.dumps(done[-1]), encoding="utf-8")
+            (out / f"{number}.part").replace(out / f"{number}.json")
     print(json.dumps(done))
 
 

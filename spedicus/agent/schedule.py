@@ -262,6 +262,7 @@ class Schedule:
     def _box(self):
         """The same tools, but nothing of it gets into the chat that is open."""
         box = copy.copy(self.agent.toolbox)
+        box.live = None  # Nobody waits for these films in the chat.
         box.made, box.said, box.refused, box.wished, box.asked, box.turn, box.chat, box.tell = [], [], {}, {}, "", 0, None, self._tell
         return box
 

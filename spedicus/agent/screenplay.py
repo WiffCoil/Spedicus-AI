@@ -729,6 +729,8 @@ class Play(cartoon.Cartoon):
         self.stretch = 0
         return super().direct(lines, cast)
 
+    direct.along, ahead = True, True  # It can be watched scene by scene. All that plays in it is there before, because several lines are directed with one question.
+
     def turning_point(self, lines):
         """The number of the line in the second half with which everything turns, or None. The music holds its breath before it."""
         def weight(n):

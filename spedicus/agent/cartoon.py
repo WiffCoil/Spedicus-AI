@@ -14,7 +14,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import addons, paint, realistic, shorts, sound, styles
+from . import addons, live, paint, realistic, shorts, sound, styles, voices
 from .library import words
 
 ENDING = "Subscribe for more."
@@ -208,9 +208,18 @@ def shot_form(things, done={}, people=PEOPLE, acts=ACTS, moves=MOVES, places=PLA
                 h_thing_does=left["h_thing_does"], i_thing_feels=FEELINGS, j_size=SIZES, k_camera=left["k_camera"], l_word=str, m_shout=str)
 
 
+# Where the word for a place means something else. "They ship it" is on no ship, but "the ship that they love" is.
+ELSE = {"cave": r"\b(?:you|i|we|they|to|will|would|could|can|might|may|must|should|do|not|never|finally|almost|always|and|then|just|[a-z]+['\u2019](?:t|ll|d)) cave in\b",
+        "ship": r"\b(?:you|i|we|they|will|would|could|can|must|should|not|never|please|just|and|to|[a-z]+['\u2019](?:t|ll|d)) ship (?!and\b)\w|^\W*ship (?:it|them|this|that|him|her|me|us|your|my|the|a|out)\b|\bjump(?:s|ed|ing)? ship\b|\bship out\b",
+        "ships": r"\b(?:he|she|it|who|that|shop|store|company|factory|everybody|nobody) ships (?:it|them|this|that|him|her|me|us|you|your|my|his|the|a|an|out|for)\b|\bfree\b.*\bships\b",
+        "market": r"\b(?:stock|housing|job|labou?r|black|free|bull|bear|money|crypto|bond|dating|property|real estate|world|(?:on|off|corners?|cornered) the) market\b"
+                  r"|\b(?:to|you|we|they|can|must) market (?:it|them|this|that|your|my|the|a)\b|\bmarket (?:shares?|value|price|research|crash\w*|crisis|analysts?|forces|leader)\b"}
+
+
 def place_of(line, hints=HINTS):
     """The place that a line names, or ""."""
     said = set(shorts.bare(line).split())
+    said -= {word for word, other in ELSE.items() if word in said and re.search(other, line, re.I)}
     if "space" in said and not re.search(r"\b(in|into|to|from|through|outer) space\b", line, re.I):
         said.discard("space")  # "It fills the space where you were" is not on the moon.
     return next((place for place, hints in hints.items() if said & set(hints.split())), "")
@@ -219,6 +228,11 @@ def place_of(line, hints=HINTS):
 def one(word):
     """Without the s at the end: cats is cat, but glass stays glass."""
     return re.sub(r"(?<=[^s])s$", "", word)
+
+
+def named(shot):
+    """All words that a shot consists of, also inside of what it holds. The names of the things to draw are among them."""
+    return {shot} if isinstance(shot, str) else {w for v in (shot.values() if isinstance(shot, dict) else shot) for w in named(v)} if isinstance(shot, (dict, list, tuple, set)) else set()
 
 
 def worn_out(lines, allowed=""):
@@ -470,6 +484,9 @@ class Cartoon(shorts.Line):
     toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
     sounds = SOUNDS
     tale = None  # Who acts in a story without words; see silent.py.
+    reel = voices = None  # The film as it is shown while it is made, and the lines that are recorded meanwhile; see live.py.
+    voicing, directed = {}, ()  # {name: (voice, pitch)} if this film gives everybody a voice of their own, see voices.py; and all its shots once they are chosen.
+    undrawn, packed = (), None  # Things that are drawn once a scene needs them, and the painted people that were packed for the stage.
 
     # 1. The story
 
@@ -810,8 +827,12 @@ class Cartoon(shorts.Line):
         if self.toon or self.solid or not self.folk:
             return {}
         from . import puppets
+        self.packed = {} if self.packed is None else self.packed
         names = dict.fromkeys(n for shot in shots for n in (shot.get("who"), shot.get("with"), *(shot.get("crowd") or {}).get("who", ())) if n and n != "nobody")
-        return {name: puppets.pack(folder) for name in names if (folder := self.puppet(name))}
+        for name in names:  # Each scene that is shown while the film is made asks for its people, and at the end the film asks for all of them.
+            if name not in self.packed:
+                self.packed[name] = puppets.pack(folder) if (folder := self.puppet(name)) else None  # Painting somebody is tried once for each film.
+        return {name: self.packed[name] for name in names if self.packed[name]}
 
     def crew(self):
         """Everybody who can play along."""
@@ -841,6 +862,33 @@ class Cartoon(shorts.Line):
         more = [*more, *(name for name in self.players if name not in (*self.people, *more))]
         self.people = [*self.people[:-1], *more, "nobody"]
 
+    def draw_for(self, names, cast):
+        """Draw those of these things that are not drawn yet. Returns whether one of them is left out of the film."""
+        out = False
+        for name in [n for n in self.undrawn if n in names]:
+            self.undrawn.remove(name)
+            self.box.tell(f"3. Drawing {self.many - len(self.undrawn)} of {self.many}: the {name}.")
+            shapes, known = self.draw_thing(name, cast[name]["looks"], cast[name]["alive"])
+            if shapes and (known or name == self.trouble or cast[name]["alive"]):
+                self.drawn[name] = shapes
+            else:  # A drawing that nobody can name only confuses. The one who makes the trouble is shown instead.
+                cast.pop(name)
+                out = True
+            if shapes and not known and name in cast:
+                self.notes.append(f"I am not sure that my drawing of the {name} can be recognized.")
+        return out
+
+    @property
+    def along(self):
+        """Whether the director of this kind of film shows every scene as soon as it is chosen; see below. One that was written without knowing of it does not."""
+        return getattr(type(self).direct, "along", False)
+
+    def publish(self, lines, shots):
+        """Let whoever has the page open see the scenes so far. A director that comes along calls it after every line, with all shots until then."""
+        if self.reel:
+            self.voices.give(self.voice_job(lines[:len(shots)], self.voice, shots))
+            self.reel.direct(lines, shots, self.puppets(shots))
+
     def direct(self, lines, cast):
         """What is seen during each line."""
         ways = {"people": self.people, "acts": self.acts, "moves": self.moves, "places": self.places}
@@ -867,11 +915,18 @@ class Cartoon(shorts.Line):
             if seen and re.search(r"\bleft\b.*\ball night", lines[number - 2]["say"], re.I):
                 seen = {**seen, "night": False}  # What was out all night is found in the morning.
             shot = self.shot(made, line, cast, seen)
+            while self.undrawn and self.draw_for(named(shot), cast):  # Something in it could not be drawn, so something else is shown.
+                shot = self.shot(made, line, cast, seen)
             wearing = list(dict.fromkeys([*wearing, *put_on(line["say"])]))
             if set(shot["also"].split()) & set(wearing):  # It is on its head already.
                 shot["also"] = ""
             shots.append(({**shot, "wears": wearing if shot["thing"] == self.trouble else []}, made))
+            if self.along:
+                self.publish(lines, [shot for shot, _ in shots])
         return [shot for shot, _ in shots]
+
+    direct.along = True  # It publishes every scene as soon as it is chosen. Without this mark, all scenes are shown together at the end.
+    ahead = False  # Whether everything has to be drawn before the first scene, because the director must know what there is. Otherwise each thing is drawn for the first scene that needs it.
 
     def shot(self, made, line, cast, before):
         """A choice that was made, put right where it cannot be drawn or where it repeats the last one."""
@@ -972,13 +1027,21 @@ class Cartoon(shorts.Line):
 
     # 5. Voices, filming and sound
 
+    def voice_job(self, lines, voice, shots=()):
+        """Who says each line, and how, if the film says how its scenes feel. The voices of the other films stay as they were."""
+        mine = self.folk.voices() if self.folk else {}
+        cast = [(voice, 1) if l["who"] == "narrator" else self.voicing.get(l["who"]) or VOICES.get(l["who"]) or mine.get(l["who"]) or VOICES["thing"] for l in lines]
+        ways = {"ways": voices.ways(lines, shots)} if len(shots) == len(lines) and any(s.get("mood") for s in shots) else {}
+        return {"voice": voice, "speed": shorts.SPEED, "cast": cast, "lines": [l["say"] for l in lines], **ways}
+
     def speak(self, lines, voice):
         self.box.tell("5. Recording the voices.")
-        mine = self.folk.voices() if self.folk else {}
-        cast = [(voice, 1) if l["who"] == "narrator" else VOICES.get(l["who"]) or mine.get(l["who"]) or VOICES["thing"] for l in lines]
-        job = self.temp / "voice.json"
-        job.write_text(json.dumps({"voice": voice, "speed": shorts.SPEED, "cast": cast, "lines": [l["say"] for l in lines]}), encoding="utf-8")
-        spoken = json.loads(addons.work(self._addon("voice"), "voice", job, self.temp, stopping=self.box.stopping))
+        what, job = self.voice_job(lines, voice, self.directed), self.temp / "voice.json"
+        spoken = self.voices.of(what) if self.voices else None  # Most of it is there already, if the film is watched while it is made.
+        if not spoken:
+            self._go_on()
+            job.write_text(json.dumps(what), encoding="utf-8")
+            spoken = json.loads(addons.work(self._addon("voice"), "voice", job, self.temp, stopping=self.box.stopping))
         if (length := sum(v["lasts"] + shorts.GAP for v in spoken)) > shorts.MOST:
             raise shorts.ShortError(f"The story takes {length:.0f} seconds to say, and the most is {shorts.MOST}.")
         return spoken
@@ -1058,7 +1121,11 @@ class Cartoon(shorts.Line):
         return {"title": " ".join(made["title"].split()).strip('"')[:90], "caption": f"{made['caption'].strip()}\n\n{MADE_BY}", "hashtags": made["hashtags"], "lines": lines}
 
     def make(self, idea, seconds, voice, music, channel=""):
-        """The whole way, from an idea to a folder with a video that is ready to post."""
+        """The whole way, from an idea to a folder with a video that is ready to post. Whoever has the page open can watch it from the first scenes on."""
+        with live.follow(self):
+            return self.produce(idea, seconds, voice, music, channel)
+
+    def produce(self, idea, seconds, voice, music, channel):
         self.topic, self.book, self.drawn = idea, Sketchbook(self.box.home), {}
         wishes = [f for f in self.box.facts() if re.search(r"\b(videos?|cartoons?|films?|shorts|draw\w*|stor(y|ies)|funny|jokes?)\b", f, re.I)][:8]
         self.kept_wishes = "\nWhat the user told you to keep to:\n" + "\n".join(f"- {f}" for f in wishes) if wishes else ""
@@ -1068,27 +1135,35 @@ class Cartoon(shorts.Line):
         cast = self.cast(lines)
         there = self.actors(cast)
         lines = [{**line, "who": there.get(line["who"], line["who"])} for line in lines]
-        shown = list(cast)
-        for number, name in enumerate(shown, 1):
-            self.box.tell(f"3. Drawing {number} of {len(shown)}: the {name}.")
-            shapes, known = self.draw_thing(name, cast[name]["looks"], cast[name]["alive"])
-            if shapes and (known or name == self.trouble or cast[name]["alive"]):
-                self.drawn[name] = shapes
-            else:  # A drawing that nobody can name only confuses. The one who makes the trouble is shown instead.
-                cast.pop(name)
-            if shapes and not known and name in cast:
-                self.notes.append(f"I am not sure that my drawing of the {name} can be recognized.")
+        self.undrawn, self.many = list(cast), len(cast)
+        if self.ahead or not (self.reel and self.along):
+            self.draw_for(set(cast), cast)
         self.gather(lines)
+        self.voice = voice
+        if self.reel:  # Its model loads while the first scene is chosen.
+            self.voices = live.Voices(self, voice)
+            self.voices.start()
         shots = self.direct(lines, cast)
+        self.undrawn = ()  # What no scene shows is not drawn.
         lines = [*lines, {"say": self.ending, "who": "narrator"}]
         shots.append(self.goodbye(channel))
-        script = self.wrap(idea, lines)
+        self.publish(lines, shots)
+        script, self.directed = self.wrap(idea, lines), shots
         spoken = self.speak(lines, voice)
-        mood = "" if music in ("none", "effects") else music if music in sound.MUSIC else "upbeat"
+        if self.reel:
+            for number, said in enumerate(spoken):
+                self.reel.hear(number, said, (self.temp / f"{number}.wav").read_bytes())
+            self.reel.whole()
+        mood = self.mood(music, shots)
         self.box.rest()  # Drawing thousands of pictures needs the memory that the chat model holds. It loads again by itself.
         video, length = self.film(lines, shots, spoken, mood)
         self.inspect(video, length)
         return self.pack(script, video, []), script, length
+
+    def mood(self, music, shots):
+        """The music for mix(). "auto" follows the scenes if they say how they feel."""
+        told = music == "auto" and any(s.get("mood") for s in shots)
+        return "" if music in ("none", "effects") else music if told or music in sound.MUSIC else "upbeat"
 
     def goodbye(self, channel):
         """The last picture: subscribe, with the name of the channel and its picture if there is one."""
