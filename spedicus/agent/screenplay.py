@@ -5,9 +5,13 @@ that can be counted out and costs nothing. The model does what needs understandi
 it happens, what of a long story goes into a short film, and what is seen during each line. Whatever it answers is checked, and
 for everything that it answers badly there is a plain way without it, so that a film always comes out.
 """
+import json
 import re
+import time
+import traceback
+import unicodedata
 
-from . import cartoon, continuity, folk, realistic, shorts, silent, sound, stories, voices
+from . import cartoon, continuity, folk, llm, realistic, shorts, silent, sound, stories, voices
 
 form, rows = cartoon.form, cartoon.rows
 LONGEST = 3000  # Words of a story that he reads for one film. That is as much as he writes himself, and fits into what a small model sees at once.
@@ -16,13 +20,15 @@ SAYS_MOST, TELLS_MOST = 14, 16  # Words in one line. A line is one picture, and 
 AT_ONCE = 10  # Lines that are directed with one question.
 MOODS = ["calm", "curious", "upbeat", "tense", "sad"]
 CAPTION = 24  # Letters on a card.
+ASKED = {"people": "who is in it", "scenes": "where it happens", "lines": "the lines of a scene", "shots": "what is seen", "a_title": "the title"}  # What a question was for, by a field of its form.
+DEAF = 3  # After so many calls in a row without a connection to the model he stops asking, and finishes the film without it.
 ROLE = "You make short animated films out of stories. You do each task by filling in a form, and you never change what happens in the story."
 
 WHO = """Who plays in this story? At most {parts}, the most important first, and at most {people} of them people. Only those who do or say something in it.
 - "a_name": the name, exactly as the story writes it. If there is no name, the word for them, such as "grandmother" or "fox".
 - "b_is": man, woman, old man, old woman, boy, girl, animal, or thing (one that acts or talks like somebody).
-- "c_what": what they are in one plain word, such as baker, sister, mouse or teapot.
-- "d_looks": for an animal or a thing, its colors and what is special, in at most 8 words.
+- "c_what": what they are in one plain English word, such as baker, sister, mouse or teapot.
+- "d_looks": for an animal or a thing, its colors and what is special, in at most 8 English words.
 - the other fields: how a person looks. What the story says about it comes first. Give everybody other colors, so that one can tell them apart.
 "things": up to {props} objects that somebody uses, wants or loses in the story, each in one or two plain words, such as "jar" or "sled". The most important first. No furniture, no rooms, no food that is only mentioned.
 
@@ -86,13 +92,30 @@ An example, from another film:
 
 SAYS = (r"(?:said|says|ask(?:s|ed)|call(?:s|ed)|cr(?:ies|ied)|shout(?:s|ed)|whisper(?:s|ed)|answer(?:s|ed)|repl(?:ies|ied)|mutter(?:s|ed)|mumbl(?:es|ed)|murmur(?:s|ed)|yell(?:s|ed)|sigh(?:s|ed)|begs|begged|scream(?:s|ed)|growl(?:s|ed)"
         r"|squeak(?:s|ed)|add(?:s|ed)|grumbl(?:es|ed)|snap(?:s|ped)|gasp(?:s|ed)|insist(?:s|ed)|agree(?:s|d)|explain(?:s|ed)|went on|goes on|continue(?:s|d)|warn(?:s|ed)|promise(?:s|d)|croak(?:s|ed)|chirp(?:s|ed)|purr(?:s|ed)|bark(?:s|ed)"
-        r"|roar(?:s|ed)|sob(?:s|bed)|told|tells|thought|thinks|hiss(?:es|ed)|bellow(?:s|ed)|rumbl(?:es|ed)|repeat(?:s|ed)|laugh(?:s|ed)|hum(?:s|med)|sang|sings|wonder(?:s|ed))")
-TAG = re.compile(rf"((?:[\w'-]+,? ){{0,5}}?{SAYS}(?: (?!(?:and|but|as|while|then|when|until|because)\b)[\w'-]+){{0,5}})[,;]?(?: (and|but|then|as|while) (.+?))?[.!?]*$", re.I)
+        r"|roar(?:s|ed)|sob(?:s|bed)|told|tells|thought|thinks|hiss(?:es|ed)|bellow(?:s|ed)|rumbl(?:es|ed)|repeat(?:s|ed)|laugh(?:s|ed)|hum(?:s|med)|sang|sings|wonder(?:s|ed)"
+        r"|boom(?:s|ed)|inquire[sd]|enquire[sd]|stammer(?:s|ed)|stutter(?:s|ed)|admit(?:s|ted)|sniffle[sd]|venture[sd]|announce[sd]|declare[sd]|suggest(?:s|ed)|protest(?:s|ed)|plead(?:s|ed)|pled|demand(?:s|ed)|exclaim(?:s|ed)|remark(?:s|ed)|respond(?:s|ed)"
+        r"|snort(?:s|ed)|groan(?:s|ed)|moan(?:s|ed)|wail(?:s|ed)|whine[sd]|whimper(?:s|ed)|shriek(?:s|ed)|holler(?:s|ed)|tease[sd]|joke[sd]|confess(?:es|ed)|grunt(?:s|ed)|sneer(?:s|ed)|scoff(?:s|ed)|urge[sd]|bleat(?:s|ed)|beep(?:s|ed)|chime[sd]|squeal(?:s|ed)"
+        r"|(?<=\bI )(?:say|ask|call|cry|shout|whisper|answer|reply|yell|think|tell)|(?<=\b[Yy]ou )(?:say|ask|call|cry|shout|whisper|answer|reply|yell|think|tell)|(?<=\b[Tt]hey )(?:say|ask|call|cry|shout|whisper|answer|reply|yell))")
+SHORTENED = r"\b(?:Mr|Mrs|Ms|Dr|St|Prof|Capt|Sr|Sra)\."  # The period in it ends no sentence.
+TAG = re.compile(rf"((?:(?:{SHORTENED}|[\w'-]+),? ){{0,5}}?{SAYS}(?: (?!(?:and|but|as|while|then|when|until|because)\b)(?:{SHORTENED}|[\w'-]+)){{0,5}})[,;]?(?: (and|but|then|as|while) (.+?))?[.!?]*$", re.I)
+HEAD = re.compile(rf"((?:{SHORTENED}|[^,;.!?])+?)(?:(?:[,;]? (and|but|then|as|while) |[,;] )(.+?))?[.!?]*$", re.I)  # The same if the verb is one that nobody thought of: "grinned the knight".
+NO_TAG = re.compile(r"(?:and|but|or|so|in|on|with|from|at|of|to|was|were|is|are|had|has|as|when|then|while|for|by|until|because|if|that|which|who)\b", re.I)
 JOIN = r"(?:and|but|so|because|until|while|when|then|before|where|which|though|although|as if)\b"
 STOP = set("""The And But Then When She He They It His Her Their Its In On At So As If For From With Without Now There This That These Those What Who Why How Where Yes No Not One Two Three Every All Only Just Still
 Once After Before Because Until While Nobody Everybody Somebody Nothing Everything Something Never Always Maybe Perhaps Please Oh Ah Well You Your We My Our Good Morning Night Tomorrow Today Yesterday Suddenly Finally Later Soon Outside
-Inside Behind Under Over Above Below Next Another Again Even Down Up Out Off Back Here Very Too Let Look Come Go Stop Wait Hello Goodbye Thank Thanks Sorry Okay Mother Father God Christmas Easter""".split())
-HE, SHE_ = r"\b(?:he|him|his|himself)\b", r"\b(?:she|her|hers|herself)\b"
+Inside Behind Under Over Above Below Next Another Again Even Down Up Out Off Back Here Very Too Let Look Come Go Stop Wait Hello Goodbye Thank Thanks Sorry Okay Mother Father God Christmas Easter
+Mr Ms Dr St An Or By Is Am Do To Of Me Us Be Hi Ha Hm Ok""".split())
+TITLES = {"mr", "mrs", "ms", "miss", "dr", "st", "prof", "professor", "sir", "lady", "lord", "madame", "madam", "monsieur", "herr", "frau", "se\u00f1or", "se\u00f1ora", "don", "do\u00f1a", "old", "little", "young", "poor", "big", "the", "a", "an", "and", "of", "captain", "capt", "doctor", "king", "queen",
+          "prince", "princess", "aunt", "uncle", "detective", "officer", "chef", "general", "wizard", "witch"}
+KIN = ["grandfather grandpa granddad gramps", "grandmother grandma granny nana", "mother mom mum mommy mummy mama", "father dad daddy papa"]  # Her grandfather Otto and Grandpa are one person.
+MANY = r"(?:children|kids|people|villagers|twins|boys|girls|men|women|brothers|sisters|friends|neighbors|neighbours|animals|birds|mice|sailors|soldiers|pirates|students|guests|crowd|others)"
+ABOUT_IT = r"characters?|cast|setting|genre|length|word count|theme|tone|format|duration"  # What stands above a script and is no part of the story.
+EMOJI = re.compile("[\u2190-\u21ff\u2300-\u27bf\u2b00-\u2bff\ufe0e\ufe0f\u200d\U0001f000-\U0001faff]+")
+SKY = re.compile(r"\bthe (?:sun|moon|sea|wind|storm|snow|rain|night|lights?|music|clock) (?:went|goes|came|comes|fell|falls|rose|rises|ran|runs|left)\b", re.I)  # "Until the sun went down": nobody walks.
+TALKERS = "ghost|robot|monster|troll|goblin|fairy|snowman|scarecrow|shadow|mirror|teapot|clock|tree|moon|dinosaur|alien|puppet|doll|genie|dragon"
+SAID_TOO = r"(?:ed|ing|ook|ave|ell|ent|ame)\b"  # Then something happens in it: "his hands shaking".
+NOW = r"\b(?:says|asks|calls|cries|shouts|whispers|answers|replies|say|ask|call)\b"
+HE, SHE_ = r"\b(?:he|his|himself)\b", r"\b(?:she|hers|herself|her(?= (?!(?:the|an?|to|and|but|with|in|on|at|some|his|for|from|up|down|back|that|if|how|who|what|away|again)\b)\w))\b"
 
 # What a line says that somebody does, also in the past. The words that come first in a sentence count, and here the order only settles a tie.
 ACTED = [("is stuck", r"(?:got|was|were|is|are) (?:stuck|trapped)"), ("hugs", r"hug(?:s|ged)|embrace[sd]|arms around"), ("sleeps", r"slept|sleeps?|(?:fell|fallen|falls|was|were|lay) (?:fast )?asleep|snore[sd]?|in (?:his|her|their|the) beds?\b"),
@@ -101,7 +124,7 @@ ACTED = [("is stuck", r"(?:got|was|were|is|are) (?:stuck|trapped)"), ("hugs", r"
          ("throws", r"throws?|threw|toss(?:es|ed)|hurl(?:s|ed)|fl(?:ung|ings)"), ("climbs", r"climb(?:s|ed|ing)?|scrambled up"), ("digs", r"digs?|dug|shovel(?:s|ed|led)"), ("falls", r"f[ea]ll(?:s|en)?|tripp?(?:s|ed)|slipp?(?:s|ed)|stumble[sd]|tumble[sd]"),
          ("hides", r"hid(?:es|ing|den)?|ducked|crouche[sd]"), ("jumps", r"jump(?:s|ed|ing)?|leap(?:s|ed|t)?|hopp?(?:s|ed)"), ("panics", r"panic(?:s|ked)"),
          ("runs", r"r[au]n(?:s|ning)?|race[sd]|rush(?:es|ed)|hurr(?:ies|ied)|dash(?:es|ed)|chase[sd]|fled|flees|rode|rides"), ("pushes", r"push(?:es|ed|ing)?|shov(?:es|ed)"), ("pulls", r"pull(?:s|ed|ing)?|drag(?:s|ged)|tugg?(?:s|ed)|heave[sd]"),
-         ("gives", r"gives?|gave|hand(?:s|ed)|offer(?:s|ed)|deliver(?:s|ed)"), ("eats", r"eats?|ate|took a bite|bit(?:es)?(?= into)|bites? into|chew(?:s|ed)|drank|drinks|sipp?(?:s|ed)|tast(?:es|ed)"),
+         ("gives", r"gives?|gave|handed|hands(?= (?:him|her|them|it|over|out|back|the|an?)\b)|offer(?:s|ed)|deliver(?:s|ed)"), ("eats", r"eats?|ate|took a bite|bit(?:es)?(?= into)|bites? into|chew(?:s|ed)|drank|drinks|sipp?(?:s|ed)|tast(?:es|ed)"),
          ("cheers", r"cheer(?:s|ed|ing)?|danc(?:es|ed|ing)|clapp?(?:s|ed)|celebrate[sd]"), ("sits down", r"sat|sits(?: down)?"), ("points", r"point(?:s|ed)|switch(?:es|ed) (?:on|off)|show(?:s|ed)|press(?:es|ed)"),
          ("looks closely", r"search(?:es|ed|ing)?|examine[sd]|peer(?:s|ed)|stud(?:ies|ied)|inspect(?:s|ed)|look(?:s|ed)? (?:for|into|inside|under|behind|closely|through)|reads?|found"), ("shakes", r"shiver(?:s|ed|ing)?|trembl(?:es|ed|ing)|(?:shook|shakes|shaking)(?= with|[.,;]|$)"),
          ("thinks", r"thought|thinks|wonder(?:s|ed)|remember(?:s|ed)|decide[sd]|dream(?:s|ed|t)? of|planned"),
@@ -112,7 +135,7 @@ MOVED = [("knocks at the door", r"knock(?:s|ed) (?:at|on)|r[ai]ngs? the (?:door)
          ("floats away", r"rose|rises|float(?:s|ed)|drift(?:s|ed)|sail(?:s|ed)|sw(?:am|ims)|blew away"), ("grows", r"gr[eo]w(?:s|n)?|swell(?:s|ed)|bigger|widened"), ("shrinks", r"shr[aiu]nks?|smaller"), ("melts", r"melt(?:s|ed)"),
          ("breaks", r"br[eo](?:ak|ke)(?:s|n)?|crack(?:s|ed)|shatter(?:s|ed)|snapp(?:ed)|split|torn?|tore"), ("splashes", r"splash(?:es|ed)|spill(?:s|ed)|dripp?(?:s|ed)|leak(?:s|ed)|poured|rained"), ("burns", r"burn(?:s|ed|t)?|smoke[sd]?|caught fire"),
          ("glows", r"glow(?:s|ed)?|sh[io]n(?:e|es|ed)|lit|lights? up|flicker(?:s|ed)|sparkle[sd]|blink(?:s|ed)"), ("swallows", r"swallow(?:s|ed)|gobble[sd]|ate|eats|(?:took|takes) a bite"), ("climbs on", r"climb(?:s|ed)"), ("grabs", r"gr[ae]bb?(?:s|ed)|st[oe](?:le|als)|snatch(?:es|ed)|t(?:ook|akes)"),
-         ("chases", r"chase[sd]"), ("follows", r"follow(?:s|ed)"), ("hides", r"hid(?:es|ing)?|crept|sneaks?|sneaked|disappeared"), ("falls", r"f[ea]ll(?:s|en)?|dropp?(?:s|ed)|tumble[sd]|slid|slipped"), ("jumps", r"jump(?:s|ed)|leap(?:s|ed|t)|hopp?(?:s|ed)|sprang|pushed|bounce[sd]"),
+         ("chases", r"chase[sd]"), ("follows", r"follow(?:s|ed)"), ("hides", r"hid(?:es|ing)?|crept|sneaks?|sneaked|disappeared"), ("falls", r"f[ea]ll(?:s|en)?(?! asleep)|dropp?(?:s|ed)|tumble[sd]|slid|slipped"), ("jumps", r"jump(?:s|ed)|leap(?:s|ed|t)|hopp?(?:s|ed)|sprang|pushed|bounce[sd]"),
          ("spins", r"sp[iu]ns?|turned round|danc(?:es|ed)|whirl(?:s|ed)|rolled"), ("shakes", r"shook|shakes|trembl(?:es|ed)|rattle[sd]|shiver(?:s|ed)|wobble[sd]|humm?(?:s|ed)|nodded|sneezed"), ("waves", r"wave[sd]"),
          ("runs", r"r[au]n(?:s|ning)?|r[ao]ce[sd]|r[ou]shed|hurried|came|went(?! (?:dark|out|cold|quiet|black))|walked|trotted|drove|limped|crawled|marched|wandered|left"), ("talks", rf"{SAYS}|barked|sang|howled|whistled|quacked")]
 FELT = [("scared", r"afraid|scared|terrified|scream\w*|trembl\w*|frightened|fled|in the dark"), ("angry", r"angry|angrily|furious\w*|slammed|growled|shouted|yelled|stamped"), ("sad", r"cried|cry|crying|tears?|wept|sobbed|sad|sadly|lonely|sighed|missed"),
@@ -121,7 +144,7 @@ FELT = [("scared", r"afraid|scared|terrified|scream\w*|trembl\w*|frightened|fled
 SETS_IN = {"calm": "calm", "curious": "surprised", "upbeat": "happy", "tense": "scared", "sad": "sad"}  # The face for a mood, if nothing else says how somebody feels.
 ANSWERS = {"angry": "scared", "scared": "surprised", "sad": "sad", "happy": "happy", "proud": "happy", "embarrassed": "surprised", "surprised": "surprised"}  # How the other one looks then.
 SOUNDS_LIKE = [("CRASH!", r"crash\w*|smash\w*|shatter\w*"), ("BANG!", r"bang\w*|slamm\w*"), ("BOOM!", r"boom\w*|thunder\w*|explod\w*|burst"), ("SPLASH!", r"splash\w*"), ("KNOCK!", r"knock(?:s|ed|ing)"), ("CRACK!", r"crack\w*|snapped"), ("RING!", r"rang")]
-SCENERY = set("eye heart tooth brain bone world earth snow snowflake rain cloud wind sun moon door window water sea fire house cooking head hand foot finger ear nose hair leg arm".split())  # Named in passing in nearly every story. As a big picture in the middle of the room they only confuse.
+SCENERY = set("eye tear wing heart tooth brain bone world earth snow snowflake rain cloud wind sun moon door window water sea fire house cooking head hand foot finger ear nose hair leg arm".split())  # Named in passing in nearly every story. As a big picture in the middle of the room they only confuse.
 LIKE = re.compile(r"\b(?:as \w+ as|like|than) (?:an?|the|his|her|two) (?:\w+ )?\w+", re.I)  # Flat as a plate: there is no plate.
 KINDS = [("old woman", r"old woman|grandmother|grandma|granny"), ("old man", r"old man|grandfather|grandpa"), ("girl", r"girl|daughter|granddaughter"), ("boy", r"boy|son|grandson"), ("woman", r"sister|mother|mom|aunt|queen|woman|wife|witch|princess|lady|mrs|miss"),
          ("man", r"father|dad|uncle|king|man|husband|brother|prince|mr")]
@@ -156,19 +179,112 @@ def first_of(table, text):
     return best[1:] if best else ("", "")
 
 
+def number(value):
+    """A whole number however a small model writes it: 3, 3.0, "3" or "line 3". None if there is none."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)) or value != value or value in (float("inf"), float("-inf")):
+        return None
+    found = re.search(r"-?\d{1,6}", value) if isinstance(value, str) else None
+    return int(found[0]) if found else None if isinstance(value, str) else int(value)
+
+
+def numbered(values, count):
+    """Which of count lines each answer belongs to, from 1, or 0 for none. Small models count from 0, leave a number out or write the same one again and again, and then the order says it."""
+    found = [number(v) for v in values]
+    if 0 in found and None not in found and len(set(found)) == len(found):
+        found = [n + 1 for n in found]
+    if None not in found and len(set(found)) == len(found) and all(1 <= n <= count for n in found):
+        return found
+    if len(found) == count or None in found:
+        return [n if n <= count else 0 for n in range(1, len(found) + 1)]
+    return [n if 1 <= n <= count and n not in found[:at] else 0 for at, n in enumerate(found)]
+
+
+def one_from(value, options):
+    """The option that is meant, also as "The Captain", "captain." or "looks_closely", or ""."""
+    if not isinstance(value, str):
+        return ""
+    if value in options:
+        return value
+    bare = lambda text: re.sub(r"^(?:the|an?) ", "", " ".join(re.sub(r"[_\"*.]", " ", text).lower().split()))
+    return next((o for o in options if bare(o) == bare(value)), "")
+
+
+def written(value, *none):
+    """What was filled into a field, or "" for the ways of filling in nothing."""
+    value = " ".join(value.split()).strip(" *_") if isinstance(value, str) else ""
+    return "" if value.lower().strip(" .-()[]\"'") in ("", "none", "null", "n/a", "na", "nil", "empty", "nothing", "no", "undefined", "unknown", "string", "tbd", *none) else value
+
+
+def yes(value):
+    return value is True or isinstance(value, str) and value.strip().lower() in ("true", "yes")
+
+
+def letters(name):
+    """Without accents, for the keys of the film: they are made of plain letters, and Zo\u00eb is not Zo."""
+    name = name.translate({0xdf: "ss", 0xf8: "o", 0xd8: "O", 0x142: "l", 0x141: "L", 0xe6: "ae", 0xc6: "Ae", 0x153: "oe", 0x111: "d", 0x131: "i"})
+    return "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+
+
+def capitals(text):
+    """Every word with a capital. stories.capitals knows only the letters from A to Z, and makes Jos out of Jos\u00e9."""
+    return {w for w in re.findall(r"(?<![^\W\d_])[^\W\d_]{2,}", text) if w[0].isupper() and w[1:].islower()}
+
+
+def names(text):
+    """As stories.names, but for every alphabet."""
+    found = {m[1] for m in re.finditer(r"(?<=[\w,;]) ([^\W\d_]{2,})", text) if m[1][0].isupper() and m[1][1:].islower() and (text[m.start() - 1] in ",;" or text[m.start() - 1].islower())}
+    return {n for n in found if not n.isascii() or len(n) == 2 and n not in STOP or stories.names(f"a {n}")}
+
+
+def played(text):
+    """A story written as a script, "TILDA: Watch me!", as one that is told. Everybody else here only knows quotation marks."""
+    row = re.compile(r"[ \t]*(?:[-\u2022] )?([^\W\d_][\w.' -]{0,28}?) ?(?:\([^)\n]*\))? ?: *(?:\([^)\n]*\))? *(\S.*)")
+    found = [m for line in text.split("\n") if (m := row.fullmatch(line)) and len(m[1].split()) < 4 and all(w[0].isupper() for w in m[1].split()) and not re.fullmatch(ABOUT_IT, m[1], re.I)]
+    lines = [line for line in text.split("\n") if re.search(r"\w", line)]
+    if not (len(found) > 1 and (any(re.fullmatch("narrator|voice ?over", m[1], re.I) for m in found) or sum(m[1].isupper() for m in found) > 1 or len(found) > 2 and len(found) >= len(lines) / 2)):
+        return text
+    out = []
+    for line in text.split("\n"):
+        if re.match(r"\s*(?:(?:scene|act|int|ext)\b[^a-z]*(?:[:.].*)?$|[(\[] ?(?:music|sound|sfx|fade|cut|the end)\b)", line, re.I):
+            continue
+        if (m := row.fullmatch(line)) and any(m[1] == f[1] for f in found):
+            name = " ".join(w.capitalize() for w in m[1].split()) if m[1].isupper() else m[1]
+            say = re.sub(r"\([^)]*\)", "", m[2]).strip()
+            if re.fullmatch("narrator|voice ?over", name, re.I):
+                out.append(say)
+            elif re.search(r"\w", say := " ".join(say.replace('"', "").split())):
+                out.append(f'{name} said, "{say}"')
+        else:
+            out.append(re.sub(r"^\s*[(\[](.*)[)\]]\s*$", r"\1", line))
+        out.append("")
+    return "\n".join(out)
+
+
 def tidy(text):
     """(title, paragraphs) of a story in any shape: from a file, from the chat, or written by a model."""
-    text = text.replace("\r\n", "\n").translate({0x201c: '"', 0x201d: '"', 0x201e: '"', 0xab: '"', 0xbb: '"', 0x2018: "'", 0x2019: "'", 0x2014: ", ", 0xa0: " "})
+    text = re.sub(r"<think>.*?</think>|^[ \t]*```.*$", "", text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n"), flags=re.S | re.M if "<think>" in text else re.M)
+    text = re.sub(r"^\s*(?:sure|certainly|of course|here(?:'s|\u2019s| is| are))\b[^\n]{0,120}:[ \t]*\n|\n[ \t]*(?:I hope (?:you|this)|let me know|would you like me|feel free)\b[^\n]*\s*$", "", text, flags=re.I)  # What a model says around a story.
+    text = re.sub(r"^[ \t]*[\u2014\u2013] ?([^\u2014\n]+?)(?: ?\u2014 ?([^\u2014\n]*?)(?: ?\u2014 ?(.*))?)?$", lambda m: f'"{m[1]}"' + (f" {m[2]}" if m[2] else "") + (f' "{m[3]}"' if m[3] else ""), text, flags=re.M)  # In Spain and France, a dash begins what somebody says.
+    text = EMOJI.sub("", text).translate({0x3002: ". ", 0xff01: "! ", 0xff1f: "? ", 0xff0c: ", ", 0x300c: '"', 0x300d: '"', 0x2013: ", " if " \u2013 " in text else "-", 0x201c: '"', 0x201d: '"', 0x201e: '"', 0xab: '"', 0xbb: '"', 0x201a: "'", 0x2018: "'", 0x2019: "'", 0x2014: ", ", 0xa0: " "})
     text = re.sub(r"\*\*|__|(?m:^\s*(?:#+|>|\* \* \*|---+)\s*)|(?<!\w)[*_]|[*_](?!\w)", "", text)
     if '"' not in text:  # The British way.
-        text = re.sub(r"(?<![\w'])'([A-Z][^\n]*?[.,!?])'(?!\w)", r'"\1"', text)
+        inside = r"(?:[^'\n]|(?<=\w)'(?=\w)|(?<=[sn])'(?= [a-z]))*?"
+        text = re.sub(rf"(?<![\w'])'([^\W_a-z]{inside}[.,!?\u2026])'(?!\w)", r'"\1"', text)
+        text = re.sub(rf"(?<![\w'])'([^\W_a-z]{inside}\w)'(,?)(?= (?:(?:{SHORTENED}|[\w'-]+) ){{0,3}}?{SAYS}\b)", r'"\1,"', text)
+        text = re.sub(rf"(?<=[,.!?] )'([^\W_]{inside}[.,!?\u2026])'(?!\w)", r'"\1"', text) if '"' in text else text
+    text = re.sub(rf"(?<=\w)\",?(?= (?:(?:{SHORTENED}|[\w'-]+) ){{0,3}}?{SAYS}\b)", ',"', re.sub(r'^([ \t]*"[^"\n]*\w)",', r'\1,"', text, flags=re.M))  # "Come in", said Tom.
+    text = re.sub(r'",(?: ?,)+', ',"', re.sub(r",(?: ?,)+", ",", text))
     paragraphs, title = [], ""
+    if named := re.search(r"^[ \t]*title: *(.*\w.*)$", text, re.I | re.M):
+        title, text = named[1].strip(' "'), text.replace(named[0], "", 1)
+    text = played(re.sub(rf"^[ \t]*(?:{ABOUT_IT}): *(?:\S.*)?$", "", text, flags=re.I | re.M))
+    text = re.sub(r"^[ \t]*(?:[-\u2022]|\d{1,3}[.)]) (.*)$", lambda m: m[1] if re.search(r"[.!?\"':,;\u2026]\s*$", m[1]) else "\n", text, flags=re.M)  # A list of names is no story.
     for block in re.split(r"\n\s*\n", text):
         for line in re.split(r"(?<=[.!?\"':])[ \t]*\n", block):  # A line that ends in the middle of a sentence goes on in the next one.
             line = " ".join(line.split()).replace(" , ", ", ")
             if not re.search(r"\w", line):
                 continue
-            if len(line.split()) < 10 and not re.search(r"[.!?\"':,;\u2026]$", line) or re.fullmatch(r"\W*(the end|(chapter|part|scene) \w+)\W*", line, re.I):
+            if len(line.split()) < 10 and not re.search(r"[.!?\"':,;\u2026]$", line) or re.fullmatch(r"\W*(the end|(chapter|part|scene) \w+(: [^.!?\"]*)?)\W*", line, re.I):
                 title = title or line if not paragraphs and not re.match(r"(chapter|part|scene) ", line, re.I) else title
                 continue
             paragraphs.append(line)
@@ -186,7 +302,10 @@ def halves(say, most=TELLS_MOST):
         if before >= 4 and after >= 4:
             cuts.append((abs(before - after) - 3 * bool(re.match(JOIN, say[found.end():], re.I)) - 2 * (say[found.start() - 1] in ",;:"), found))
     if not cuts:
-        return [say]
+        if len(words) <= most * 1.6:
+            return [say]
+        middle = min(range(4, len(words) - 3), key=lambda n: abs(n - len(words) / 2) - 3 * bool(re.fullmatch(r"and|to|in|on|with|from|at|for|into|of|by|or", words[n], re.I)))  # Somebody who writes without any commas. Else one picture would stay for half a minute.
+        return [*halves(" ".join(words[:middle]), most), *halves(" ".join(words[middle:]), most)]
     found = min(cuts, key=lambda c: c[0])[1]
     head, tail = say[:found.start()].rstrip(), say[found.end():]
     return [*halves(head if head[-1] in ",;:" else f"{head},", most), *halves(tail, most)]
@@ -206,12 +325,14 @@ def spoken(say):
 class Play(cartoon.Cartoon):
     """Films one story. given is the story, if there is one already."""
 
+    foreign = False
     given, title, ending, narrator, toon, fresh = "", "", "The end.", "heart", True, 0  # Drawn, and with the pictures that are there: painting everybody anew would take longer than all the rest.
 
     def __init__(self, box, ask, judge, temp):
         super().__init__(box, ask, judge, temp)
         self.model, self.ask, self.calls = ask, self.answer, 0  # calls: how often the model was asked.
         self.who, self.props, self.scenes, self.said, self.plans, self.text, self.there = {}, [], [], [], {}, "", {}
+        self.asked, self.odd, self.deaf, self.lost, self.mended, self.heard_so_far = [], [], 0, "", [], []  # For how-it-was-written.txt: every question, what was thrown away, and the connection to the model.
 
     def answer(self, role, request, shape=None, *more, **how):
         """Every question to the model comes through here. What is seen during a line is chosen for a whole scene at once, so Cartoon.direct, which
@@ -219,8 +340,23 @@ class Play(cartoon.Cartoon):
         if shape and self.said and "a_picture" in shape["required"]:
             number = re.findall(r"^Line (\d+): ", request, re.M)
             return self.choice(min(int(number[-1]) if number else 1, len(self.said)) - 1)
+        if self.deaf >= DEAF:  # Every try would only cost time.
+            raise RuntimeError(self.lost)
         self.calls += 1
-        return self.model(role, request, shape, *more, **how)
+        began, what = time.monotonic(), next((w for sign, w in ASKED.items() if shape and sign in shape.get("properties", ())), "a drawing" if shape else "a text")
+        try:
+            made = self.model(role, request, shape, *more, **how)
+        except (llm.ModelError, OSError) as exc:  # The engine broke off, or the graphics card is full. The rest of the film can do without.
+            self.deaf, self.lost = self.deaf + 1, str(exc)
+            self.asked.append((what, time.monotonic() - began, f"NO ANSWER. {exc}"))
+            self._go_on()
+            raise RuntimeError(self.lost) from exc
+        except (RuntimeError, ValueError, LookupError, TypeError) as exc:
+            self.asked.append((what, time.monotonic() - began, f"NOT USABLE. {exc}"))
+            raise
+        self.deaf = 0
+        self.asked.append((what, time.monotonic() - began, " ".join((made if isinstance(made, str) else json.dumps(made, ensure_ascii=False, default=str)).split())))
+        return made
 
     def fill(self, request, shape, role=ROLE, steady=True):
         """What the model fills in, or {} if nothing usable comes. Everything here goes on without it."""
@@ -235,7 +371,15 @@ class Play(cartoon.Cartoon):
     def make(self, idea, seconds, voice, *more, **other):
         self.known(voice, "auto")  # Now, and not when everything is written.
         self.narrator = voice  # Nobody in the story may sound like the one who tells it.
-        return super().make(idea, seconds, voice, *more, **other)
+        try:
+            return super().make(idea, seconds, voice, *more, **other)
+        except Exception as exc:
+            if self.box.stopping.is_set() or not self.asked or self.box.private:
+                raise
+            folder = self.box.folder / "Shorts"  # Else nobody could find out afterwards what went wrong.
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "how-it-was-written (no film).txt").write_text(self.report_of(self.heard_so_far, "".join(traceback.format_exception(exc)[-8:])), encoding="utf-8")
+            raise shorts.ShortError(f"{str(exc).rstrip('. ') or type(exc).__name__}. What happened until then stands in {folder / 'how-it-was-written (no film).txt'}.") from exc
 
     # 1. The story
 
@@ -253,6 +397,8 @@ class Play(cartoon.Cartoon):
             teller = stories.Teller(self.box, self.ask)
             given = teller.film(idea, max(50, round(time * shorts.PACE * .92)), self.kept_wishes)
         self.title, paragraphs = tidy(given)
+        if not paragraphs and self.lost and not self.given.strip():
+            raise shorts.ShortError(f"The model did not answer, so there is no story: {self.lost}")
         if not paragraphs:
             raise shorts.ShortError("There is no story in that. Give a text with some sentences in it, or an idea for one.")
         if len(" ".join(paragraphs).split()) > LONGEST:
@@ -262,18 +408,23 @@ class Play(cartoon.Cartoon):
             paragraphs = kept or [" ".join(paragraphs[0].split()[:LONGEST])]
             self.notes.append(f"The story is too long for one film, so only its first {LONGEST} words were used. For the rest, give me the next part in a file of its own.")
         self.text = "\n".join(paragraphs)
+        words = re.findall(r"[^\W\d_]+", self.text.lower())
+        self.foreign = len(words) > 20 and sum(w in ("the", "and", "a", "to", "was", "he", "she", "it", "of", "in", "is", "you", "i", "they", "on", "her", "his") for w in words) < .1 * len(words)
+        if self.foreign:
+            self.notes.append("The story does not seem to be in English. The voices read everything as if it were English, and he understands less of it. A translation into English makes a better film.")
         self.meet()
         units = self.turns(paragraphs)
         self.scenes = self.cut(units, max(2, min(8, round(seconds / 13))))
         self.topic = self.title or self.topic
-        return self.script(units, time)
+        self.heard_so_far = self.script(units, time)
+        return self.heard_so_far
 
     # Who is in it
 
     def names(self):
         """Those with a name in the story, the most frequent first. Also those whose name only ever begins a sentence."""
-        found = stories.names(self.text) | {n for n in stories.capitals(self.text) if len(re.findall(rf"\b{n}\b", self.text)) > 1}
-        good = [n for n in found if n not in STOP and not re.search(rf"\b{n.lower()}\b", self.text)
+        found = names(self.text) | {n for n in capitals(self.text) if len(re.findall(rf"\b{n}\b", self.text)) > 1}
+        good = [n for n in found if n not in STOP and names(f"a {n}") and not re.search(rf"\b{n.lower()}\b", self.text)
                 and len(re.findall(rf"\b{n}\b", self.text)) > len(re.findall(rf"\b(?:in|to|from|at|near|of|through|across|on) {n}\b", self.text))]  # Paris is nobody.
         return sorted(good, key=lambda n: (-len(re.findall(rf"\b{n}\b", self.text)), self.text.find(n)))
 
@@ -285,6 +436,23 @@ class Play(cartoon.Cartoon):
     def at(name, text):
         """Where a name is in a text, as a match, or None. "Will" is somebody and "will" is not."""
         return re.search(rf"\b{re.escape(name)}\b", text, 0 if name[:1].isupper() else re.I)
+
+    def called(self, name):
+        """How the story writes a name that a model filled in: "Capt. Rosa", "MIA" and "Mia (the girl)" are Rosa and Mia. "" if nobody in it is called anything like it."""
+        name = re.sub(r"\([^)]*\)|,.*", "", written(name).translate({0x2019: "'", 0x2018: "'"})).strip(" .\"'")
+        words = re.sub(r"^(?:(?:the|an?|his|her|my) )+", "", name, flags=re.I).split()
+        for size in range(len(words), 0, -1):
+            parts, found = [" ".join(words[at:at + size]).strip(" .\"'") for at in range(len(words) - size, -1, -1)], []
+            for part in parts:
+                if not re.search(r"[^\W\d_]{2}|^[^\W\d_]$", part) or part.lower().strip(".") in TITLES and len(words) > 1 or size < len(words) and part.endswith("'s"):  # "Rosa's brother" is not Rosa.
+                    continue
+                at = [m[0] for m in re.finditer(rf"(?<!\w){re.escape(part)}(?!\w)", self.text, re.I)]
+                if at:
+                    found.append(part if part in at and part[0].isupper() else next((a for a in at if a[0].islower()), at[0]))  # "The Captain" is the captain, but mia is Mia.
+            if found:
+                best = next((f for f in found if f[0].isupper()), found[0])
+                return re.sub(r"^(?:[^\W\d_]+ )+?(?=[A-Z\u00c0-\u00de])", "", best) if best[0].islower() else best  # "grandfather Otto" is Otto.
+        return ""
 
     def kind(self, name, made=""):
         """man, woman, boy ...: what the model says, unless the story itself says it: "her sister Nell", or she all the time and never he."""
@@ -303,74 +471,129 @@ class Play(cartoon.Cartoon):
     def sexes(self, name):
         """How often the story says he and she in the sentences with this name and the ones right after them."""
         told = re.sub(r'"[^"]*"', "", self.text)
-        others = "|".join(n for n in stories.capitals(told) - STOP - {name, "He", "She"}) or "$^"  # "Ida pointed at Ben, who held his trousers" says nothing about her.
+        others = "|".join(n for n in capitals(told) - STOP - {name, "He", "She"}) or "$^"  # "Ida pointed at Ben, who held his trousers" says nothing about her.
         close = " ".join(m[0] for m in re.finditer(rf"\b{re.escape(name)}\b(?:(?!\b(?:{others})\b)[^.!?\n])*[.!?]?(?: (?:He|She)\b)?", told))
         return len(re.findall(HE, close, re.I)), len(re.findall(SHE_, close, re.I))
 
     def meet(self):
         """Everybody who plays in it, with one look and one voice for the whole film. The most important part of what the model does here is to say who an animal is, and how everybody looks."""
         self.box.tell("1. Meeting the people in it.")
-        named, text = self.names(), {"type": "string", "maxLength": 80}
+        self.who = {}
+        given = re.findall(r"\b(?:call|called|calls|name|named) (?:you|him|her|it) ([A-Z]\w+)", self.text)
+        named, text = list(dict.fromkeys([*self.names(), *(n for n in given if len(re.findall(rf"\b{n}\b", self.text)) > 2)])), {"type": "string", "maxLength": 80}
         person = form(a_name=text, b_is=folk.IS, c_what=text, d_looks=text, **folk.SHORT)
         made = self.fill(f"{WHO.format(parts=PARTS, people=PEOPLE, props=PROPS)}\n\nThe story:\n{self.text}" + (f"\n\nThese are named in it: {', '.join(named[:PARTS])}." if named else ""),
                          form(people=rows(person, 1, PARTS), things=rows(text, 0, PROPS)))
-        looks, fixed, found = {}, {}, [r for r in made.get("people") or [] if isinstance(r, dict)] if isinstance(made.get("people"), list) else []
+        looks, fixed, found, me = {}, {}, [], ""
+        for row in made["people"] if isinstance(made.get("people"), list) else []:
+            if not isinstance(row, dict):
+                continue
+            name, kind = written(row.get("a_name"), "nobody", "narrator", "the narrator"), one_from(row.get("b_is"), folk.IS)
+            if name.lower() in ("i", "me", "you", "myself", "the narrator (i)"):
+                me = me or kind
+                continue
+            both = [self.called(n) for n in re.split(r" (?:and|&) |, ", name)] if not self.at(name, self.text) else []
+            whole = both if len(both) > 1 and all(b[:1].isupper() for b in both) else [self.called(name)]  # "Tim and Hana" in one row are two.
+            if not any(whole):
+                self.odd.append(f'"{name or row}" was thrown out of the people, because the story does not name them.')
+            found += [{**row, "a_name": n, "b_is": kind} for n in whole if n]
         spoke = r"|".join([rf'" ?(?:{SAYS} (?:\w+ ){{0,2}})?{{0}}\b', rf"\b{{0}} (?:\w+ )?{SAYS}"])
         more = []
-        for name in named:  # Whom it forgot although they speak or are named again and again.
+        for name in [n for n in named if not (self.foreign and re.search(r"\b(?:der|das|und|ist)\b", self.text)) or re.search(spoke.replace("{0}", n), self.text)]:  # German writes more than names with a capital. Whom it forgot although they speak or are named again and again.
             if not any(self.at(name, str(r.get("a_name"))) for r in found) and (len(re.findall(rf"\b{name}\b", self.text)) > (2 if found else 1) or re.search(spoke.replace("{0}", name), self.text)):
+                if first := self.same_as(name, found):  # "Then I will call you Winter," said Marta to the stranger.
+                    first["also"] = [*first.get("also", []), name]
+                    continue
                 what = re.search(rf"\b{name},? (?:was |is )?(?:the|an?) (?:\w+ )??({'|'.join(silent.EYES)})\b", self.text)
                 more.append({"a_name": name, **({"b_is": "animal", "c_what": what[1]} if what else {})})
         found += more
+        for row in found:  # Bolo the bear is no man, whatever the model says.
+            if what := re.search(rf"\b{re.escape(row['a_name'])},? (?:was |is )?(?:the|an?) (?:\w+ )??({'|'.join(silent.EYES)})\b(?! \w+(?:er|or|man)\b)", self.text):
+                row.update(b_is="animal", c_what=what[1])
+        for heard in re.finditer(rf'" ?{SAYS} (?:the|an?|his|her) (?:\w+ )?(\w+)\b|\b[Tt]he (?:\w+ )?(\w+) {SAYS}, "', self.text):  # An animal or a thing that speaks and was forgotten, or was put among the things.
+            word = heard[1] or heard[2]
+            if (word in silent.EYES or word in map(str, made["things"] if isinstance(made.get("things"), list) else []) or re.fullmatch(TALKERS, word)) and not any(re.search(rf"\b{word}\b", f"{r['a_name']} {r.get('c_what')}", re.I) for r in found) and not any(re.search(rf"\b{n},? (?:was |is )?(?:the|an?) (?:\w+ )?{word}\b", self.text) for n in named):
+                found.append({"a_name": word, "b_is": "animal" if word in silent.EYES else "thing", "c_what": word})
         if not found:  # A story without a name in it, and no answer: whoever is spoken of most.
             animals = [n for n in realistic.heard(self.text) if n in silent.EYES and len(re.findall(rf"\b{n}\b", self.text, re.I)) > 1][:2]
             people = [w for w in ("boy", "girl", "man", "woman", "king", "queen", "farmer", "witch", "knight", "grandmother", "child") if re.search(rf"\bthe {w}\b", self.text, re.I)][:2]
             found = [*({"a_name": n, "b_is": "animal", "c_what": n} for n in animals), *({"a_name": n, "b_is": "girl" if n == "child" else ""} for n in people)]
-        if len(re.findall(r"\bI\b", re.sub(r'"[^"]*"', "", self.text))) > 2:  # Somebody tells it about themselves.
-            self.who["you"] = {"names": ["I"], "is": "man", "alive": False}
+        told = re.sub(r'"[^"]*"?', "", self.text)
+        if len(re.findall(r"\bI\b", told)) > 2 or re.search(rf'" ?I {SAYS}\b|\bI {SAYS},? "', self.text):  # Somebody tells it about themselves.
+            self.who["you"] = {"names": ["I"], "is": me if me in folk.IS[:6] else "man", "alive": False}
+        elif len(yours := re.findall(r"\byou\b", told, re.I)) > 2 and 2 * len(yours) > len(shorts.split_script(told)):  # Or about whoever listens.
+            self.who["you"] = {"names": ["you"], "is": me if me in folk.IS[:6] else "man", "alive": False}
         for row in found:
-            name = re.sub(r"^(the|a|an|his|her|my) ", "", " ".join(str(row.get("a_name", "")).split()).strip(" .\"'"), flags=re.I)
-            last = name.split()[-1] if name else ""
-            if not re.search(r"\w{2}", name) or not self.at(name, self.text) and not self.at(last, self.text) or name in ("I", "me", "narrator") or len(self.who) >= PARTS:
-                continue  # Nobody whom the story does not mention.
-            name = name if self.at(name, self.text) else last
+            name = row["a_name"]
+            last = name.split()[-1]
             if any(name in w["names"] for w in self.who.values()):
                 continue
-            what, proper = folk.plain(row.get("c_what", "")).split(" ")[-1], name[0].isupper()
+            if "you" in self.who and re.search(rf"\b(?:my name is|I am|I'm|call me|calls me|called me) {re.escape(name)}\b", self.text):
+                self.who["you"]["names"].append(name)
+                continue
+            kin = next((k.split() for k in KIN if {name.lower(), folk.plain(written(row.get("c_what")))} & set(k.split())), [])
+            if name.lower() in kin and (same := next((w for w in self.who.values() if w.get("kin") == kin), None)):
+                same["names"].append(name)
+                continue
+            if len(self.who) >= PARTS:
+                self.odd.append(f"{name} has no place in the film: more than {PARTS} parts.")
+                continue
+            what, proper = folk.plain(letters(written(row.get("c_what")))).split(" ")[-1], name[0].isupper()
             kind = row.get("b_is") if row.get("b_is") in ("animal", "thing") else self.kind(name, row.get("b_is", ""))
             others = [n for w in self.who.values() for n in w["names"]]
-            also = [n for n in dict.fromkeys([name, *([last] if last[0].isupper() else []), *([name.split()[0]] if proper and name.split()[0] not in ("Mr", "Mrs", "Old", "Captain", "Doctor", "King", "Queen", "Aunt", "Uncle", "Little") else [])]) if n not in others]
-            if what and what not in others and not any(re.search(rf"\b{what}\b", str(r.get("c_what", "")), re.I) for r in found if r is not row) and what not in also and re.search(rf"\b(?:the|her|his|my) (?:\w+ )?{re.escape(what)}\b", self.text, re.I):
+            also = [n for n in dict.fromkeys([name, *([last] if last[0].isupper() else []), *([name.split()[0]] if proper and name.split()[0].lower().strip(".") not in TITLES else []), *row.get("also", [])]) if n not in others
+                    and (n == name or not any(r is not row and n in r["a_name"].split() and r["a_name"] != n for r in found))]  # Two people are called Anna, so Anna alone is neither.
+            if len(name.split()) > 1 and (title := name.split()[0].lower()) in ("captain", "doctor", "king", "queen", "prince", "princess", "professor", "detective", "officer", "wizard", "witch") and title not in others \
+                    and not any(r is not row and re.search(rf"\b{title}\b", f"{r['a_name']} {r.get('c_what')}", re.I) for r in found) and re.search(rf"\b{title}\b", self.text, re.I):
+                also.append(title)
+            if what and what not in others and not any(re.search(rf"\b{what}\b", str(r.get("c_what", "")), re.I) for r in found if r is not row) and what not in also and what not in cartoon.PLACES and re.search(rf"\b(?:the|her|his|my) (?:\w+ )?{re.escape(what)}\b(?!')", self.text, re.I):
                 also.append(what)  # "Mara" is "the baker" two lines later.
+            also += [n for n in dict.fromkeys(m[0] for m in re.finditer(rf"\b(?:{'|'.join(kin)})\b", self.text, re.I)) if n not in (*also, *others) and not any(self.at(n, r["a_name"]) for r in found if r is not row)] if kin else []
             if kind in ("animal", "thing"):
-                key = folk.plain(what or name)
+                key = folk.plain(what or letters(name))
                 if key in self.who or key in (*cartoon.PEOPLE, *cartoon.PLACES, *cartoon.SIZES) or not key:
-                    key = folk.plain(f"{name} {what}")
+                    key = folk.plain(f"{letters(name)} {what}")
                 if key and key not in self.who:
                     self.who[key] = {"names": also, "is": kind, "alive": True, "looks": " ".join(str(row.get("d_looks", "")).split())[:80] or key, "what": what or key}
                 continue
             if sum(not w["alive"] for w in self.who.values()) >= PEOPLE:
+                self.odd.append(f"{name} has no place in the film: more than {PEOPLE} people.")
                 continue
-            key, said = folk.plain(name), f"{self.about(also)} {what}"
+            key, said = folk.plain(letters(name)) or kind, f"{self.about(also)} {what}"
             role = folk.CALLED.get(key, key)
             there = None if proper and key not in self.folk.own and role not in ("grandma", "grandpa", "mom", "dad") else role if role in (*self.folk.ready, *self.folk.own) else None  # The user may have said once how Mara looks.
             key = there or (key if key not in (*cartoon.PEOPLE, *self.folk.ready, "narrator", "thing", "nothing") else f"{key} {what}".strip())
-            if key in self.who or key == "you":
+            key = next((k for k in (key, " ".join(letters(name).lower().split()[-2:]), f"{key} {what}", f"other {key}") if k not in self.who and k != "you"), "")  # The little red hen and the little red fox.
+            if not key:
                 continue
-            self.who[key] = {"names": also, "is": kind, "alive": False, "what": what}
+            self.who[key] = {"names": also, "is": kind, "alive": False, "what": what, "kin": kin}
             if not there:
                 looks[key], fixed[key] = folk.made_up(row, kind, said), folk.told_look(said)
+        if len(self.who) < 2 and "you" not in self.who and re.search(r'(?m)^"[^"]*"?\n"[^"]*"?$', self.text):  # Two talk, and at most one of them has a name.
+            self.who["you"] = {"names": ["Somebody"], "is": "man", "alive": False}
+            if len(self.who) < 2:
+                self.who["friend"] = {"names": ["Somebody else"], "is": "woman", "alive": False}
         folk.told_apart(looks, fixed)
         self.folk.own.update(looks)  # Only for this film. Another story has another Mara.
         people = []
         for key, who in self.who.items():
-            he, she = self.sexes(who["names"][0]) if who["alive"] or key == "you" else (0, 0)
+            he, she = self.sexes(who["names"][0]) if who["alive"] else (0, 0)
             large, little = (re.search(sign, f"{key} {who.get('what', '')} {who.get('looks', '')}", re.I) for sign in (folk.LARGE, folk.LITTLE))
             people.append({"name": key, "age": "kid" if who["is"] in ("boy", "girl") else "old" if who["is"].startswith("old") else "adult", "size": ("big" if large else "small" if little else "") if who["alive"] else "",
                            "sex": ("woman" if she > he else "man" if he > she else "") if who["alive"] else "woman" if who["is"] in folk.SHE else "man"})
         self.voicing = voices.cast(people, self.narrator)
         self.folk.spoken = dict(self.voicing)
-        self.props = [p for p in (folk.plain(t) for t in (made.get("things") if isinstance(made.get("things"), list) else [])) if p and self.at(p.split()[-1], self.text) and p not in self.who][:PROPS]
+        self.props = [p for p in dict.fromkeys(folk.plain(written(t)) for t in (made.get("things") if isinstance(made.get("things"), list) else [])) if p and self.at(p.split()[-1], self.text) and p not in self.who][:PROPS]
+
+    def same_as(self, name, found):
+        """Who of those without a name gets this one later in the story, or None."""
+        nameless = [r for r in found if r["a_name"][0].islower()]
+        for row in nameless:
+            if re.search(rf"\b{re.escape(row['a_name'])}(?:,? (?:who )?(?:was |is )?(?:named|called)|,) {name}\b", self.text):
+                return row
+        given = re.search(rf"\b(?:(?:call|called|name|named|calls|names) (?:you|him|her|it)|(?:my|his|her|its) name (?:is|was)|I am|I'm) {name}\b", self.text)
+        before = [r for r in nameless if given and self.at(r["a_name"], self.text[:given.start()])]
+        return before[0] if len(before) == 1 and self.text.find(name) >= given.start() - 60 else None
 
     def crew(self):
         super().crew()
@@ -379,8 +602,12 @@ class Play(cartoon.Cartoon):
 
     def named(self, text):
         """Who is named in a text, in that order."""
-        at = {key: min(m.start() for m in found) for key, who in self.who.items() if (found := [m for n in who["names"] if (m := self.at(n, text))])}
-        return sorted(at, key=at.get)
+        found = [(m.start(), -len(m[0]), key) for key, who in self.who.items() for n in who["names"] for m in re.finditer(rf"\b{re.escape(n)}\b", text, 0 if n[:1].isupper() else re.I)]
+        out, end = [], 0
+        for start, long, key in sorted(found):  # In "Anna Klein" there is no other Anna.
+            if start >= end:
+                out, end = [*out, key], start - long
+        return list(dict.fromkeys(out))
 
     def meant_by(self, text, last):
         """Who does it when a sentence says only "he", "she" or "it", at its beginning or after a comma and an "and", before anybody is named. last: {she: who that was last}"""
@@ -393,11 +620,29 @@ class Play(cartoon.Cartoon):
     def note(self, keys, last):
         for key in keys:
             kind = self.who[key]["is"]
+            if key == "you" and self.who[key]["names"][0] in ("I", "you"):  # Nobody calls themselves he.
+                continue
             last["they"] = key
+            if re.fullmatch(MANY, self.who[key]["names"][0], re.I):
+                continue
             for word in ("she",) if kind in folk.SHE else ("it", "he", "she") if kind in ("animal", "thing") else ("he",):
                 last[word] = key
 
     # What is told and what is said
+
+    @staticmethod
+    def tag(sentence, sure=False):
+        """(who says it and how, what else happens in that sentence), or None if it is no "said Mara, and she laughed". sure: the comma before it, or its small letter, shows that it is one."""
+        if found := TAG.match(sentence):
+            return found[1], found[3] or ""
+        if (found := HEAD.match(sentence)) and not NO_TAG.match(found[1]) and len(found[1].split()) < 9 and (sure or TAG.match(found[1])):
+            return found[1], found[3] or ""
+        return None
+
+    @staticmethod
+    def clear(quote, after):
+        """Whether a sentence after a quote has to say who spoke: "Danke," fragte Emil."""
+        return bool(re.search(r",\W*$", quote) or re.match(r"[ ,]*[^\W\d_]", after) and after.lstrip(" ,")[0].islower())
 
     def turns(self, paragraphs):
         """The story as lines: {"say", "who", "sure": whether the story says who speaks, "p": the paragraph}. Nothing is lost but "said Tom"."""
@@ -407,6 +652,8 @@ class Play(cartoon.Cartoon):
             joined = []
             for quoted, text in pieces:  # A word in quotation marks that nobody says: the sign with "Closed" on it.
                 inside = text.strip('" ')
+                if not inside:
+                    continue
                 if quoted and len(inside.split()) < 4 and not re.search(r"[.,!?\u2026-]$", inside) and not (joined and joined[-1][1].endswith((",", ":"))):
                     quoted, text = False, inside
                 if joined and not quoted and not joined[-1][0]:
@@ -417,13 +664,13 @@ class Play(cartoon.Cartoon):
             for i, (quoted, text) in enumerate(joined):
                 after = shorts.split_script(joined[i + 1][1])[:1] if i + 1 < len(joined) and not joined[i + 1][0] else []
                 if quoted:
-                    who, sure = self.speaker(after[0] if after else "", joined[i - 1][1] if i else "", told, here, talk, last, p - talked == 1)
+                    who, sure = self.speaker(after[0] if after else "", joined[i - 1][1] if i else "", told, here, talk, last, p - talked == 1, text)
                     if who is None:  # "said the driver", and there is no driver in this film. So the narrator says it all.
                         units += [{"say": s, "who": "narrator", "sure": True, "p": p} for s in halves(f"{text.strip(chr(34) + ' ')} {after[0]}")]
                         here, skip = "narrator", True
                         continue
                     say = re.sub(r",$", ".", text.strip('" '))
-                    if units and units[-1]["p"] == p and units[-1]["who"] == who != "narrator" and i > 1 and len(f"{units[-1]['say']} {say}".split()) <= SAYS_MOST and self.untagged(joined[i - 1][1], who) == "":
+                    if units and units[-1]["p"] == p and units[-1]["who"] == who != "narrator" and i > 1 and len(f"{units[-1]['say']} {say}".split()) <= SAYS_MOST and self.untagged(joined[i - 1][1], who, self.clear(joined[i - 2][1], joined[i - 1][1])) == "":
                         units[-1]["say"] = f"{units[-1]['say']} {say}" if say[0].isupper() else f"{units[-1]['say'].rstrip('.')}, {say}"
                     else:
                         units += [{"say": s, "who": who, "sure": sure, "p": p} for s in spoken(say)]
@@ -437,57 +684,94 @@ class Play(cartoon.Cartoon):
                     said, skip = said[1:], False
                 for n, sentence in enumerate(said):
                     if n == 0 and i and joined[i - 1][0]:
-                        sentence = self.untagged(sentence, here)
-                    elif n == len(said) - 1 and i + 1 < len(joined) and (cut := TAG.match(sentence.rstrip(",: "))) and not cut[2]:
+                        sentence = self.untagged(sentence, here, self.clear(joined[i - 1][1], sentence))
+                    elif n == len(said) - 1 and i + 1 < len(joined) and (cut := self.tag(sentence.rstrip(",: "))) and not cut[1]:
                         self.note(self.named(sentence), last)
                         continue  # Tom said, "..."
                     if re.search(r"\w", sentence):
                         self.note(self.named(sentence)[::-1], last)
                         units += [{"say": s[0].upper() + s[1:] if k == 0 else s, "who": "narrator", "sure": True, "p": p, "goes_on": k > 0} for k, s in enumerate(halves(re.sub(r"[,:]$", ".", sentence)))]
+        return self.in_turn(units)
+
+    def in_turn(self, units):
+        """Without a "said Tom" for many lines, two people take turns. Who speaks last is often named or spoken to, and then it is counted back from there."""
+        said = []
+        for p in dict.fromkeys(u["p"] for u in units):
+            mine = [u for u in units if u["p"] == p]
+            said.append((p, mine) if all(u["who"] != "narrator" for u in mine) and len({u["who"] for u in mine}) == 1 else None)
+        for now, after in reversed(list(zip(said, said[1:]))):
+            if now and after and after[0] - now[0] == 1 and not now[1][0]["sure"] and now[1][0]["who"] == after[1][0]["who"]:
+                near = [o[1][0]["who"] for o in said if o and abs(o[0] - now[0]) < 6 and o[1][0]["who"] != after[1][0]["who"]] or [k for k in self.who if k != after[1][0]["who"]]
+                for unit in now[1] if near else ():
+                    unit["who"] = near[0]
         return units
 
-    def speaker(self, after, before, told, here, talk, last, goes_on):
+    def spoken_to(self, say):
+        """Who is called by name in what somebody says: "You came, Finn!" is not said by Finn."""
+        return {key for key, who in self.who.items() if key != "you" for n in who["names"] if re.search(rf"(?:^\W*(?:(?:oh|hey|hello|hi|no|yes|well|dear|good \w+|thank you|thanks|come on|look|wait|but),? )?|, (?:dear |little |my )?){re.escape(n)}(?=[,!?]|\W*$)", say, 0 if n[0].isupper() else re.I)}
+
+    def speaker(self, after, before, told, here, talk, last, goes_on, say=""):
         """(who says a sentence, whether the story says so). None if it is somebody who is not in the film."""
-        lead = shorts.split_script(before)[-1] if before else ""
-        for part, near in ((re.split(r"[,;.]| (?:and|but|as|while) ", after.lstrip(" ,.;-"))[0], True), (lead, lead.endswith((",", ":")))):
-            if near and re.search(rf"\b{SAYS}\b", part, re.I) or near and part is lead and lead:
+        lead, sure, to = shorts.split_script(before)[-1] if before else "", self.clear(say, after), self.spoken_to(say)
+        cut = self.tag(after.lstrip(" ,.;-"), sure)
+        for part, near in ((cut[0] if cut else "", True), (lead, lead.endswith((",", ":")))):
+            if near and part:
                 if found := self.named(part):
                     return found[0], True
+                if self.foreign and (found := re.search(r"\b(?:(er|il|\u00e9l|lui|hij|ele)|(sie|elle|ella|lei|zij|ela))\b", part, re.I)):
+                    return last.get("he" if found[1] else "she") or here or self.other(talk) or next(iter(self.who), "narrator"), True
                 if found := re.search(r"\b(he|she|it|they)\b", part, re.I):
-                    return (last.get(found[1].lower()) or here or self.other(talk) or next(iter(self.who), "narrator")), found[1].lower() in last
+                    if (who := last.get(found[1].lower())) in to and who:  # "You came, Ben," he said. Ben is not the one who says it.
+                        who = next((k for k in reversed(talk) if k not in to), "") or next((k for k in self.who if k not in to), who)
+                    if goes_on and not before and who and who == talk[-1] and (found[1].lower() == "he") != (self.who.get(self.other(talk), {"is": "girl"})["is"] in folk.SHE) and self.other(talk) in self.who and found[1].lower() in ("he", "she"):
+                        who = self.other(talk)  # In a line of its own, he is the one who answers.
+                    return (who or here or self.other(talk) or next(iter(self.who), "narrator")), found[1].lower() in last
                 if re.search(r"\bI\b", part) and "you" in self.who:
                     return "you", True
                 if re.search(rf"\b(?:the|an?|old|his|her|their) \w+|\b[A-Z][a-z]+\b", re.sub(rf"\b{SAYS}\b", "", part)) and part is not lead:
                     return None, True
         if here:  # Everything in one paragraph is said by the same one.
             return here, True
-        if found := self.named(told):  # Tom shook his head. "..."
+        if found := [k for k in self.named(told) if k not in to]:  # Tom shook his head. "..."
             return found[0], True
-        if who := self.meant_by(told, last):
+        if (who := self.meant_by(told, last)) and who not in to:
             return who, True
+        others = [k for k in self.who if k not in to]
+        if to and len(others) == 1:
+            return others[0], True
         if talk and goes_on:
-            return (self.other(talk) or next((k for k in self.who if k != talk[-1]), talk[-1])), len(set(talk[-4:])) == 2 or len(self.who) == 2  # A new paragraph is somebody else.
-        return (last.get("they") or next(iter(self.who), "narrator")), False
+            who = self.other(talk)
+            who = who if who and who not in to else next((k for k in others if k != talk[-1]), who or talk[-1])
+            return who, len(set(talk[-4:])) == 2 or len(self.who) == 2 and len(set(talk)) == 2  # A new paragraph is somebody else.
+        who = last.get("they") or next(iter(self.who), "narrator")
+        return (who if who not in to or not others else others[0]), False
 
     @staticmethod
     def other(talk):
         """Who answers: the last one before the one who spoke just now."""
         return next((who for who in reversed(talk) if who != talk[-1]), "") if talk else ""
 
-    def untagged(self, sentence, who):
+    def untagged(self, sentence, who, sure=False):
         """What is left of "said Mara, and she stirred it into the dough" when one hears who speaks."""
         sentence = sentence.lstrip(" ,.;:-")
-        if not (tag := TAG.match(sentence)):
+        if (tag := self.tag(sentence, sure)) is None:
             return sentence[:1].upper() + sentence[1:]
-        rest = tag[3] or ""
-        if len(rest.split()) < 3 or re.match(r"if\b", rest) or who not in self.who:
+        rest = tag[1]
+        if len(rest.split()) < 3 or re.match(r"if\b", rest) or re.fullmatch(r"(?:the|an?|his|her|their|my|its) (?:[\w'-]+ ){0,3}[\w'-]+", rest) and not re.search(SAID_TOO, rest) or who not in self.who:  # "said Finn, the cabin boy"
             return ""
-        starts = re.match(r"(he|she|it|they|I)\b", rest) or any((m := self.at(n, rest)) and not m.start() for w in self.who.values() for n in w["names"])
-        return f"{rest[0].upper()}{rest[1:]}." if starts else f"{self.display(who)} {rest}."
+        starts = re.match(r"(he|she|it|they|I|you)\b", rest) or any((m := self.at(n, rest)) and not m.start() for w in self.who.values() for n in w["names"])
+        name, be = self.display(who), "am" if self.display(who) == "I" else "are" if who == "you" else "is"
+        if rest.startswith("who "):  # "said Nuri, who came every day"
+            return f"{name} {rest[4:]}."
+        if re.match(r"\w+ing\b", rest):  # "said Ben, holding the lamp"
+            return f"{name} {be if re.search(NOW, tag[0]) else 'were' if name == 'You' else 'was'} {rest}."
+        if starts or not re.match(r"\w+(?:ed|s|ew|ut|ook|ave|an|at|ood|ent|ell|id|aw|old|et|ot)\b", rest) or re.match(r"(?:his|its|this|as|the)\b", rest):
+            return f"{rest[0].upper()}{rest[1:]}."
+        return f"{name} {rest}."
 
     def display(self, who):
         name = self.who[who]["names"][0]
-        return name if name[0].isupper() else f"The {name}"
+        return "You" if name == "you" else name if name[0].isupper() else f"The {name}"
 
     # Where it happens
 
@@ -501,17 +785,16 @@ class Play(cartoon.Cartoon):
         shape = form(scenes=rows(form(a_first=int, b_place=places, c_night=bool, d_mood=MOODS, e_caption={"type": "string", "maxLength": 40}), 1, most))
         made = self.fill(f"{PLACE.format(most=most)}\n\nNow this story:\n{self.listed(units)}", shape).get("scenes")
         scenes, plain, before = [], self.by_hand(units), -1
-        for row in made if isinstance(made, list) else []:
-            try:
-                first = int(row["a_first"]) - 1
-            except (TypeError, ValueError, KeyError):
-                continue
+        made = [(n, row) for row in made if isinstance(row, dict) and (n := number(row.get("a_first"))) is not None] if isinstance(made, list) else []
+        zero = min((n for n, _ in made), default=1) == 0  # It counts from 0.
+        for first, row in made:
+            first -= not zero
             if not 0 <= first < len(units) or first <= before:
                 continue
             before = first
             near = next(s for s in reversed(plain) if s["from"] <= first)
-            scenes.append({"from": first if scenes else 0, "place": row.get("b_place") if row.get("b_place") in places else near["place"], "night": row.get("c_night") is True,
-                           "mood": row.get("d_mood") if row.get("d_mood") in MOODS else near["mood"], "caption": self.card(row.get("e_caption"))})
+            scenes.append({"from": first if scenes else 0, "place": one_from(row.get("b_place"), places) or near["place"], "night": yes(row.get("c_night")),
+                           "mood": one_from(row.get("d_mood"), MOODS) or near["mood"], "caption": self.card(row.get("e_caption"))})
         for jump in plain if scenes else []:  # "In the morning" begins a scene, also where the model saw none.
             if jump["caption"] and jump["from"] and jump["from"] not in [s["from"] for s in scenes]:
                 near = max((s for s in scenes if s["from"] < jump["from"]), key=lambda s: s["from"])
@@ -521,6 +804,8 @@ class Play(cartoon.Cartoon):
                 else:
                     scenes.append({**near, "from": jump["from"], "night": jump["night"], "caption": jump["caption"]})
                     scenes.sort(key=lambda s: s["from"])
+        if not scenes:
+            self.odd.append("There was no usable answer about the scenes, so words in the story decided them.")
         scenes = scenes or plain
         while len(scenes) > most:  # The shortest one becomes a part of the one before.
             at = min(range(1, len(scenes)), key=lambda n: ((scenes[n + 1]["from"] if n + 1 < len(scenes) else len(units)) - scenes[n]["from"]) * (1 if scenes[n]["place"] == scenes[n - 1]["place"] else 3))
@@ -531,8 +816,8 @@ class Play(cartoon.Cartoon):
 
     def card(self, text):
         """What can stand on the card at the beginning of a scene, or "". Somebody whom the story does not know cannot."""
-        text = " ".join(re.sub(r"[\"#*_.]", " ", str(text or "")).split())
-        if not re.search(r"\w{2}", text) or len(text) > CAPTION or text.lower() in ("none", "empty", "no caption", "nothing") or stories.names(f"a {text}") - stories.capitals(self.text) - STOP:
+        text = " ".join(re.sub(r"[\"#*_.]", " ", written(text)).split())
+        if not re.search(r"\w{2}", text) or len(text) > CAPTION or text.lower() in ("none", "empty", "no caption", "nothing") or names(f"a {text}") - capitals(self.text) - STOP:
             return ""
         return text[0].upper() + text[1:]
 
@@ -541,13 +826,15 @@ class Play(cartoon.Cartoon):
         scenes, place = [], ""
         for n, unit in enumerate(units):
             said = unit["say"]
-            new = cartoon.place_of(said, cartoon.HINTS) if unit["who"] == "narrator" else ""
+            new = cartoon.place_of(re.sub(r"\b(?:after|before|from|about|like) (?:the |an? |his |her )?\w+", "", said, flags=re.I), cartoon.HINTS) if unit["who"] == "narrator" else ""
             new = "" if new in ("car", "bus") and not re.search(rf"\b({new}|driv\w+|drove)\b", said, re.I) else new  # The steering wheel is not the only wheel.
             if new == "sea" and not re.search(r"\b(sw[aiu]m\w*|div\w+|dove|under\w*|bottom|deep)\b", said, re.I):  # Under water, that is.
                 new = next((p for p in ("harbor", "beach") if p in cartoon.PLACES), new)
             new, later = new if new in cartoon.PLACES and new not in ("nowhere", "inside the body") else "", LATER.match(said)
             if not scenes or later or new and new != place and n - scenes[-1]["from"] > 1:
                 scenes.append({"from": n, "place": "", "night": False, "mood": "", "caption": self.card(later[1]) if later else ""})
+            if new == "roof" and not re.search(r"\b(?:on|onto|up to|across) (?:the|a|his|her|their) (?:\w+ )?roof", said, re.I) or new == "space" and not re.search(r"\b(?:space|rocket|spaceship|(?:to|on) the moon)\b(?! together| light)", said, re.I) or new == "space" and re.search(r"\bup to the moon\b", said, re.I):
+                new = ""  # Who mends the roof or looks at the moon is somewhere else.
             place = new or place
             scenes[-1]["place"] = scenes[-1]["place"] or new
         usual = next((s["place"] for s in scenes if s["place"]), "street" if "street" in cartoon.PLACES else cartoon.PLACES[0])
@@ -603,9 +890,11 @@ class Play(cartoon.Cartoon):
                 best = good
             if not wrong:
                 break
+            self.odd.append(f"Lines of {mine[0]['say'][:40]!r}...: {wrong}")
             fault = f"\nYour last try was not good: {wrong}"
         if sum(map(cost, best)) < min(share, sum(map(cost, mine))) * .4:
             best = self.pick(mine, share, last)
+            self.odd.append("So the best lines of the story itself were taken there.")
         elif last and not (stories.telling(best[-1]["say"]) & stories.telling(" ".join(u["say"] for u in mine[-2:]))) - stories.telling(" ".join(n for w in self.who.values() for n in w["names"])):  # Pip is in every line.
             best = [*best, mine[-1]]  # A story without its end is none.
         return best
@@ -616,8 +905,11 @@ class Play(cartoon.Cartoon):
         for row in made:
             if not isinstance(row, dict):
                 continue
-            who, say = by.get(str(row.get("a_who", "")).lower(), "narrator"), " ".join(str(row.get("b_say", "")).split()).translate({0x201c: '"', 0x201d: '"', 0x2019: "'"})
-            if (found := re.match(r"([\w' ]{2,24}): +(?=\S)", say)) and (found[1].lower() in by or found[1].lower() == "narrator"):
+            who, say = written(row.get("a_who")), re.sub(r"\*|\([^)]*\)", "", written(row.get("b_say")).translate({0x201c: '"', 0x201d: '"', 0x2019: "'"})).lstrip(" :;,-").strip()
+            if not say:
+                continue
+            who = by.get(who.lower()) or next(iter(self.named(who)), "narrator")
+            if (found := re.match(r"([\w'. ]{1,24}): +(?=\S)", say)) and (found[1].lower() in by or found[1].lower() == "narrator"):
                 who, say = by.get(found[1].lower(), "narrator"), say[found.end():]
             if '"' in say and who == "narrator":
                 parts = [{"say": u["say"], "who": u["who"]} for u in self.turns([say])]
@@ -627,9 +919,9 @@ class Play(cartoon.Cartoon):
                 said = stories.telling(line["say"])
                 if not re.search(r"\w", line["say"]) or any(shorts.bare(line["say"]) == shorts.bare(g["say"]) for g in good):
                     continue
-                if new := stories.names(line["say"]) - stories.capitals(self.text) - STOP:
+                if new := {n for n in names(line["say"]) - capitals(self.text) - STOP if not re.search(rf"\b{n}\b", self.text, re.I)}:  # The story may write "the captain".
                     wrong = wrong or f"There is no {', '.join(sorted(new))} in the story."
-                elif line["who"] == "narrator" and re.search(r"\b(you|your)\b", line["say"], re.I):
+                elif line["who"] == "narrator" and "you" not in self.who.get("you", {"names": []})["names"] and re.search(r"\b(you|your)\b", line["say"], re.I):
                     wrong = wrong or f'"{line["say"]}" talks to "you". The narrator tells what the people in the story do, by their names.'
                 elif line["who"] != "narrator":
                     near = max((u for u in mine if u["who"] != "narrator"), key=lambda u: len(stories.telling(u["say"]) & said), default=None)
@@ -725,7 +1017,11 @@ class Play(cartoon.Cartoon):
     def direct(self, lines, cast):
         self.said, self.there, self.plans = [{"scene": 0, **l} for l in lines], cast, {}
         self.turning = self.turning_point(self.said)
-        self.watching, self.mended, self.made_so_far = continuity.Supervisor(cast, self.people), [], 0
+        self.watching, self.mended, self.made_so_far = continuity.Supervisor(cast, self.people, {k: [n for n in w["names"] if n not in ("I", "you", "Somebody", "Somebody else")] for k, w in self.who.items()}), [], 0
+        for key, who in self.who.items():  # The supervisor would have to guess who "he" is, and guesses wrong when two could be meant.
+            he, she = self.sexes(who["names"][0]) if who["alive"] else (who["is"] not in folk.SHE, who["is"] in folk.SHE)
+            if he != she and key != "you" and not re.fullmatch(MANY, who["names"][0], re.I):
+                self.watching.kind[key] = "she" if she > he else "he"
         self.stretch = 0
         return super().direct(lines, cast)
 
@@ -762,13 +1058,14 @@ class Play(cartoon.Cartoon):
         role = f"{DIRECT}\n\nWho plays in this film: {', '.join(stars) or 'nobody'}."
         made = self.fill(f"The scene: {scene['place']}{', at night' if scene['night'] else ''}, {scene['mood']}.\n" + "\n".join(f"{n}. {l['who'] if l['who'] not in self.who else self.display(l['who'])}: {l['say']}" for n, l in enumerate(lines, 1))
                          + f"\n\nDirect all {len(lines)} lines.", form(shots=rows(shape, len(lines), len(lines))), role).get("shots")
-        chosen = {}
-        for place, row in enumerate(made if isinstance(made, list) else [], 1):
-            if isinstance(row, dict):
-                chosen[row["a_line"] if type(row.get("a_line")) is int and row["a_line"] not in chosen else place] = row
+        made = [row for row in made if isinstance(row, dict)] if isinstance(made, list) else []
+        if not made:
+            self.odd.append(f"Nobody directed the lines {numbers[0] + 1} to {numbers[-1] + 1}, so their words alone decided what is seen.")
+        chosen = dict(zip(numbered([row.get("a_line") for row in made], len(lines)), made))
         before = self.plans.get(numbers[0] - 1)
         for at, (number, line) in enumerate(zip(numbers, lines), 1):
-            row = {k: v for k, v in chosen.get(at, {}).items() if k in shape["properties"] and v in shape["properties"][k].get("enum", ())}
+            row = {k: meant for k, v in chosen.get(at, {}).items() if (options := shape["properties"].get(k, {}).get("enum"))
+                   and (meant := one_from(v, options) or (next((self.display(w) for w in self.named(v) if self.display(w) in stars), "") if k in ("b_who", "e_with") and isinstance(v, str) else ""))}
             before = self.plans[number] = self.seen(line, row, before, stars, props, scene)
 
     def seen(self, line, row, before, stars, props, scene):
@@ -794,7 +1091,7 @@ class Play(cartoon.Cartoon):
             main = "you"
         else:
             main = row_who if row_who in here or not here else "" if row.get("b_who") == "nobody" else before["main"] if before and before["main"] in stars.values() else here[0]
-        sure = speaks or main and (main in named or main == thing_first or bool(self.meant_by(say, last)) or main == "you") or line.get("goes_on")  # Otherwise "a lid fell off the shelf" would be Mara who falls.
+        sure = speaks or main and (main in named and (main not in owners or len(re.findall(rf"\b(?:{'|'.join(map(re.escape, self.who[main]['names']))})\b(?!'s)", say)) > 0) or main == thing_first or bool(self.meant_by(say, last)) or main == "you") or line.get("goes_on")  # Otherwise "a lid fell off the shelf" would be Mara who falls.
         # Who else.
         others = [k for k in named if k != main and (k not in owners or k in here)]
         if speaks:
@@ -805,7 +1102,7 @@ class Play(cartoon.Cartoon):
             # An empty room only says something when one sees it for the first time. Otherwise somebody of this scene is there.
             main = next((k for l in self.said if l["scene"] == line["scene"] for k in ([l["who"]] if l["who"] in stars.values() else [n for n in self.named(l["say"]) if n in stars.values()])), "")
         partner = partner if main in stars.values() else row_who if row_who in here else ""
-        act, word = first_of(ACTED, say) if not speaks and sure else ("", "")
+        act, word = first_of(ACTED, SKY.sub("", say)) if not speaks and sure else ("", "")
         move, moved = first_of([m for m in MOVED if main not in self.who or m[0] not in ONLY_THINGS], say) if not speaks and sure else ("", "")
         person = lambda k: k in self.who and not self.who[k]["alive"]
         plan = {"scene": line["scene"], "main": main, "speaks": speaks, "place": scene["place"], "night": scene["night"], "mood": scene["mood"], "who": "nobody", "with": "", "with_feels": "", "with_does": "", "thing": "", "also": "", "told": False,
@@ -891,7 +1188,8 @@ class Play(cartoon.Cartoon):
         comes = [k for k in (who, other) if k and k not in here and k not in known and (speaks and k == who or COMES.search(say) or plan["does"] in ("runs", "walks"))] if same and here else []  # Seen for the first time in the middle of a scene.
         if not speaks and COMES.search(say) and who not in comes and not here:
             comes.append(who)
-        leaves = not speaks and GOES.search(say) and not still
+        names = "|".join(re.escape(n) for w in self.who.values() for n in w["names"])  # "The lamp went out": nobody leaves.
+        leaves = not speaks and not still and any(re.search(rf"\b(?:he|she|they|it|I|you|who|and|then|both|together|\w+ly|{names})\W*$", say[:m.start()], re.I) for m in GOES.finditer(say))
         if leaves and who not in comes:
             plan["leaves"] = "both" if other and re.search(r"\b(together|both|they)\b", say, re.I) else "who"
         elif comes and not (still and who in comes):
@@ -934,7 +1232,7 @@ class Play(cartoon.Cartoon):
             shot["also_alive"], shot["also_feels"] = bool(other), shot.get("also_feels") or plan["feels"]
         if shot.get("caption"):  # Both stand at the top of the picture.
             shot["shout"] = ""
-        self.mended += [(self.made_so_far, kind, text) for kind, text in found if kind != "mood"]
+        self.mended += [(self.made_so_far, kind, text) for kind, text in found if kind != "mood" and not (kind == "night" and text.endswith("before") and any(m[1:] == (kind, text) for m in self.mended[-9:]))]  # Said once is enough.
         return shot
 
     def goodbye(self, channel):
@@ -948,14 +1246,29 @@ class Play(cartoon.Cartoon):
         said = "\n".join(l["say"] for l in lines)
         made = self.fill(f"This is what is heard in a finished animated film:\n{said}\n\nFill in: \"a_title\", 2 to 6 words about something that is in the story, which does not tell how it ends; \"b_caption\", one short question to the viewers that "
                          "fits the story; \"c_hashtags\", 3 to 5 single words that say what it is about.", form(a_title={"type": "string", "maxLength": 80}, b_caption={"type": "string", "maxLength": 200}, c_hashtags=rows({"type": "string", "maxLength": 30}, 3, 5)))
-        title = self.title or " ".join(str(made.get("a_title") or "").split()).strip('".') or " and ".join(self.display(k) for k in list(self.who)[:2]) or "A story"
-        tags = [t for t in made.get("c_hashtags") or [] if isinstance(t, str)] if isinstance(made.get("c_hashtags"), list) else []
+        title = self.title or written(made.get("a_title"), "untitled", "title").strip('".') or " and ".join(self.display(k) for k in list(self.who)[:2]) or "A story"
+        tags = [t for t in made["c_hashtags"] if written(t)] if isinstance(made.get("c_hashtags"), list) else []
+        if (failed := sum(a[2].startswith(("NO ANSWER", "NOT USABLE")) for a in self.asked)) > 1 and 3 * failed > len(self.asked):
+            self.notes.append(f"The model gave no usable answer to {failed} of {len(self.asked)} questions, so much of this film was chosen without it" + (f" ({self.lost})" if self.lost else "") + ". how-it-was-written.txt in its folder has the details.")
         self.title = self.topic = title[:90]  # The same story gets the same melody.
-        return {"title": self.title, "caption": f"{str(made.get('b_caption') or 'What would you have done?').strip()}\n\n{cartoon.MADE_BY}", "hashtags": tags or ["story", "animation", "cartoon"], "lines": lines}
+        return {"title": self.title, "caption": f"{written(made.get('b_caption')) or 'What would you have done?'}\n\n{cartoon.MADE_BY}", "hashtags": tags or ["story", "animation", "cartoon"], "lines": lines}
 
     def pack(self, script, video, credits):
         folder = super().pack(script, video, credits)
         (folder / "story.txt").write_text(f"{script['title']}\n\n" + "\n\n".join(self.text.split("\n")) + "\n", encoding="utf-8")
-        said = "\n".join(f"{n}. {self.display(l['who']) if l['who'] in self.who else 'Narrator'}: {l['say']}" for n, l in enumerate(script["lines"], 1))
-        (folder / "how-it-was-written.txt").write_text(f"{self.calls} questions to the model.\n\nWhat is heard:\n{said}\n\nWhat was put right in the pictures:\n" + ("\n".join(f"Line {n}, {kind}: {text}" for n, kind, text in self.mended) or "Nothing.") + "\n", encoding="utf-8")
+        (folder / "how-it-was-written.txt").write_text(self.report_of(script["lines"]), encoding="utf-8")
         return folder
+
+    def report_of(self, lines, broke=""):
+        """Everything one has to know to find out why a film is strange: what is heard and seen, who is who, what was thrown away or put right, and every answer of the model."""
+        listed = lambda rows: "\n".join(rows) or "Nothing."
+        shots = getattr(self, "directed", None) or []
+        what = lambda s: f"\n   [{s['place']}{', night' if s.get('night') else ''}, {s.get('mood', '')}] " + ", ".join(f"{k}: {s[k]}" for k in ("who", "does", "feels", "with", "with_does", "thing", "thing_does", "also", "enters", "leaves", "camera", "shout") if s.get(k) and s[k] not in ("nobody", "sits"))
+        parts = [f"{self.calls} questions to the model, {sum(a[1] for a in self.asked):.0f} seconds. The story has {len(self.text.split())} words.", *([f"IT BROKE OFF:\n{broke}"] if broke else []),
+                 "What is heard and seen:\n" + listed(f"{n}. {self.display(l['who']) if l['who'] in self.who else 'Narrator'}: {l['say']}" + (what(shots[n - 1]) if n <= len(shots) else "") for n, l in enumerate(lines, 1)),
+                 "Who is in it:\n" + listed(f"{key}: {' / '.join(who['names'])}, {who['is']}, {who.get('what') or '-'}, voice {(getattr(self, 'voicing', None) or {}).get(key, ('?',))[0]}" for key, who in self.who.items()) + f"\nThings: {', '.join(self.props) or 'none'}. Drawn: {', '.join(self.there) or 'none'}.",
+                 "The scenes:\n" + listed(f"from sentence {s['from'] + 1}: {s['place']}{', night' if s['night'] else ''}, {s['mood']}{', card: ' + s['caption'] if s['caption'] else ''}" for s in self.scenes),
+                 "What was put right in the pictures:\n" + listed(f"Line {n}, {kind}: {text}" for n, kind, text in self.mended), "What was thrown away or done without the model:\n" + listed(self.odd),
+                 "What the user was told:\n" + listed(self.notes),
+                 "What the model answered:\n" + listed(f"{n}. {what_for}, {took:.1f} seconds: {answer[:1500]}{' ...' if len(answer) > 1500 else ''}" for n, (what_for, took, answer) in enumerate(self.asked, 1)), "The story as it was given:\n" + (self.given.strip() or self.text)]
+        return "\n\n".join(parts) + "\n"

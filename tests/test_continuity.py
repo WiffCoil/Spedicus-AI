@@ -856,6 +856,13 @@ class ContinuityTests(unittest.TestCase):
                     self.assertIn(seen["place"], cartoon.PLACES)
                     self.assertFalse(seen["who"] != "nobody" and seen["does"] in ("holds", "eats") and not seen["thing"] and not seen["also"])
 
+    def test_the_names_of_the_story_are_known(self):
+        cast, names = {"bear": {"alive": True}, "squirrel": {"alive": True}, "stone": {"alive": False}}, {"bear": ["Bolo"], "squirrel": ["Fitz"]}
+        film = continuity.Supervisor(cast, ("nobody",), names)
+        for say, thing in (("Bolo pushed a stone into the crack.", "bear"), ("Fitz slept.", "squirrel")):
+            seen, found = film.mend(line(say), shot("cave", "nobody", thing=thing, alive=True, thing_does="sits"))
+            self.assertEqual(seen["thing"], thing)  # Without them, only the stone was in the first line, and the bear was thrown out of his own picture.
+
 
 if __name__ == "__main__":
     unittest.main()
