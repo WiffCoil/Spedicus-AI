@@ -187,7 +187,7 @@ function play(s,book){let second_=null;if(!s.end){const two=s.with&&s.with!='nob
   if(two){if(s.with_does=='hugs'&&s.does=='stands'&&!s.thing)s.does='hugs';s.mate=s.with;const lent=s.thing&&HOLDS.has(s.with_does)&&!HOLDS.has(s.does);
     second_=play({...s,co:1,who:s.with,does:s.with_does=='runs'&&s.does!='runs'?'walks':s.with_does||'stands',feels:s.with_feels||'calm',was:s.with_was||'calm',mate:s.who,with:'',with_does:'',enters:s.comes[1]?'who':'',leaves:s.goes[1]?'who':'',thing:lent?s.thing:'',thing_does:'sits',also:'',crowd:null,sings:'',camera:'still',size:s.size=='giant'?'big':s.size,shout:'',flip:0},book);if(lent)s.thing=''}
   else s.with='';if(s.co)s.comes=[s.enters=='who',0],s.goes=[s.leaves=='who',0]}
-return(t,T,p,w,co)=>{NOW=s;if(s.end)return goodbye(s,t,T,p);
+return(t,T,p,w,co)=>{NOW=s;if(s.end)return goodbye(s,t,T,p,book);
   const long=p>0?t/p:3,door=INDOORS.has(s.place)&&long>2.2,in0=door&&s.comes[0]?.75:.1,in1=in0+cl(long*.45,.65,1.35),out0=Math.max(.1,long-(door?2.2:1.3)),out1=long-(door?.9:.05),e=co?co.e:Math.max(s.comes[0]?Math.min(in1,long*.7):0,s.number==0?.12:Math.max(.12,Math.min(s.when?w(s.when,long*.35):long*.35,long*.75))); // when it happens
   const k=hit(t,e,.5),on=t>=e,u=t-e,d=s.thing&&book[s.thing]||null,who=s.who!='nobody'&&s.who,does=co&&(s.does=='sleeps'||co.small&&['sits down','hides','is stuck','sleeps','falls','runs','walks'].includes(s.does))?'stands':s.does||'stands',td=!d||who&&TOGETHER.has(s.thing_does)&&OWN.has(does)?'sits':s.thing_does||'sits',Q=look_(s.who),H=TALL(Q),M=mood(s.was,s.feels,T,u,Q.skin),face=M.face;
   const wide=who&&WHOLE.has(does)||TOGETHER.has(td)||!!s.crowd&&s.crowd.who.length>0,cam_=wide&&/^close/.test(s.camera)?'zoom in':s.camera||'push in',seat=s.place=='car';
@@ -444,7 +444,8 @@ function card(text,t,long){text=String(text).slice(0,24);const stay=Math.min(1.7
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=INK;c.fillText(text,0,4);c.restore()}
 
 const PICTURES={};
-function goodbye(s,t,T,p){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0);guy(540,1760,1.15,{t:T,chest:.6,arms:[[-172,-660+26*wob(T,2),.1,'wave'],[172,-660+26*wob(T,2,1),-.1,'wave']],face:{...FEEL.happy,mouth:'laugh',t:T,look:[0,-.5]}});
+// At the end of a story its hero waves, and not a stranger. That can be an animal.
+function goodbye(s,t,T,p,book){cam(540,800,1+.06*io(p),0,T);PLACES.nowhere(T,0,0);const told=/^the end\b/i.test(s.end),pet=told&&s.thing&&book[s.thing];if(pet)thing(pet,540,1620-30*Math.abs(wob(T,1.4)),1.9,{T,alive:true,feels:'happy'});else people(told?s.who:'you',540,1760,1.15/(told?TALL(look_(s.who))**.5:1),{t:T,chest:.6,arms:[[-172,-660+26*wob(T,2),.1,'wave'],[172,-660+26*wob(T,2,1),-.1,'wave']],face:{...FEEL.happy,mouth:'laugh',t:T,look:[0,-.5]}});
   // A story ends like a storybook: no button, only the two words between two flourishes.
   if(/^the end\b/i.test(s.end)){const v=io(cl(t/.7)),y=470+6*wob(T,.3);c.save();c.globalAlpha=v;c.translate(540,y);c.scale(.94+.06*v,.94+.06*v);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.font='italic 700 190px Georgia, "Palatino Linotype", "DejaVu Serif", "Liberation Serif", serif';const text='The End',z=Math.min(1,860/c.measureText(text).width);c.scale(z,z);c.strokeStyle=INK;c.lineWidth=30;c.strokeText(text,0,0);c.fillStyle='#fff4d6';c.fillText(text,0,0);
     const l=io(cl((t-.25)/.8));for(const[e,w]of[[INK,20],['#ffd23c',8]]){c.strokeStyle=e;c.lineWidth=w;c.lineCap='round';for(const m of[-1,1])for(const f of[-1,1]){c.beginPath();c.moveTo(m*34,f*170);c.bezierCurveTo(m*(34+90*l),f*(170+34*l),m*(34+170*l),f*(170-34*l),m*(34+290*l),f*170);c.stroke()}}c.restore();for(const f of[-1,1])star(540,y+f*170*z,30*l,'#ffd23c',.06*wob(T,.5));vig(.3);return}

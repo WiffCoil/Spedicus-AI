@@ -354,6 +354,18 @@ class PlayTests(Base):
         self.assertIn("Ida: It has never stopped.", notes)
         self.assertIn("side: ben stays on the left and ida on the right", notes)
 
+    def test_the_hero_is_seen_at_the_end_and_the_sea_when_it_is_heard(self):
+        film = self.play(LAMP, KEEPERS)
+        jobs = self.make(film, "", 75, "george", "auto")[-1]
+        shots = next(job for name, job in jobs if name == "stage")["shots"]
+        self.assertEqual((shots[-1]["end"], shots[-1]["who"], shots[-1]["thing"]), ("THE END", "ida", ""))
+        inside = {"b_place": "living room", "c_night": True, "e_caption": ""}
+        for last, place in (("Out on the sea, a horn blew twice.", "harbor"), ("Outside the wind howled.", "street"), ("Nothing moved.", "living room")):
+            film = self.play(f"Ida shook the clock.\nBen ran up the stairs.\nIda laughed.\nBen fell asleep.\n{last}", KEEPERS, [{"a_first": 1, "d_mood": "tense", **inside}, {"a_first": 5, "d_mood": "curious", **inside}],
+                             shots=[[], [{"a_line": 1, "b_who": "nobody"}]])
+            shots = self.through(film)[1]
+            self.assertEqual((shots[-1]["who"], shots[-1]["place"], shots[0]["place"]), ("nobody", place, "living room"))
+
     def test_a_voice_that_does_not_exist_is_told_at_once(self):
         with self.assertRaises(shorts.ShortError):
             self.play(LAMP).make("", 75, "elvis", "auto")

@@ -7,7 +7,7 @@ for everything that it answers badly there is a plain way without it, so that a 
 """
 import re
 
-from . import cartoon, continuity, folk, realistic, shorts, silent, stories, voices
+from . import cartoon, continuity, folk, realistic, shorts, silent, sound, stories, voices
 
 form, rows = cartoon.form, cartoon.rows
 LONGEST = 3000  # Words of a story that he reads for one film. That is as much as he writes himself, and fits into what a small model sees at once.
@@ -925,6 +925,9 @@ class Play(cartoon.Cartoon):
             self.stretch += 1
         shot, found = self.watching.mend({**line, "scene": self.stretch}, shot, last=self.made_so_far == len(self.said))  # Here and not at the end, so that the next shot follows from what is really seen.
         shot["mood"] = plan["mood"]
+        if shot["who"] in ("", "nobody") and not shot["thing"] and not plan["speaks"] and shot["place"] in sound.INDOORS and re.search(r"\b(out on|out at|outside|far away|in the distance|out in)\b", line["say"], re.I):
+            there = {"sea": "harbor"}.get(cartoon.place_of(line["say"]), cartoon.place_of(line["say"]) or "street")
+            shot["place"] = there if there not in sound.INDOORS else "street"  # An empty room shows nothing of what is heard from outside.
         if other := self.who.get(shot.get("also"), {}).get("alive"):  # Somebody of the story, with a face.
             shot["also_alive"], shot["also_feels"] = bool(other), shot.get("also_feels") or plan["feels"]
         if shot.get("caption"):  # Both stand at the top of the picture.
@@ -933,8 +936,9 @@ class Play(cartoon.Cartoon):
         return shot
 
     def goodbye(self, channel):
-        star = next((k for k, w in self.who.items() if not w["alive"]), "you")
-        return {**super().goodbye(channel), "who": star, "mood": "upbeat", "cut": "fade", "end": channel or "THE END"}  # What the voice says, too.
+        star = next(iter(self.who), "you")  # The most important one comes first.
+        pet = star in self.who and self.who[star]["alive"] and star in self.drawn
+        return {**super().goodbye(channel), "who": "nobody" if pet else star if star in self.people else "you", "thing": star if pet else "", "alive": bool(pet), "mood": "upbeat", "cut": "fade", "end": channel or "THE END"}  # What the voice says, too.
 
     # The end
 
