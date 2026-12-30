@@ -96,9 +96,12 @@ def clauses(text):
 
 
 @lru_cache(maxsize=64)
-def dictionary(people, cast):
-    """How everybody and everything may be called in a line: (the pattern that finds a name, {word: name})."""
+def dictionary(people, cast, names=()):
+    """How everybody and everything may be called in a line: (the pattern that finds a name, {word: name}). names: ((name in the film, name in the story), ...), because the bear is Bolo there."""
     calls = {n.lower(): n for n in (*cast, *people) if n and n != "nobody"}
+    for name, other in names:
+        if name in calls.values():
+            calls.setdefault(other.lower(), name)
     for name, others in ALIAS.items():
         if name in people:
             calls.update({o: name for o in others.split() if o not in calls})
@@ -138,8 +141,9 @@ class Told:
 class Supervisor:
     """Remembers the film so far. mend() puts one shot right, and then it is a part of what is remembered."""
 
-    def __init__(self, cast=None, people=None):
+    def __init__(self, cast=None, people=None, names=None):
         self.given_cast, self.given_people = cast, people
+        self.aliases = tuple((key, name) for key, others in (names or {}).items() for name in others)  # {name in the film: [names in the story]}
         self.lines, self.shots = [], []
         self.kind, self.recent, self.known, self.you = {}, [], set(), False  # Who is he or she; who did something, the last one last; who was in the story; whether it is told to "you".
         self.scene, self.place, self.night, self.told_before = None, "", False, Told()
@@ -195,7 +199,7 @@ class Supervisor:
 
     def read(self, line):
         told, say = Told(), word(line.get("say"))
-        find, calls = dictionary(self.people, tuple(self.cast))
+        find, calls = dictionary(self.people, tuple(self.cast), self.aliases)
         subject = ""
         for clause in clauses(say):
             hits = [(m.start(), m.end(), calls[m[1].lower()]) for m in find.finditer(clause)] if find else []
@@ -443,7 +447,7 @@ class Supervisor:
 
     def partner(self, name, here, gone):
         """Whom somebody talks to: who is spoken to by name, who spoke last, or who else is in the picture."""
-        find, calls = dictionary(self.people, tuple(self.cast))
+        find, calls = dictionary(self.people, tuple(self.cast), self.aliases)
         named = [calls[m[1].lower()] for m in find.finditer(self.say) if re.search(r"(?:^|[,.!?] ?)$", self.say[:m.start()]) and re.match(r" ?[,.!?]", self.say[m.end():])] if find else []
         spoke = [w for w in reversed(self.talk) if w != name][:1]
         return next((n for n in (*(n for n in named if n in here), *(n for n in (self.get("who"), self.get("with")) if n in self.people and n in here), *spoke) if n != name and n not in gone and (n in here or n in spoke and not self.phone and not self.heard)), "")
@@ -484,7 +488,7 @@ class Supervisor:
 
     def names(self, thing):
         """Whether the line says the name of this thing."""
-        find, calls = dictionary(self.people, tuple(self.cast))
+        find, calls = dictionary(self.people, tuple(self.cast), self.aliases)
         return bool(find) and any(calls[m[1].lower()] == thing for m in find.finditer(self.say))
 
     def room(self):
@@ -609,7 +613,7 @@ class Supervisor:
     def things(self):
         """What the line talks about is there, and what somebody has in the hands stays there."""
         told, line = self.told, about(self.say)
-        find, calls = dictionary(self.people, tuple(self.cast))
+        find, calls = dictionary(self.people, tuple(self.cast), self.aliases)
         if self.speech:
             pointed = re.search(POINTS, line, re.I)
             named = [calls[m[1].lower()] for m in find.finditer(line)] if find and pointed and not re.search(ABSENT, line, re.I) and not line.rstrip().endswith("?") else []

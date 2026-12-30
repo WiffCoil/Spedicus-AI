@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from spedicus.agent import addons, cartoon, checkup, folk, guests, loop, progress, screenplay, shorts, stories, tools
+from spedicus.agent import addons, cartoon, checkup, folk, guests, llm, loop, progress, screenplay, shorts, stories, tools
 from tests.test_agent import Base
 
 LAMP = """The Last Lamp
@@ -267,6 +267,126 @@ class PlayTests(Base):
             film.direct(lines, cast)
         self.assertEqual((seen[0], seen[4]), (1, 2))
 
+    # What a real small model and real stories look like
+
+    def heard(self, story, people=(), **more):
+        """[(who, what)] of a story, with nothing but the people from the model."""
+        self.last = self.play(story, people, **more)
+        return [(l["who"], l["say"]) for l in self.last.story("", 150)]
+
+    def test_who_says_it_with_any_verb_and_any_name(self):
+        said = self.heard('The knight came to the cave of Smolder the dragon.\n"Halt!" boomed the knight. "I want gold."\n"Do you have cheese?" the dragon inquired hopefully.\n"Pardon?" he stammered.\n"A pickle," grinned Smolder, holding his belly.\n'
+                          '"I know one," said Mrs. Brown.\n"You came," said Dr. Hale, the doctor of the village.\n"Me too," said Dr. Hale, who came every day.',
+                          [person("Smolder", "animal", "dragon", "green"), person("knight", "man", "knight"), person("Mrs. Brown", "woman", "cook"), person("Doctor Hale", "man", "doctor")])
+        self.assertEqual(said[1:], [("knight", "Halt! I want gold."), ("dragon", "Do you have cheese?"), ("knight", "Pardon?"), ("dragon", "A pickle."), ("narrator", "Smolder was holding his belly."), ("mrs brown", "I know one."),
+                                    ("hale", "You came."), ("hale", "Me too."), ("narrator", "Hale came every day.")])
+
+    def test_quotes_of_every_kind(self):
+        people = [person("Finn", "boy", "boy"), person("Rosa", "woman", "captain")]
+        for story in ("Finn saw a light. \u2018You\u2019re late,\u2019 said Rosa. \u2018Look,\u2019 he said, \u2018it\u2019s the harbor.\u2019", "Finn saw a light.\n\"You're late\", said Rosa.\n\"Look\" he said, \"it's the harbor.\"",
+                      "NARRATOR: Finn saw a light.\n\n**ROSA:** (angry) You're late.\n\nFINN: Look, it's the harbor.", "Title: The Light\nCharacters: Finn, Rosa\n\nNarrator: Finn saw a light.\nRosa: \"You're late.\"\nFinn: \"Look, it's the harbor.\""):
+            said = [(who, say.replace("Look. It's", "Look, it's")) for who, say in self.heard(story + "\n\nThe boat stopped. The gulls sang. The wind slept.", people)][:3]
+            self.assertEqual(said, [("narrator", "Finn saw a light."), ("rosa", "You're late."), ("finn", "Look, it's the harbor.")], story)
+        self.assertEqual(self.last.title, "The Light")
+        self.assertEqual(self.heard("Finn saw it.\n" + '"' * 9 + " Rosa ran home. " + '"' * 8 + "\nFinn slept. He woke. He ate.", people)[1][1], "Rosa ran home.")
+
+    def test_names_that_the_model_writes_differently(self):
+        story = 'Captain Rosa sailed with her grandfather Otto and with Zo\u00eb.\n"Land!" said Zo\u00eb.\n"Good," said the captain.\nGrandpa laughed. "At last," he said.\n"Come," Rosa said.'
+        want = [("captain rosa", "Good."), ("otto", "At last."), ("zoe", "Land!")]
+        for names in (("The Captain Rosa", "OTTO", "Zo\u00eb (a girl)"), ("captain rosa.", "Grandfather Otto", '"zo\u00eb"'), ("Captain Rosa", "Otto, the grandfather", "Zo\u00eb Smith")):
+            said = self.heard(story, [person(names[0], "Woman", "captain"), person(names[1], "old man", "grandfather"), person(names[2], "girl", "girl"), person("Grandpa", "old man", "grandfather"), person("N/A", "none", "none"), person("Bob", "man", "hunter")])
+            self.assertEqual(sorted(s for s in said if s in want), want, said)
+            self.assertEqual(list(self.last.who), ["captain rosa", "otto", "zoe"])  # Nobody twice, and nobody whom the story does not know.
+            self.assertNotIn("Friday", self.last.names())
+        self.assertTrue(any("Bob" in odd for odd in self.last.odd))
+
+    def test_two_with_the_same_first_name(self):
+        said = self.heard('Anna Berg baked bread. Anna Klein baked cakes.\n"Which Anna?" asked Anna Berg.\n"Not me," said Anna Klein.', [person("Anna Berg", "woman", "baker"), person("Anna Klein", "woman", "baker")])
+        self.assertEqual([who for who, _ in said[2:]], ["anna berg", "anna klein"])
+        self.assertEqual(self.last.named("Anna Klein ran."), ["anna klein"])
+
+    def test_somebody_gets_a_name_later(self):
+        self.heard('A stranger came to old Marta. She gave him soup.\n"I will call you Winter," said Marta.\nWinter stayed. Winter chopped wood. Marta was glad.', [person("the stranger", "man", "stranger"), person("Marta", "old woman", "innkeeper")])
+        self.assertEqual({k: (w["names"], w["is"]) for k, w in self.last.who.items()}, {"stranger": (["stranger", "Winter"], "man"), "marta": (["Marta"], "old woman")})  # "gave him" does not make her a man.
+
+    def test_a_story_about_you_and_one_about_me(self):
+        said = self.heard('You wake up and your shadow is gone.\nYou look under the bed.\n"Shadow?" you call.\n"I quit," says the shadow.\nYou run after it.', [person("shadow", "thing", "shadow", "black")])
+        self.assertEqual([who for who, _ in said], ["narrator", "narrator", "you", "shadow", "narrator"])
+        said = self.heard('I found a robot. It was small.\n"Are you okay?" I asked.\n"Battery low," it said.\nI took it home.', [person("I", "girl", "girl"), person("robot", "thing", "robot", "grey")])
+        self.assertEqual([who for who, _ in said if who != "narrator"], ["you", "robot"])
+        self.assertEqual(self.last.who["you"]["is"], "girl")
+
+    def test_two_who_only_talk_take_turns(self):
+        said = self.heard('"Who ate my cake?"\n\n"Not me."\n\n"There are crumbs on your nose, Biscuit."\n\n"Those are old crumbs."', [person("Biscuit", "animal", "dog", "brown")])
+        self.assertEqual([who for who, _ in said], ["you", "dog", "you", "dog"])
+
+    def test_a_forgotten_ghost_speaks_for_itself(self):
+        said = self.heard('Jonna opened the wardrobe.\n"It is dark," whispered the ghost.\nBolo the bear slept. Bolo snored.', [person("Jonna", "girl", "girl"), person("Bolo", "man", "man")])
+        self.assertIn(("ghost", "It is dark."), said)
+        self.assertEqual(self.last.who["bear"]["is"], "animal")
+
+    def test_numbers_that_a_small_model_writes(self):
+        for given, count, want in (([0, 1, 2], 3, [1, 2, 3]), (["1", "2", "3"], 3, [1, 2, 3]), ([1, 1, 1], 3, [1, 2, 3]), ([None, None], 3, [1, 2]), ([2, 3], 3, [2, 3]), ([1, 2, 2, 9], 3, [1, 2, 0, 0]), ([], 3, []), ([True, "x", {}], 2, [1, 2, 0])):
+            self.assertEqual(screenplay.numbered(given, count), want, given)
+        film = self.play(LAMP, KEEPERS, scenes=[{"a_first": "0", "b_place": "The Kitchen", "c_night": "true", "d_mood": "Tense", "e_caption": "N/A"}, {"a_first": "3", "b_place": "street", "c_night": False, "d_mood": "sad", "e_caption": "null"}])
+        film.story("", 75)
+        self.assertEqual([(s["from"], s["place"], s["night"], s["mood"], s["caption"]) for s in film.scenes[:2]], [(0, "kitchen", True, "tense", ""), (3, "street", False, "sad", "")])
+
+    def test_text_without_any_commas_is_cut_too(self):
+        parts = screenplay.halves("word " * 90)
+        self.assertLess(max(len(p.split()) for p in parts), 26)
+        self.assertEqual(sum(len(p.split()) for p in parts), 90)
+
+    def test_a_lamp_that_goes_out_takes_nobody_along(self):
+        film = self.play("Runa sat in the cave. Runa ate bread.\nTheir lamp went out.\nThe hat flew off.\nThen Runa went away.", [person("Runa", "woman", "climber")])
+        lines, shots = self.through(film)
+        self.assertEqual([bool(s["leaves"]) for s in shots], [False, False, False, False, True])
+
+    # When something breaks
+
+    def test_a_lost_connection_costs_no_film(self):
+        asked = []
+
+        def gone(role, request, shape=None, **more):
+            asked.append(1)
+            raise llm.ModelError("Lost contact with Ollama")
+        film = self.film(gone, PIP)
+        folder, script, *_ = self.make(film, "", 75, "heart", "auto")
+        self.assertEqual(len(asked), screenplay.DEAF)  # Every further try would only take time.
+        self.assertGreater(len(script["lines"]), 5)
+        self.assertTrue(any("Lost contact" in note for note in film.notes))
+        self.assertIn("NO ANSWER", (folder / "how-it-was-written.txt").read_text(encoding="utf-8"))
+        with self.assertRaisesRegex(shorts.ShortError, "Lost contact"):
+            self.make(self.film(gone), "a goat", 75, "heart", "auto")
+
+    def test_a_film_that_breaks_off_leaves_its_notes(self):
+        def broke(*args):
+            raise ValueError("No space left.")
+        for private in (False, True):
+            if private:
+                self.box.start_private()
+            with mock.patch.object(cartoon.Cartoon, "film", broke), self.assertRaisesRegex(Exception, "No space left"):
+                self.make(self.play(LAMP, KEEPERS), "", 75, "heart", "auto")
+            file = self.box.folder / "Shorts" / "how-it-was-written (no film).txt"
+            self.assertEqual(file.is_file(), not private)
+            if not private:
+                text = file.read_text(encoding="utf-8")
+                self.assertTrue("No space left" in text and "What the model answered" in text and "ida: Ida" in text, text)
+        self.box.end_private()
+
+    def test_stop_at_every_question(self):
+        for at in range(1, 6):
+            self.box.stopping.clear()
+
+            def stops(kind, request):
+                if len(self.asked) == at:
+                    self.box.stopping.set()
+                    raise RuntimeError("Stopped by the user.")
+            with self.assertRaisesRegex(shorts.ShortError, "Stopped"):
+                self.make(self.play(LAMP, KEEPERS, more=stops), "", 75, "heart", "auto")
+            self.assertEqual(len(self.asked), at)
+        self.box.stopping.clear()
+
     # Whatever the model says
 
     def test_a_film_comes_out_of_any_answer(self):
@@ -398,7 +518,19 @@ class PlayTests(Base):
         self.assertIn("no file", text)
         (self.box.folder / "book.pdf").write_bytes(b"%PDF")
         self.assertFalse(self.tool(idea="", story="book.pdf")[0])
-        self.assertFalse(self.tool(idea="")[0])
+        self.assertEqual(self.tool(idea="")[2]["idea"], "a story")  # He thinks one up.
+        self.assertEqual(self.tool(idea=None, story=None, seconds="60 seconds", voice=None, music=None, channel=None)[2]["seconds"], 60)
+        self.assertEqual(self.tool(idea=LAMP)[2]["given"].strip(), LAMP.strip())  # In the wrong field.
+        for story in ("the last lamp", '"The Last Lamp.txt"', "the_last_lamp.md"):
+            self.assertEqual(self.tool(story=story)[2]["given"].strip(), LAMP.strip(), story)
+        self.assertEqual(self.tool(idea="The Last Lamp.txt")[2]["given"].strip(), LAMP.strip())
+        (self.box.folder / "caf\u00e9 & co.txt").write_bytes("The caf\u00e9 closed.".encode("cp1252"))
+        (self.box.folder / "wide.txt").write_bytes("The caf\u00e9 closed.".encode("utf-16"))
+        (self.box.folder / "empty.txt").write_text("")
+        self.assertEqual({self.tool(story=s)[2]["given"] for s in ("caf\u00e9 & co.txt", "wide.txt")}, {"The caf\u00e9 closed."})
+        self.assertIn("is empty", self.tool(story="empty.txt")[1])
+        long = "\u00e9" * 240  # Too long for the name of a file.
+        self.assertEqual(self.tool(story=long)[2]["given"], long)
 
     def test_now_animate_it(self):
         with mock.patch.object(stories.Teller, "make", lambda *args: ("The Last Lamp", LAMP.partition("\n\n")[2])):

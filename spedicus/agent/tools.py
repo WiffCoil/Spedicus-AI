@@ -97,8 +97,8 @@ SPECS = [
           people=("string", "super toon (default): drawn, with thick lines and huge eyes. painted film: painted faces, almost real. Only if the user asks for them.")),
     _spec("animate_story", "Turn a story into an animated film, a vertical video in which its people, animals and things act out the scenes and speak with voices of their own. Use it whenever the "
           "user wants a story animated or filmed: one that you wrote just now with write_story (\"now animate it\"), one of their own, or a new one that you think up on the spot with named people, "
-          "scenes and an end. Do not call write_story first for a new one. For a joke about something that goes wrong in everyday life use make_cartoon, for true facts make_short.", ["idea"],
-          idea=("string", "Who and what the story is about, with everything the user said about it. With a story: its title."),
+          "scenes and an end. Do not call write_story first for a new one. For a joke about something that goes wrong in everyday life use make_cartoon, for true facts make_short.", [],
+          idea=("string", "Who and what the story is about, with everything the user said about it. With a story: its title. Leave out if the user has no idea: then he thinks one up."),
           story=("string", "Only if there is a story already: the name of its text file, such as The Old Key.txt, or the whole text, unchanged."),
           seconds=("integer", "Length, 30 to 150. Default 75."),
           voice=("string", "Who tells it. Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
@@ -459,13 +459,15 @@ class Toolbox:
                 f"Story: {' '.join(l['say'] for l in made['lines'])}\n" + "\n".join(f"Tell the user: {note}" for note in film.notes))
 
     def animate_story(self, idea="", story="", seconds=75, voice="heart", music="auto", channel=""):
-        given = self._story_from(story.strip(), idea)
-        if not given and not idea.strip():
-            raise ValueError("Say what the story is about, or name the file with the story.")
+        idea, story, voice, music, channel = (v.strip() if isinstance(v, str) and v.strip().lower() not in ("null", "n/a") else "" for v in (idea, story, voice, music, channel))
+        given = self._story_from(story, idea)
+        length = min(shorts.MOST, max(30, screenplay.number(seconds) or 75))
+        if given and (long := len(given.split()) / shorts.PACE) > 3 * shorts.MOST:
+            self.tell(f"1. This story takes about {long / 60:.0f} minutes to read aloud, so it is cut down to {length} seconds.")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = screenplay.Play(self, self.asker, self.judge, temp)
             film.given = given
-            folder, made, length = film.make(idea.strip() or "a story", min(shorts.MOST, max(30, int(seconds))), voice.strip() or "heart", music.strip() or "auto", channel.strip())
+            folder, made, length = film.make(idea or "a story", length, voice or "heart", music or "auto", channel)
         self.made.append(folder / "video.mp4")
         who = {**{k: film.display(k) for k in film.who}, "narrator": "Narrator"}
         return (f"Made a {length:.0f} second animated film: {folder / 'video.mp4'}\nArt style: Super toon\nThe whole story is in story.txt next to it, and the text to post with it in post.txt.\nTitle: {made['title']}\n"
@@ -473,18 +475,40 @@ class Toolbox:
 
     def _story_from(self, story, idea):
         """The text of a story that was named or handed over, or "" if he has to think of one."""
-        if not story and self.told and re.fullmatch(r"\W*(please )?((now )?(animate|film) )?(it|this|that|(this|that|the|my|your|our) (last |new |same )?(story|one|tale))( now)?\W*", idea, re.I):
+        meant = r"\W*(please )?((now )?(animate|film) )?(it|this|that|(this|that|the|my|your|our) (last |new |same )?(story|one|tale))( now)?( please)?\W*"
+        if not story and self.told and re.fullmatch(meant, idea or self.asked, re.I):
             story = str(self.told)  # "Now animate it", and he forgot to say what.
+        if not story and ("\n" in idea or len(idea.split()) > 80) and len(shorts.split_script(idea)) > 5 and not re.match(r"\W*(?:an? (?:story|film|video|tale)|make|animate|write|tell|create|i want|i would)\b", idea, re.I):
+            story = idea  # A whole story in the wrong field. As an idea, another one would be made of it.
+        if not story and re.fullmatch(r"\S.{0,200}\.(txt|md|text|markdown)", idea, re.I):
+            story = idea
         if not story or "\n" in story or len(story) > 250:
             return story
-        if (path := self._path(story)).is_file():
-            if path.suffix.lower() in (".pdf", ".docx", ".doc", ".odt", ".rtf") or b"\0" in path.read_bytes()[:4096]:
+        story = story.strip("\"'`\u201c\u201d")
+        try:
+            path = self._path(story)
+            there = path.is_file()
+        except (OSError, ValueError, RuntimeError):  # A sentence is not always a possible name of a file.
+            return story
+        if not there and len(story.split()) < 20 and self.folder.is_dir():  # "the last lamp" is The Last Lamp.txt.
+            bare = lambda name: re.sub(r"[\W_]+", " ", re.sub(r"\.(txt|md|text|markdown)$", "", name.lower())).strip()
+            near = [f for f in sorted(self.folder.iterdir()) if f.suffix.lower() in (".txt", ".md", ".text", ".markdown") and bare(f.name) == bare(Path(story).name) != "" and f.is_file()]
+            path, there = (near[0], True) if near else (path, False)
+        if there:
+            raw = path.read_bytes()
+            wide = raw[:2] in (b"\xff\xfe", b"\xfe\xff")  # Notepad calls it Unicode.
+            if path.suffix.lower() in (".pdf", ".docx", ".doc", ".odt", ".rtf") or b"\0" in raw[:4096] and not wide:
                 raise ValueError("The story has to be in a plain text file. Read this one another way first, and hand over its text.")
-            return self.read_whole(path)
+            try:
+                text = raw.decode("utf-16" if wide else "utf-8-sig")
+            except UnicodeDecodeError:  # From an old program on Windows.
+                text = raw.decode("cp1252", "replace")
+            if not re.search(r"\w", text):
+                raise ValueError(f"The file {path} is empty.")
+            return text.replace("\r\n", "\n")
         if re.search(r"\.(txt|md|text|markdown)$", story, re.I):
             raise FileNotFoundError(f"There is no file {path}. Use list_files to find the story.")
-        near = self._path(f"{story}.txt")  # Its title.
-        return self.read_whole(near) if near.is_file() else story
+        return story
 
     def change_look(self, what, wish="", picture=""):
         photo = media.Media(self).photo(self._path(picture)) if picture.strip() else None
