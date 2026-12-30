@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote as in_address, unquote, urlencode, urlsplit
 
-from . import addons, art, media, sound, web
+from . import addons, art, media, sound, voice_worker, web
 from .library import relevant, words
 
 WIDE, HIGH, RATE = 1080, 1920, 30
@@ -960,7 +960,7 @@ class Line:
         while folder.exists():
             folder, number = base / f"{name} ({number})", number + 1
         folder.mkdir(parents=True)
-        shutil.move(video, folder / "video.mp4")
+        voice_worker.patiently(lambda: shutil.move(video, folder / "video.mp4"))  # A virus scanner may be looking at it, and half an hour of work must not end there.
         tags = " ".join("#" + re.sub(r"\W", "", t) for t in script["hashtags"] if re.search(r"\w", t))
         post = f"{script['title']}\n\n{script['caption']}\n\n{tags}\n"
         if credits:

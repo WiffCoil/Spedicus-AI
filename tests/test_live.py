@@ -430,6 +430,16 @@ class LiveServerTests(Base):
                 return True
             time.sleep(0.01)
 
+    def test_a_program_ends_with_whoever_waits_for_it(self):
+        class Broken:
+            def is_set(self):
+                raise RuntimeError("no")
+        before = set(addons.running)
+        with mock.patch.object(addons, "end", wraps=addons.end) as ended, self.assertRaises(RuntimeError):
+            addons.run([sys.executable, "-c", "import time; time.sleep(60)"], Broken())
+        self.assertIsNotNone(ended.call_args[0][0].poll())
+        self.assertEqual(set(addons.running), before)
+
 
 if __name__ == "__main__":
     unittest.main()

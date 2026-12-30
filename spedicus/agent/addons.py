@@ -138,6 +138,8 @@ def run(argv, stopping, timeout=600, folder=None, both=False, watched=True):
                     raise AddonError("Took too long." if late else "Stopped by the user.")
                 time.sleep(0.05)
         finally:
+            if process.poll() is None:  # Whatever went wrong here, nobody else would end it.
+                end(process)
             running.discard(process)
             guard.started.discard(process.pid)
         out.seek(0), problems.seek(0)
