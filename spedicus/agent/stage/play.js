@@ -59,7 +59,7 @@ async function outline_art(d){if(d.real)return real_art(d);const i=new Image();i
   const S=g(),Q=S.getContext('2d');Q.drawImage(a,0,0);Q.globalCompositeOperation='source-in';Q.fillStyle=INK;Q.fillRect(0,0,S.width,S.width);for(let k=0;k<20;k++)B.drawImage(S,14*Math.cos(k/20*TAU),14*Math.sin(k/20*TAU));B.drawImage(a,0,0);
   d.tone=`rgb(${m3.map(v=>Math.round(v/(n||1)))})`;d.pic=b;d.box=[Math.max(0,x0-15),Math.max(0,y0-15),x1-x0+30,y1-y0+30]}
 function thing(d,x,y,s,o={}){if(d&&d.pic){const q=o.squash||0,[a,b,w,h]=d.box,k=400/Math.max(w,h);return G(x,y,s,o.r||0,()=>{const T=o.T||0,v=o.talk?.05*o.talk*Math.abs(wob(T,3.3)):0; // It has its own face, so it speaks and breathes with its whole body.
-    c.scale((o.around?-1:1)*(1+q*.22+(o.gulp||0)*.12)*(1-v*.6),(1-q*.22)*(1+v)*(o.flat??1));c.imageSmoothingQuality='high';c.drawImage(d.pic,a,b,w,h,-w*k/2,-h*k,w*k,h*k);
+    c.scale((o.around?-1:1)*(1+q*.22+(o.gulp||0)*.12)*(1-v*.6),(1-q*.22)*(1+v)*(o.flat??1));c.imageSmoothingQuality='high';c.drawImage(d.pic,a,b,w,h,-w*k/2,-h*k,w*k,h*k);if(o.alive&&d.animal&&typeof ANIMALS!='undefined')ANIMALS.over(c,d,{feels:o.feels,talk:o.talk,look:o.look,T,blink:(T+.9)%2.7<.12});
     if(o.alive)for(const m of NOW.wears||[])ONTOP[m]&&G(0,-h*k+14,Math.min(1.3,w*k/300),.05*wob(T,1),()=>ONTOP[m](T))})}
   if(!d||!d.length)return;const b=bounds(d),k=400/Math.max(b.w,b.h),T=o.T||0,q=o.squash||0;
   G(x,y,s,o.r||0,()=>{c.scale(1+q*.22,(1-q*.22)*(o.flat??1));c.scale(k,k);c.translate(-b.x,-b.foot);d.forEach(shape);
