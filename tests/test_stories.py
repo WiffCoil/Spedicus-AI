@@ -1,4 +1,5 @@
 import json
+import random
 import re
 import tempfile
 import unittest
@@ -13,6 +14,110 @@ PARTS = ["Ada wanted to bring the letter to Mr. Holm.", "The old key hung around
          "She stepped into the mud and it kept her shoe.", "The house was locked, and nobody answered.", "\"Is anybody there?\" she called.", "Then she looked down at the key.",
          "She opened the door, and Mr. Holm read the letter."]
 STORY = "\n\n".join(PARTS)
+FILM = """Ada pushed her bicycle through the mud. The letter in her bag was forty years late.
+"I have to find Mr. Holm today," she said.
+The bridge was closed. "Go back," said the guard.
+Ada carried the bicycle through the river, and the mud kept her left shoe.
+The house was locked, and it got dark.
+"Is anybody there?" called Ada. Nobody answered.
+Then she looked at the old key around her neck.
+She had found it in the mail bag years ago. It fitted.
+Mr. Holm sat at the table and read the letter twice.
+"You lost a shoe," he said, and he gave her one of his."""
+# Plain stories without any great art, in which nothing is wrong. A check that complains about one of them costs a question and helps nobody.
+PLAIN = ["""Tim wanted to buy a birthday present for his sister. He had only three coins.
+He walked to the market. "How much is the blue kite?" he asked.
+"Ten coins," said the seller.
+Tim looked at his coins. Then he saw that the seller had dropped a box of apples.
+Tim picked up all the apples. It took a long time.
+"You are quick," said the seller. "Do you want to help me until noon?"
+Tim carried boxes. His arms hurt.
+At noon the seller gave him the kite.
+Tim ran home. "Happy birthday!" he called.
+His sister opened the paper. "Now we need wind," she said.""",
+         """The farmer woke up because the cow was in the kitchen.
+"Out," said the farmer. The cow ate the curtain.
+He pushed her. She did not move. He pulled her. She sat down.
+His wife came in with a bucket of oats. "Did you ask her nicely?" she said.
+"I have to be at the market at eight," said the farmer.
+He tried a rope. The rope broke, and he fell into the sink.
+Then he saw the open stable through the window. The roof had come down in the night.
+"She has no bed," he said.
+He took his hammer and climbed onto the stable.
+In the evening the cow walked out by herself. She took the other curtain with her.""",
+         """Captain Bo had a ship, but he had no crew. Everybody was afraid of his parrot.
+"Your cooking is bad," said the parrot to everyone who came on board.
+Bo needed a cook before Friday, or the ship would be sold.
+The first cook left after one hour. The second one jumped into the harbor.
+On Thursday a small woman came with a pan. Her name was Ulla.
+"Your cooking is bad," said the parrot.
+"Then you cook," said Ulla, and she gave the parrot the spoon.
+The parrot looked at the spoon. It had never thought about that.
+On Friday the ship sailed. The soup was terrible.
+"Delicious," said Ulla and Bo.""",
+         """Nobody in the office knew who ate the sandwiches.
+Mr. Pohl put his bread in the fridge at nine. At ten it was gone.
+"This is the fourth time," he said. "I will find out who it is."
+He tied a thread to the next sandwich and waited under his desk.
+The thread moved. It went along the hallway, down the stairs and out of the door.
+Mr. Pohl crawled behind it. He lost a shoe.
+In the garden sat the boss. He was in the grass with five small hedgehogs.
+"They don't like cheese," said the boss. "Could you bring ham tomorrow?" """,
+         """The ghost of the castle was tired of tourists. They took pictures of him and ate chips.
+He rattled his chains. "Cute," said a woman.
+He took off his head. A boy threw it back to him like a ball.
+The ghost flew up to the tower and sat in the dark.
+A small girl was sitting there. "I lost my class," she said. She had been crying.
+"Are you scared of me?" he asked.
+"A little," said the girl.
+The ghost was happy. He gave her his hand, and it went through hers.
+So he rattled his chains all the way down the stairs, and she followed the sound.
+"Look, she found the ghost," said the teacher. "Come back tomorrow," said the ghost.""", """Two brothers shared one pair of good shoes. On Saturday there was a dance.
+"I am older," said Karl. "My feet are nicer," said Franz.
+They pulled at the shoes until the left one tore.
+Karl glued it. Franz sat on it. Now it was stuck to the chair.
+The music began on the other side of the river.
+"We could go barefoot," said Franz.
+"In front of everybody?" said Karl.
+They went anyway, and they stood behind a tree.
+A girl came by with her shoes in her hand. "They hurt," she said.
+At midnight there were forty pairs of shoes under the tree."""]
+DULL = """Lina was a young girl who lived in a small village. She was very happy.
+One day she decided to go into the forest. She was curious and excited.
+Along the way, she faced many challenges. She was scared, but she was brave.
+She met a talking owl named Oliver. "Never give up," said Oliver.
+"Thank you so much," said Lina. "We can do it together!"
+They worked together and became good friends. After many adventures, they found the glowing stone.
+Lina was proud. The village was happy too.
+"I am so proud of you," said her mother."""
+WEAK = {"is a lesson": """Otto wanted to win the race. His bicycle was old, and the wheel was loose.
+"You will lose," said Ruth. "My bicycle is new."
+Otto worked all night. In the morning the wheel fell off.
+So he ran next to his bicycle and carried it over the line.
+Ruth stopped and waited for him. "Why did you not stop?" she asked.
+"Winning is not about speed, but about heart," said Otto. "Sometimes, true friendship is the greatest treasure." """,
+        "nothing goes wrong": """Lina walked to the park with Ben. The sun shone on the grass.
+They sat down on a bench and ate bread. A bird sang.
+"The bread is good," said Ben. "Yes," said Lina.
+They walked to the lake. The water was blue.
+A duck swam by. Ben threw it some bread.
+"It is hungry," said Lina.
+They walked home and drank tea.
+Their mother smiled at them. "Have you had a good day?" she said.""",
+        "is new at the end": """Otto wanted to sell his boat, because he needed a roof. Nobody came.
+"It is too old," said Ruth.
+Otto painted it red. The paint ran in the rain.
+"Now it is old and ugly," said Ruth.
+Otto sat down on the pier and counted his coins. It got dark.
+"I have to sell it today," he said.
+Then along the beach came Konrad, and with Konrad a bag of money.
+Otto gave the boat to Konrad.""",
+        "only sums it up": DULL,
+        "only names a feeling": DULL,
+        "could be said by anybody": DULL,
+        "hardly talk": """Otto wanted to win the race, because the prize was a cow. He got up at five and oiled his bicycle. He ate two eggs. He rode to the start, where all the others were waiting with their new bicycles.
+The race began, and he was the last one from the first hill on, because the chain was loose and jumped off again and again. He stopped and put it back with a stick that he had found on the road. Then the rain came, and the others slid into the ditch one after the other on their thin new tires, while his fat old ones held on to the mud. He crossed the line alone, and the cow looked at him.""",
+        'begin with "He"': """He wanted a dog. He had no money. He went to the farm. He asked the farmer for work. He carried hay for a week. He fell from the ladder and broke his arm. He could not work any more, and he lost the job. He sat by the gate at night. He heard a small dog cry in the well. "Is there somebody?" he asked. "Come up here." He threw down a rope. "Hold on," he said. He pulled the dog out with one arm."""}
 
 
 class Base(unittest.TestCase):
@@ -286,6 +391,102 @@ class StoryTests(Base):
         bad = STORY.replace(PARTS[0], "It was a dark night. " + PARTS[0]) + "\n\nOn the stairs she met Bruno."
         self.writer(gaps=dict.fromkeys(("a_wants", "b_why", "c_trouble", "d_cause", "e_solves"), "NOT TOLD"), text=bad).make("a mail carrier", 150)
         self.assertEqual(sum(r.count("so that this is put right") for r in self.asked), 3)
+
+    # Stories for films
+
+    def test_every_example_is_what_it_teaches(self):
+        self.assertGreaterEqual(len({tale["kind"] for tale in stories.TALES}), 8)
+        self.assertEqual({tale["kind"] for tale in stories.TALES}, set(stories.KINDS))
+        for tale in stories.TALES:
+            story, others = tale["filmed"], [t for t in stories.TALES if t is not tale]
+            self.assertTrue(100 <= len(story.split()) <= 170, tale["of"])
+            self.assertLessEqual(max(len(s.split()) for s in stories.shorts.split_script(story)), 15, tale["of"])
+            self.assertTrue(4 <= len(stories.SAID.findall(story)) <= 8, tale["of"])
+            self.assertEqual((stories.weak(story), stories.circling(story), stories.rescued(story), stories.rescued(tale["told"])), ([], False, "", ""), tale["of"])
+            self.assertEqual(stories.unpreached(story), story)
+            self.assertFalse(stories.copied(story, others) or stories.copied(tale["told"], others), tale["of"])
+            self.assertTrue(stories.copied(story, [tale]) and stories.copied(tale["told"], [tale]))
+            self.assertTrue(set(f"{tale['she']} {tale['he']}".split()) <= stories.capitals(story))
+            self.assertTrue(stories.telling(tale["things"]) <= stories.telling(story + tale["told"]), tale["of"])
+
+    def test_the_example_is_of_the_same_kind_but_about_something_else(self):
+        first = lambda idea, seed=0: stories.fitting(idea, random.Random(seed))[0]
+        for idea, kind in (("a detective looks for a stolen crown", "mystery"), ("two pirates look for treasure", "adventure"), ("a haunted hotel", "spooky"), ("a funny mayor", "funny"), ("a duck and a pig", "animal")):
+            self.assertEqual(first(idea)["kind"], kind)
+        for seed in range(9):
+            self.assertNotEqual(first("a ghost in a wardrobe at night", seed)["kind"], "spooky")  # He would tell that one again.
+            self.assertNotEqual(first("a bear and a squirrel", seed)["kind"], "animal")
+        self.assertGreater(len({first("a mayor paints a wall", seed)["of"] for seed in range(20)}), 4)
+
+    def test_what_he_takes_from_an_example_does_not_stay(self):
+        burglar, sweater = stories.TALES[1], stories.TALES[-1]
+        self.assertTrue(stories.copied("Otto was a burglar. He took off his boots. The clock hung over the sink.", [burglar]))
+        self.assertFalse(stories.copied("Otto was a burglar. He took off his boots. The clock hung over the sink.", [burglar], "a burglar loses his boots in a clock shop"))  # That was asked for.
+        self.assertFalse(stories.copied("Ada took off her boots. The clock struck nine.", [burglar]))
+        self.assertEqual(stories.unborrowed(f"Ada ran home.\nGregor held up the sweater and looked at it for a long time.\nShe slept.", [sweater]), "Ada ran home.\n\nShe slept.")
+        renamed = stories.rename("Imke met Gregor. Imke ran.", "", [sweater])
+        self.assertRegex(renamed, r"^(\w+) met \w+\. \1 ran\.$")
+        self.assertNotRegex(renamed, "Imke|Gregor")
+        self.assertEqual(stories.rename("Imke ran.", "Imke, my sister", [sweater]), "Imke ran.")
+        def answer(request, shape):  # Whatever example he is shown, he tells that one again, twice.
+            tale = next(t for t in stories.TALES if t["told"] in request or t["filmed"] in request)
+            return FILM if len(self.asked) in (3, 5) and "tell a friend" not in request else TOLD if len(self.asked) == 3 else tale["told"] if "tell a friend" in request else tale["filmed"]
+        self.assertEqual(self.teller(answer).film("a mail carrier with a letter", 90), FILM.replace("\n", "\n\n"))
+        shown = [next(t["of"] for t in stories.TALES if t["told"] in r or t["filmed"] in r) for r in self.asked]
+        self.assertEqual(len(set(shown[:3])), 3)  # Another one each time.
+        self.assertIn("copies the example", self.asked[1])
+
+    def test_what_is_weak_is_named(self):
+        for fault, story in WEAK.items():
+            self.assertTrue(any(fault in f for f in stories.weak(story)), (fault, stories.weak(story)))
+        for fine in (FILM, STORY, *PLAIN):
+            self.assertEqual((stories.weak(fine), stories.circling(fine), stories.copied(fine, stories.TALES)), ([], False, False), fine)
+        self.assertEqual(stories.weak(WEAK["is a lesson"], "a fable about a race"), [])
+
+    def test_a_happy_end_after_the_end_is_left_out(self):
+        for end in ("And they all lived happily ever after.", "From that day on, they were best friends.", "Everyone was very happy.", "Ada and Bruno were best friends forever."):
+            self.assertEqual(stories.unpreached(f"{STORY} {end}"), STORY, end)
+        self.assertIn("happily", stories.unpreached(f"{STORY} They lived happily ever after.", "a fairy tale"))
+        for fine in ("The goat was happy with the hat.", "They were happy to sit down.", "Everybody was wet."):
+            self.assertEqual(stories.unpreached(f"{STORY} {fine}"), f"{STORY} {fine}")
+
+    def test_a_weak_film_story_is_mended_once_and_only_if_that_helps(self):
+        dull = FILM.replace("Ada pushed her bicycle", "Ada was very sad, and she was scared. Ada was worried. She pushed her bicycle")
+        lost = " ".join(f"On day {n} the wind blew, but nobody saw house {n}. " for n in range(9)) + '"No," said Bo.'
+        for new, kept in ((FILM, True), (dull, False), ("Too short.", False), (lost, False), (None, False)):
+            self.asked = []
+            def answer(request, shape):
+                if "This is not good in it" in request and new is None:
+                    raise RuntimeError("The model did not give a usable answer.")
+                return TOLD if "tell a friend" in request else new if "This is not good in it" in request else dull
+            self.assertEqual(self.teller(answer).film("a mail carrier with a letter", 90), (FILM if kept else dull).replace("\n", "\n\n"))
+            self.assertEqual(len(self.asked), 3)
+            self.assertIn("“was very sad”", self.asked[2])
+        self.asked = []
+        self.teller(lambda request, shape: TOLD if "tell a friend" in request else FILM).film("a mail carrier with a letter", 90)
+        self.assertEqual(len(self.asked), 2)  # A good one costs nothing more.
+
+    def test_without_an_idea_he_has_one_and_another_one_each_time(self):
+        for wish in ("a story", "Animate a story", "something funny", "a spooky story for kids", "surprise me", ""):
+            self.assertTrue(stories.open_wish(wish), wish)
+        for wish in ("a goat", "a story about friendship", "a girl who flies a kite", "a funny story about a mayor"):
+            self.assertFalse(stories.open_wish(wish), wish)
+        self.box.home.mkdir(parents=True, exist_ok=True)
+        made = [stories.invent(self.box.home) for _ in range(30)]
+        self.assertGreater(len(set(made)), 20)
+        for one, two in zip(made, made[1:]):
+            for some in (stories.WHO, stories.WANTS, stories.SNAGS):
+                self.assertFalse([p for p in some if p in one and p in two])
+        self.assertTrue(stories.invent(self.box.home, "a spooky story for kids").endswith("It is a spooky story"))
+        kept = (self.box.home / "story-ideas.json").read_text(encoding="utf-8")
+        self.assertEqual(len(json.loads(kept)), stories.IDEAS_KEPT)
+        (self.box.home / "story-ideas.json").write_text("{", encoding="utf-8")
+        self.assertIn(", but ", stories.invent(self.box.home))
+        before = (self.box.home / "story-ideas.json").read_text(encoding="utf-8")
+        self.box.start_private()
+        self.teller(lambda request, shape: "").film("a story", 90)
+        self.assertRegex(self.asked[0], r"(who|and) (wants|has) .*, but ")
+        self.assertEqual((self.box.home / "story-ideas.json").read_text(encoding="utf-8"), before)  # A private chat leaves nothing behind.
 
     def test_nothing_is_practised_in_a_private_chat(self):
         self.box.start_private()

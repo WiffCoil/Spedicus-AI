@@ -5,6 +5,7 @@ beginning. So he works the way writers do. First he tells what happens, in a few
 the end, as one tells it to a friend. Then he makes scenes of that, and then he reads it like a stranger would. What a program can check is checked by the program.
 """
 import json
+import random
 import re
 
 from . import cartoon, shorts, web
@@ -56,6 +57,166 @@ Nell took a bite. "Never throw that jar away," she said."""
 # everybody spoke in whole, friendly sentences, and one could not tell who said what.
 VOICES = """- Mara. Wants from the others: one packet of yeast, now. Talks: asks for less and less until one cannot say no. Says: "I only need one packet."
 - Tom. Wants from the others: to go back to bed. Talks: makes a dry joke out of every bad news. Says: "I'd give you ten if I had them.\""""
+# More stories like that, one of each kind, told and filmed. Somebody who always sees the baker writes about somebody who runs to a closed shop. What they are about is
+# made for the stage: its places, its deeds, two or three people. "names" and "things" are what must not turn up in his own story, see copied(); she and he say who can stand in for whom.
+TALES = [
+    {"kind": "everyday", "of": EXAMPLE[0], "she": "Mara Nell", "he": "Tom", "things": "baker dough jar lid yeast oven", "told": EXAMPLE[1], "filmed": FILMED},
+    {"kind": "funny", "of": "the burglar without boots", "she": "Hedda", "he": "Edgar", "things": "burglar plumber sink clock boots", "told":
+     "Edgar was a burglar with good manners, so he took off his boots before he climbed into old Hedda's kitchen. He wanted the gold clock on her wall. But Hedda woke up and took him for the plumber, so he had to "
+     "mend the sink. Because he pulled too hard, the water shot up and put out the lamp, and he had to mend that as well. When she slept at last, he ran off with the clock. But the street was cold, and his boots were still "
+     "inside. So he climbed back in, and there sat Hedda with the boots on her lap. He gets them when the clock runs again.", "filmed": """Edgar the burglar always took off his boots before he broke in.
+Tonight he wanted the gold clock on Hedda's kitchen wall.
+He climbed through the window and reached for it. The light went on.
+"At last, the plumber!" said Hedda. "The sink is full."
+Edgar hid his sack and pulled at the pipe. Water shot up to the ceiling.
+"Now the lamp is broken too," said Hedda. "There is the ladder."
+At three in the morning, everything worked, and Hedda slept in her chair.
+So Edgar took the clock from the wall and ran.
+In the street the stones were cold. He looked down at his feet.
+He climbed back in, but his boots were gone.
+Hedda held them on her lap, and both her eyes were open.
+"That clock stopped years ago," she said. "Repair it, and you get your boots." """.strip()},
+    {"kind": "spooky", "of": "the knocking in the wardrobe", "she": "Jonna", "he": "", "things": "wardrobe ghost lamp coats knocking", "told":
+     "Somebody knocked inside Jonna's wardrobe every night, and she wanted to sleep. She held on to her little moon lamp, though she was eleven and nobody was allowed to know about it. She pushed a chair against the wardrobe, but the "
+     "chair slid away. So she locked it, but because of that the whole wardrobe shook, and somebody cried in it. So she opened it. Between the coats sat a small ghost that was afraid of the dark. Jonna "
+     "gave it her lamp, and now she lay in the dark herself. Then a small white hand came out of the wardrobe and held hers.", "filmed": """Every night at twelve, somebody knocked inside Jonna's wardrobe.
+Jonna pulled up her blanket and held her little moon lamp.
+She was eleven, and nobody knew that she still had it.
+"Stop that!" she called. "I have to sleep."
+She pushed a chair against the wardrobe. The chair slid away by itself.
+So she locked the wardrobe and threw the key under the bed.
+Now the whole wardrobe shook, and somebody cried in it.
+Jonna crawled under the bed, got the key and opened the door.
+Between the coats sat a small ghost with its hands over its eyes.
+"It is so dark in here," whispered the ghost.
+Jonna looked at her lamp for a long time. Then she hung it between the coats.
+"But now you are in the dark," said the ghost.
+"I am eleven," said Jonna, and she lay down.
+At one, a small white hand came out of the wardrobe and held hers."""},
+    {"kind": "adventure", "of": "the rooster on the mountain", "she": "Runa", "he": "Bero", "things": "rooster shoe hut backpack mountain rope", "told":
+     "Runa climbed a mountain because her father was lost up there in his hut. She took his rooster along, though Bero, the guide, laughed at her: every morning her father threw a shoe at that rooster. But halfway up the rope tore, and their "
+     "bread was gone. Then it snowed so hard that they could not see the hut, and because of the wind nobody heard them call. Bero wanted to turn back. So Runa held the cold, angry rooster up high, and it crowed. A shoe flew "
+     "out of the snow, and she ran to where it had come from.", "filmed": """Runa climbed the mountain with a rooster in her backpack.
+"Why the bird?" asked Bero, the guide.
+"My father throws a shoe at him every morning," said Runa. "He misses him."
+Her father had been in his hut for nine days. The path was gone.
+Halfway up, the rope tore, and their bread fell down the mountain.
+Then it snowed so hard that Bero could not see his own hands.
+Runa called for her father, but the wind was louder.
+They dug a hole in the snow and hid. Their lamp went out.
+"We go back," said Bero. "Nobody finds a hut in this."
+Runa opened the backpack and held the rooster up high.
+He was cold and angry, and he crowed as never before.
+Nothing moved.
+Then a shoe flew out of the snow and hit Bero on the hat.
+"There is the hut," said Runa, and she ran."""},
+    {"kind": "touching", "of": "the small red umbrella", "she": "Svea", "he": "Albin", "things": "umbrella school father rain window", "told":
+     "Every day at four, old Albin took a small red umbrella and wanted to fetch his girl from school. But his girl was Svea, and she was forty now. She was afraid that he would get lost, so she locked the door. Because of that he climbed out of the "
+     "window, in the rain. She looked for him everywhere and found him at the school, wet to the skin, and he did not know her. He would not leave without his girl. So Svea went in at the back, ran "
+     "through the school and came out at the front. And Albin opened the umbrella over her.", "filmed": """Every day at four, Albin put on his coat and took a small red umbrella.
+"Where are you going?" asked Svea.
+"To school," said Albin. "My girl has no umbrella."
+Svea was his girl. She was forty now.
+So she locked the front door and hid the key.
+The next day the window stood open, and Albin was gone.
+Svea ran through the rain. She looked in the shop and on the bus.
+At last she saw him at the school. Water ran out of his sleeves.
+"Come home, Father," said Svea, and she pulled at his arm.
+Albin shook his head. "I cannot leave. I am waiting for my girl."
+Svea let go of his arm and thought.
+Then she ran in at the back and down the long hallway.
+She pushed the front door open and jumped down the steps.
+"There you are," said Albin, and he opened the small red umbrella over her."""},
+    {"kind": "mystery", "of": "the last pages", "she": "Ottilie", "he": "Nuri", "things": "librarian page flour footprints pillow", "told":
+     "Every night somebody tore the last page out of a library book. Ottilie, the librarian, wanted to catch the thief, because soon nobody would come any more. She was tired, for she read sad books until late and cried over them. She locked the door, but in the "
+     "morning the next page was gone. She lay in wait, but she fell asleep, and then ten were gone. So she threw flour on the floor. White footprints led up to her own bed, and under her pillow lay all the sad ends. So she "
+     "gave the boy Nuri a pencil, and they wrote better ones.", "filmed": """Every night, somebody in the library tore the last page out of a book.
+"It was a ghost," said Nuri, who came every day after school.
+"Ghosts do not read," said Ottilie, the librarian. "I will catch him."
+She wiped her red eyes. Her book had been so sad again.
+That night she locked the library and put the key under her pillow.
+In the morning, the next page was gone.
+So she hid behind a shelf and waited, but she fell asleep. Now ten pages were gone.
+On the third evening she threw flour on the whole floor.
+In the morning, white footprints led up the stairs and into a bedroom.
+"That is your bed," said Nuri.
+Ottilie looked at her feet. They were white.
+Nuri lifted the pillow. There lay all the last pages. "They all end badly," he said.
+Ottilie gave him a pencil. "Not any more," she said."""},
+    {"kind": "clever", "of": "the better half", "she": "Dorte", "he": "Ulf", "things": "cheese donkey gate half guard", "told":
+     "Ulf guarded the castle gate, and he kept the front half of everything that came through. Dorte wanted to sell her cheese at the castle, because the winter had been long. But he took half of her cheese, and the next day the front wheels of her cart. "
+     "Because of that she had to carry everything, and he took half again. At home she had one cheese left, and a donkey that kicked everybody. So she led the donkey to the gate, and it snapped at Ulf. Then he wanted the back "
+     "half, just this once. Dorte stepped aside, and Ulf flew onto the roof.", "filmed": """Ulf guarded the castle gate, and he kept the front half of everything.
+Dorte came with a cart, because she wanted to sell her cheese.
+"The front half is mine," said Ulf, and he cut her cheese in two.
+On Tuesday he took the front wheels of her cart.
+On Wednesday Dorte carried the cheese on her back. Ulf took half of it again.
+At home she sat down. She had one cheese left, and a donkey.
+The donkey kicked the bucket over the roof, as it did every evening.
+In the morning Dorte led the donkey to the gate.
+Ulf reached for its head. Big yellow teeth snapped at him.
+"The front half is yours," said Dorte. "Take it."
+"Oh no," said Ulf. "Today I take the back half."
+Dorte stepped aside. Ulf pulled at the tail.
+Then Dorte carried her cheese through the gate, and nobody cut it.
+"How is the view?" she called up to the roof."""},
+    {"kind": "animal", "of": "the bear who was still awake", "she": "", "he": "Bolo Fitz", "things": "bear squirrel cave nuts drop", "told":
+     "Bolo the bear wanted to sleep through the winter, but in his cave a drop fell on his nose all night. Outside, Fitz the squirrel dug one hole after the other, because he had forgotten where his nuts were. Bolo pushed a stone into the crack, but because of that "
+     "the wall broke, and the water washed him out into the snow. Now he had no bed at all. Then he looked at the holes, and he dug the biggest one deeper. The nuts were in it. But before Fitz could take "
+     "them, Bolo lay on top of them and slept.", "filmed": """It was January, and Bolo the bear was still awake.
+A drop fell on his nose. It had done that since November.
+"I have to sleep," said Bolo. "What are you doing out there?"
+"I look for my nuts," said Fitz the squirrel. He dug the ninth hole.
+Bolo pushed a stone into the crack in his cave. Now there were two drops.
+He pushed harder. The wall broke, and the water threw him out into the snow.
+Bolo sat down and shook. His cave was full of water.
+Then he looked closely at the holes. One of them was nearly big enough.
+"Move over," he said, and he dug with both paws.
+The hole got deep, and it was dry and warm. Something rolled around in it.
+"My nuts!" called Fitz.
+But Bolo lay on top of them already, and he slept.
+Fitz climbed onto the big belly, sat down and waited for April."""},
+    {"kind": "everyday", "of": "the sweater that shrank", "she": "Imke", "he": "Gregor", "things": "sweater sleeve laundry dog neighbor", "told":
+     "Imke had washed her neighbor's sweater by mistake, and now it was as small as a glove. She wanted to give it back before he saw it, so she pulled at it. But because of that a sleeve came off. Then Gregor came in with his little dog, which "
+     "was always cold, and he asked for the sweater. It was the last one that his mother had made. Imke hid it and said nothing, and she lay awake all night. So in the morning she knocked at his door and gave it to him. Gregor looked at it for a long time, and "
+     "then he pulled it over the dog.", "filmed": """Imke hid in the laundry room with a sweater as small as a glove.
+This morning it had still fitted Gregor, the biggest man in the house.
+She had to make it big again before he saw it, so she pulled.
+A sleeve came off.
+Gregor walked in with his little dog on his arm. The dog shook with cold.
+"Where is my sweater?" asked Gregor. "It is the last one my mother made."
+Imke held it behind her back. "No idea," she said.
+That night Imke did not sleep. Above her, Gregor pushed all his furniture around.
+In the morning she knocked at his door.
+"I washed it too hot," said Imke. "And the sleeve was me, too."
+Gregor held up the sweater and looked at it for a long time.
+Then he sat down on the floor and pulled it over the dog. It fitted.
+"Mother always said that he was cold," said Gregor."""},
+]
+# By which words of an idea one knows which kind of story it will be.
+KINDS = {
+    "funny": r"funny|fun|silly|jok\w+|laugh\w*|crazy|clumsy|burglar|clown|wrong|ridiculous", "spooky": r"spook\w*|scar\w+|ghosts?|haunted|monsters?|vampires?|witch\w*|night|dark|shadows?|halloween|creepy|skeletons?",
+    "adventure": r"adventur\w*|treasure|pirates?|mountains?|ship|sail\w*|jungle|desert|dragons?|knights?|explor\w*|storm|space|rescue\w*|island|expedition|journey|snow", "touching":
+    r"touching|sad|grand\w+|goodbye|old|last|lonely|miss(?:es|ed)|remember\w*|love\w*|letters?|mother|father|memor\w+|moving|heart\w*|promise\w*", "mystery":
+    r"myster\w*|secrets?|detective|missing|disappear\w*|vanish\w*|stolen|thief|clues?|strange|who|riddle|crime", "clever": r"clever|tricks?|trick\w+|outwit\w*|greedy|king|bet|cheat\w*|smart|rich|contest|market|merchant", "animal":
+    r"animals?|dogs?|cats?|fox\w*|bears?|mouse|mice|birds?|owls?|rabbits?|hedgehogs?|wolf|wolves|frogs?|ducks?|pigs?|goats?|horses?|elephants?|penguins?|snails?|fish|crows?|squirrels?|lions?|tigers?|turtles?|octopus",
+    "everyday": r"neighbou?rs?|school|bus|office|work|kitchen|elevator|family|sister|brother|birthday|everyday|shop|apartment|teacher|driver|phone|wedding"}
+
+# When nobody says what a story shall be about. A small model that has to think of something always thinks of the same: a girl, a forest, a glowing stone. Any of these goes with any other.
+WHO = ["a retired pirate", "a very small dragon", "a night bus driver", "a scarecrow", "a giant who is afraid of mice", "an old robot", "a polar bear", "a beekeeper", "a knight who faints easily", "a shy vampire",
+       "a crossing guard", "a raccoon in a stolen suit", "a grandmother with a motorbike", "the worst magician in town"]
+WANTS = ["wants to learn to dance before Saturday", "has to get a piano up a hill", "wants to return a library book that is fifty years late", "wants to win the prize for the biggest pumpkin", "has to bake a cake for somebody who hates cake",
+         "wants to sleep one whole night", "wants back a hat that a seagull has stolen", "has to give back a bicycle without being seen", "wants to plant a tree on a roof", "has to look after an egg that is not a chicken's",
+         "wants to say sorry after thirty years", "has to deliver a wedding dress in the rain"]
+SNAGS = ["but a goose comes along and will not keep quiet", "but the only helper is a child who asks questions", "but the only way leads through a swamp", "but a baby sleeps next door and nothing may make a noise",
+         "but the last train leaves in an hour", "but the neighbor wants to be first", "but a dog has run off with the left shoe", "but everybody thinks that somebody famous has come", "but the suitcase with everything in it was swapped on the train", "but all that is needed is locked up, and the key is inside a snowman"]
+IDEAS_KEPT = 12
+# What somebody says who has no idea yet, only a wish for one. The second part says of which kind, and that counts.
+OPEN = set("""story stories tale film movie video cartoon animation animate animated short long little small nice good great cool best new original own another different first any some something anything whatever idea ideas surprise surprising
+random choose pick think want wants like make tell write create show give please topic up about for with which that whose interesting beautiful amazing fantastic creative minute minutes second seconds kid kids child children everyone adults me own self yourself
+characters character people named names scenes scene end ending turn turned happen happens""".split())
+FLAVOR = set("""funny fun silly spooky scary creepy sad happy touching moving heartwarming emotional exciting adventure adventurous mystery mysterious clever crazy strange weird cute bedtime fairy christmas halloween everyday kind dark magical
+fantasy""".split())
 AT_ONCE = 1000  # Words that fit into one answer.
 TRIES, MOST_RULES = 3, 8
 # What he goes through when he practises: what it is about, what to look up, and something to try it on.
@@ -96,6 +257,20 @@ OPENING = re.compile(r"(?:once upon a time|(?:long ago|one day),? (?:in|there)|i
 # The lesson after the end: "She learned that true friendship is worth more than gold." What goes on with "so she" still tells what happens.
 LESSON = re.compile(r"(?!.*, (?:so|and|but) (?:he|she|they|I)\b)(?:(?:.*\b(?:learn|realiz|realis|understood|understand|knew|know|discover|remind|taught)\w*\b.*|.*\b(?:testament to|power of|reminder)\b.*)\b(?:sometimes,? (?:the|even the|it is the) (?:small|simpl|best|great|little|hard|most)\w*|kindness|friendship|courage|perseverance|togetherness|hope|(?:that|of) (?:true )?love|what (?:truly|really) matter\w*"
                     r"|(?:real|true|greatest|most (?:important|valuable|precious)) (?:treasures?|gifts?|magic|meaning|value|strength|wealth|happiness|friends?|things?(?: in life)?)|anything (?:is|was) possible)\b|.*\bnot about [^,]+, but about\b|(?:and |because |for )?sometimes,? (?!(?:he|she|they|I)\b)[^\"\u201c]*\b(?:is|are|can|takes?|needs?|has|have|you|we)\b)", re.I)
+# The end that a small model puts after the end. It can go without anything being lost.
+HAPPY = re.compile(r"""(?:.*\bhappily ever after\b|(?:and |so |in the end,? |from (?:that|then) (?:day|moment|night)? ?on,? )*(?:they|everyone|everybody|the (?:whole )?(?:town|village|family)|(?:the )?(?:two|three)(?: of them)?|[A-Z]\w+ and [A-Z]\w+) (?:all |both )?"""
+                   r"""(?:lived happily|(?:were|was|became|remained|stayed) (?:all |now |very |so |always |the )*(?:happy|happily|best friends|best of friends|good friends|friends(?: forever)?))(?: (?:again|together|forever|ever since|now))*[.!]$)""", re.I)
+TROUBLE = re.compile(r"\b(but|yet|until|too|only|without|no|not|nobody|nothing|never|gone|lost|stolen|missing|empty|stuck|late|locked|closed|cold|dark|broken|broke|tore|torn|fell|slipped|crashed|cracked|snapped|burned|leaked|sank|stopped|stops|wrong|cannot|cried|shook|worse|\w+n['\u2019]t)\b", re.I)
+AIM = re.compile(WISH.pattern + r"|\b(will|shall|tomorrow|tonight|please|let['\u2019]?s|look(?:ing|ed)? for|search\w*|tr(?:y|ied|ies|ying)|before|afraid|looking forward|every (?:day|night|morning|evening)|where is|have to|i['\u2019](?:ll|d))\b", re.I)
+FELT = re.compile(r"\b(?:felt|was|were|became|got|is|are) (?:very |so |really |suddenly |all |quite |a (?:little|bit) |now )*(?:sad|happy|afraid|scared|frightened|nervous|excited|proud|relieved|anxious|worried|lonely|overjoyed|disappointed|determined|grateful|hopeful|delighted|devastated|heartbroken"
+                  r"|frustrated|thrilled|confused|curious|brave|joyful|desperate|terrified)\b(?! of the| to (?:see|be)\b)", re.I)
+SUMMARY = re.compile(r"\b(?:(?:over|during|in|for) the (?:next|following|coming) (?:few |several |many |\w+ )?(?:days|weeks|months|years)|as (?:the )?(?:days|weeks|months|time|years) (?:went|passed|turned)|(?:days|weeks|months|years) (?:went by|passed)|after (?:many|several|countless|a lot of|a few) (?:\w+ )?(?:attempts|tries|"
+                     r"adventures|challenges|obstacles|failures|days|weeks|months)|(?:many|several|countless|various|all kinds of) (?:\w+ )?(?:challenges|obstacles|adventures|difficulties|problems|dangers)|things (?:got|went|became|started)|(?:worked|works) (?:hard )?together|(?:along|on) the way,|with (?:teamwork|courage|determination|"
+                     r"perseverance|patience|(?:the|her|his|their) help)|(?:soon )?became (?:good |best |close |fast )?friends|faced|overcame|embark\w*|journey(?:ed)?)\b", re.I)
+# What everybody can say to everybody in every story. If that is all they say, one cannot tell them apart.
+HOLLOW = re.compile(r"\b(?:we (?:can|will|must|have to|did|made) (?:do |make )?(?:it|this)(?: together)?|we did it|together,? we|(?:never|do not|don['\u2019]t) (?:give up|worry|be afraid)|believe in (?:you|yourself|us|me)|(?:i(?: am|['\u2019]m)|we(?: are|['\u2019]re)) (?:so |very |really )?(?:proud|happy|glad|grateful|sorry|scared|here for you)"
+                    r"|thank you(?: so much| for)|you(?: are|['\u2019]re) (?:right|welcome|amazing|a (?:true|good|real) friend)|everything will be|i will help you|i['\u2019]ll help you|let me help|(?:good|great) (?:job|idea|work)|well done|what a (?:wonderful|beautiful|great|lovely) \w+)\b", re.I)
+SAID = re.compile(r'["\u201c]([^"\u201c\u201d]+)["\u201d]')
 VAGUE = set("idea plan courage bravery love hope help hand hands voice luck truth time nothing friend friends friendship kindness patience determination strength trust memory mind heart eyes teamwork cleverness honesty it him her them "
             "himself herself themselves told something someone everyone".split())
 
@@ -163,7 +338,7 @@ def clean(text, told=""):
 def circling(text):
     """Whether he goes round in circles, or strings together "He did this. He did that.", which is how that begins."""
     said = [shorts.bare(s) for s in shorts.split_script(re.sub(r'["\u201c][^"\u201d]*["\u201d]', "", text))]
-    said = [s for s in said if len(s.split()) > 1]
+    said = [s for s in said if len(s.split()) > 1 and not (len(s.split()) < 4 and re.search(r"\b(said|asked|called|whispered|shouted|answered)\b", s))]  # Where people talk, "said Ada" may come back.
     stubs = sum(len(s.split()) < 7 and s.split()[0] in ("he", "she", "they", "it") for s in said)
     return len(said) > 9 and (len(set(said)) < .9 * len(said) or stubs > .4 * len(said))
 
@@ -213,9 +388,10 @@ def drive(told):
             + any(re.search(rf"\b(?:so|then|and|but) (?:{hero}) (?!was|were|had|got|felt|knew)\w+", s, re.I) for s in said[-3:])) / 3
 
 
-def rename(text, known=""):
-    """Another name for everybody who got the one that a small model gives to everybody, unless it was asked for. The same everywhere in the text."""
-    for stock, fresh in STOCK:
+def rename(text, known="", shown=()):
+    """Another name for everybody who got the one that a small model gives to everybody, unless it was asked for. The same everywhere in the text.
+    Shown are the examples that he has seen: a name out of one of them goes, too. For that alone, the story need not be written again."""
+    for stock, fresh in [(stock.union(*(tale[sex].split() for tale in shown)), fresh) for (stock, fresh), sex in zip(STOCK, ("she", "he"))]:
         for old in sorted(stock & capitals(text) - capitals(known)):
             free = [n for n in fresh if n not in capitals(f"{text} {known}")]
             if free:
@@ -228,8 +404,9 @@ def unpreached(story, idea=""):
     if re.search(r"\b(moral|lessons?|fables?|parables?|teach\w*|learns?)\b", idea, re.I):
         return story
     paragraphs, cut = [shorts.split_script(p) for p in re.split(r"\n\s*\n", story.strip())], False
+    tale = re.search(r"\bfairy|\bhappily\b|\bbedtime\b", idea, re.I)  # There "happily ever after" belongs to it.
     for _ in range(2):  # Seldom more than two sentences of it.
-        if sum(map(len, paragraphs)) > 5 and not re.search(r'["\u201c\u201d]', paragraphs[-1][-1]) and LESSON.match(paragraphs[-1][-1]):
+        if sum(map(len, paragraphs)) > 5 and not re.search(r'["\u201c\u201d]', paragraphs[-1][-1]) and (LESSON.match(paragraphs[-1][-1]) or not tale and HAPPY.match(paragraphs[-1][-1])):
             paragraphs[-1].pop()
             paragraphs, cut = [p for p in paragraphs if p], True
     return "\n\n".join(map(" ".join, paragraphs)) if cut else story
@@ -250,6 +427,93 @@ def unplanted(thing, story):
     cut, word = max(1, len(said) * 3 // 4), re.sub(r"ves$", "", words[-1])[:4]
     early, late = (shorts.bare(" ".join(part)) for part in (said[:cut], said[cut:]))
     return words[-1] if word in late and word not in early else ""
+
+
+def fitting(idea, dice=random):
+    """The examples for a film of this idea, the best first: one of its kind, and never one with the things that the idea is about, because he would tell that one
+    again. He sees the first while he thinks it up and the second while he writes, so that nothing pulls him towards one of them twice."""
+    about = telling(idea)
+    fits = lambda tale: (-len(about & telling(f"{tale['things']} {tale['she']} {tale['he']}")), len(set(re.findall(rf"\b(?:{KINDS[tale['kind']]})\b", idea, re.I))))
+    return sorted(dice.sample(TALES, len(TALES)), key=fits, reverse=True)
+
+
+def runs(text, long=6):
+    row = shorts.bare(text).split()
+    return {" ".join(row[n:n + long]) for n in range(len(row) - long + 1)}
+
+
+def copied(text, shown, known=""):
+    """Whether he tells an example again: in its words, or in his own with half of the things that it is about, though nobody asked for them."""
+    for tale in shown:
+        if len(runs(text) & runs(f"{tale['told']} {tale['filmed']}")) > 2 or len((telling(tale["things"]) & telling(text)) - telling(known)) > len(tale["things"].split()) / 2:
+            return True
+    return False
+
+
+def unborrowed(text, shown):
+    """Without the sentences that stand in an example."""
+    known = set().union(*(runs(f"{tale['told']} {tale['filmed']}") for tale in shown))
+    return "\n\n".join(p for p in (" ".join(s for s in shorts.split_script(paragraph) if not runs(s) & known) for paragraph in re.split(r"\n+", text)) if p)
+
+
+def open_wish(idea):
+    """Whether somebody wants a story and does not say what about: "a story", "something funny"."""
+    return not telling(idea) - telling(" ".join(OPEN | FLAVOR))
+
+
+def invent(home, wish="", keep=True, dice=random):
+    """An idea for somebody who has none: who, what they want and what stands in the way, put together by dice, and nothing of it from the last ones."""
+    try:
+        past = [i for i in json.loads((home / "story-ideas.json").read_text(encoding="utf-8")) if isinstance(i, str)][-IDEAS_KEPT:]
+    except (OSError, ValueError, TypeError):
+        past = []
+    parts = []
+    for some in (WHO, WANTS, SNAGS):
+        recent = " / ".join(past[-(len(some) // 2):])
+        parts.append(dice.choice([p for p in some if p not in recent]))
+    idea = f"{parts[0]} {'who ' if ' who ' not in parts[0] else 'and '}{parts[1]}, {parts[2]}"
+    if keep:
+        try:
+            (home / "story-ideas.json").write_text(json.dumps([*past, idea][-IDEAS_KEPT:], indent=1), encoding="utf-8")
+        except OSError:
+            pass  # The film matters more.
+    flavor = [w for w in dict.fromkeys(shorts.bare(wish).split()) if w in FLAVOR]
+    return idea + (f". It is a {' and '.join(flavor)} story" if flavor else "")
+
+
+def weak(story, idea=""):
+    """What is weak about a story for a film, as far as it can be counted, each as a sentence that tells him what to do. The worst first. Only what is wrong beyond doubt: he
+    writes the story once more because of it, and a good one does not get better by that."""
+    said, talk = shorts.split_script(story), SAID.findall(story)
+    if len(said) < 6:
+        return []
+    told = [s for s in shorts.split_script(SAID.sub('""', story)) if len(re.findall(r"\w+", s)) > 2]
+    plain, found = " ".join(told), []
+    trouble = sum(bool(TROUBLE.search(s)) for s in said[1:-1])
+    if trouble < 2 and not any(AIM.search(s) for s in said[:max(3, len(said) // 2)]):  # Only both together. With a cow in the kitchen nobody has to say what they want.
+        found.append("Nobody wants anything and nothing goes wrong. At the beginning somebody says what they want and why it has to be today. The first try makes it worse, and only the second one works.")
+    elif not trouble:
+        found.append("Nothing goes wrong. Something stands in the way, the first try makes it worse, and only the second one works.")
+    if late := names(" ".join(said[-max(2, len(said) // 5):])) - capitals(" ".join(said[:-max(2, len(said) // 5)])) - capitals(idea):
+        found.append(f"{' and '.join(sorted(late))} is new at the end. Whoever is there at the end is seen at the beginning.")
+    last = SAID.search(said[-1])
+    if last and LESSON.match(last[1]) and not re.search(r"\b(moral|lessons?|fables?|parables?|teach\w*|learns?)\b", idea, re.I):
+        found.append(f'"{last[1]}" is a lesson. End with something that one can see, or with a joke.')
+    if len(sums := list(dict.fromkeys(m[0] for m in SUMMARY.finditer(plain)))) > 1:
+        found.append(f"{' and '.join(f'“{w}”' for w in sums[:3])} only sums it up. Show one moment instead: who does what, and what does it do to them?")
+    if len(felt := list(dict.fromkeys([*(m[0] for m in FELT.finditer(plain)), *worn(plain)]))) > 2:
+        found.append(f"{' and '.join(f'“{w}”' for w in felt[:3])} only names a feeling. Show what they do then, with their hands or with a thing.")
+    if len(talk) < 2 and len(story.split()) > 90:
+        found.append("They hardly talk. At least four times somebody says something short, in quotation marks, and wants something by it.")
+    elif len(hollow := [t for t in talk if HOLLOW.search(t)]) > max(1, len(talk) * .4):
+        found.append(f"{' and '.join(f'“{t}”' for t in hollow[:2])} could be said by anybody. Everybody talks in a way of their own: one asks, one jokes, one grumbles.")
+    firsts = [re.findall(r"\w+", s)[0].lower() for s in told if not s.startswith('"')]
+    row = next((a for a, *rest in zip(firsts, firsts[1:], firsts[2:], firsts[3:], firsts[4:]) if set(rest) == {a}), "") or next((f for f in firsts if len(firsts) > 7 and firsts.count(f) > .6 * len(firsts)), "")
+    if row:
+        found.append(f'Too many sentences begin with "{row.capitalize()}". Begin some with when, where, or somebody else.')
+    if len(long := [s for s in told if len(s.split()) > 22]) > 2:
+        found.append(f'"{" ".join(long[0].split()[:8])} ..." and {len(long) - 1} more sentences are too long for one picture. Make two of each, of at most 14 words.')
+    return found
 
 
 class Teller:
@@ -292,11 +556,11 @@ class Teller:
                 break
         return rename(max(good, key=lambda t: soundness(t) + .3 * drive(t), default=told), f"{idea} {before} {self.past} {' '.join(self.box.facts())}")
 
-    def tell_once(self, idea, words=500, before="", fault=""):
+    def tell_once(self, idea, words=500, before="", fault="", example=EXAMPLE):
         return clean(self.ask(self.role(self.tip), f"Before you write a story, you tell a friend what happens in it, in {max(7, min(14, words // 70))} or so sentences, in the past tense. "
                               "Who is it about, what do they want, and why? What goes wrong, what do they do about it, and what does that lead to? One thing happens because of the other, "
                               "it gets worse, and then they see what they can do with something small that was there from the beginning, and they do it themselves, though it costs them something. Few people, few things. Nothing magical, unless it is asked for.\n\n"
-                              f"You told the story of {EXAMPLE[0]} like this:\n{EXAMPLE[1]}\n\n{before}Now tell another one, with other people and other things. This is what it has to be about: "
+                              f"You told the story of {example[0]} like this:\n{example[1]}\n\n{before}Now tell another one, with other people and other things. This is what it has to be about: "
                               f"{idea}{fault}", None, steady=False)).replace("\n\n", " ")
 
     def astray(self, told, idea, before=""):
@@ -318,39 +582,67 @@ class Teller:
 
     def film(self, idea, words, wishes=""):
         """A short story to be filmed at once: told to a friend first like every other, and then written so that all of it can be seen or heard. Two questions if
-        both answers are good; the long way of make() would take longer than the filming."""
-        fault, told = "", ""
+        both answers are good, and one more if a program finds something weak in it; the long way of make() would take longer than the filming."""
+        if open_wish(idea):
+            idea = invent(self.box.home, idea, not self.box.private)
+        fault, told, tales = "", "", fitting(idea)
+        known = f"{idea} {wishes} {' '.join(self.box.facts())}"
         for _ in range(TRIES):
             self._go_on()
+            tale = tales[0]
             try:
-                last = self.tell_once(idea, 490, "", fault)
+                last = self.tell_once(idea, 490, "", fault, (tale["of"], tale["told"]))
             except RuntimeError:  # No usable answer. The next one may be better.
                 self._go_on()
                 continue
+            if copied(last, [tale], known):
+                fault = "\nYour last one was not good: It copies the example."
+                tales.append(tales.pop(0))  # Another example, or he copies it again.
+                continue
+            last = rename(last, known, [tale])
             told = told or last
             if not (wrong := self.astray(last, idea)):
                 told = last
                 break
             fault = f"\nYour last one was not good: {wrong}"
-        told, best, fault = rename(told, f"{idea} {wishes} {' '.join(self.box.facts())}"), "", ""
+        best, fault = "", ""
+        known = f"{idea} {told}"
         self.box.tell("1. Writing the story.")
-        for _ in range(TRIES - 1):
+        for number in range(1, TRIES):
             self._go_on()
-            raw = self.reads(self.role(self.tip), f"You write a story that is filmed as an animated film at once. The story of {EXAMPLE[0]} was filmed like this:\n\n{FILMED}\n\nNow another one, with other people. The idea: {idea}\n"
+            tale = tales[number]
+            raw = self.reads(self.role(self.tip), f"You write a story that is filmed as an animated film at once. The story of {tale['of']} was filmed like this:\n\n{tale['filmed']}\n\nNow another one. Take no names, things or jokes from that one. The idea: {idea}\n"
                            f"What happens in it:\n{told}\n{wishes}\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- At most 4 people or animals, each with a "
                            "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 4 to 8 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
-                           "- What helps in the end is seen at the beginning. The main person does the last deed themselves.\n- The last sentence can be seen or is said by somebody. It is no lesson.\nWrite only the story, without a title." + fault, None, steady=False) or ""
-            text = unpreached(clean(raw), idea)
-            text = re.sub(r"^.*\bMara\b.*$\n*", "", text, flags=re.M) if "Mara" not in f"{idea} {told}" and "Mara" in text else text
-            size = len(text.split())
-            wrong = ("It copies the example." if shorts.bare(FILMED)[60:140] in shorts.bare(raw) else 'You went round in circles with "He did this. He did that."' if circling(raw) else f"It has only {size} words. Tell all of it, to the end." if size < words * .5
-                     else f"It has {size} words. Tell it in {words}." if size > words * 1.6 else "Nobody says anything. Let them talk to each other, in quotation marks." if not re.search(r'["\u201c]', text)
-                     else f'"{help_}" That is help from outside.' if (help_ := rescued(text, f"{idea} {told}")) and not rescued(told) else "")
+                           "- What helps in the end is seen at the beginning. The main person does the last deed themselves.\n- The first sentence makes one curious. The last one can be seen or is said by somebody. It is no lesson.\nWrite only the story, without a title." + fault, None, steady=False) or ""
+            text = rename(unborrowed(unpreached(clean(raw), idea), [TALES[0], tale]), known, [TALES[0], tale])
+            wrong = "It copies the example." if copied(raw, [tale], known) else self.unfilmable(raw, text, words, idea, told)
             if not wrong:
-                return rename(text, f"{idea} {told}")
+                return self.sharpen(text, words, idea, told)
             best = max(best, text, key=lambda t: (min(len(t.split()), words), '"' in t))
             fault = f"\nYour last try was not good: {wrong}"
-        return rename(best if len(best.split()) >= 40 else told, f"{idea} {told}")
+        return best if len(best.split()) >= 40 else told
+
+    @staticmethod
+    def unfilmable(raw, text, words, idea, told):
+        """What makes it useless for a film, or ""."""
+        size = len(text.split())
+        return ('You went round in circles with "He did this. He did that."' if circling(raw) else f"It has only {size} words. Tell all of it, to the end." if size < words * .5
+                else f"It has {size} words. Tell it in {words}." if size > words * 1.6 else "Nobody says anything. Let them talk to each other, in quotation marks." if not re.search(r'["\u201c]', text)
+                else f'"{help_}" That is help from outside.' if (help_ := rescued(text, f"{idea} {told}")) and not rescued(told) else "")
+
+    def sharpen(self, text, words, idea, told):
+        """The story once more if something is weak in it, and only once. He sees his own story and what exactly is wrong, and no example. The new one counts only if it is
+        still the same story, still a usable one, and better in what was counted."""
+        if not (faults := weak(text, idea)):
+            return text
+        raw = self.reads(self.role(self.tip), f"This story is filmed as an animated film at once:\n\n{text}\n\nThis is not good in it:\n" + "\n".join(f"- {f}" for f in faults[:2])
+                         + f"\nWrite the whole story again, so that this is put right. Keep the same people, what happens and all that is good. About {words} words, sentences of at most 14 words, and who speaks is always named. "
+                         "Write only the story, without a title.", None, steady=False) or ""
+        new = rename(unpreached(clean(raw), idea), f"{idea} {told} {text}")
+        same = telling(text) - LITTLE
+        better = len(weak(new, idea)) < len(faults) and len(same & telling(new)) >= .4 * len(same) and not self.unfilmable(raw, new, words, idea, told)
+        return new if better else text
 
     def voices(self, outline, before=""):
         """Who is in it, what they want from each other, and how each of them talks. He writes without it if nothing useful comes of it."""
