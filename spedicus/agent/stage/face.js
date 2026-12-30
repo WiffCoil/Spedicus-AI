@@ -36,6 +36,7 @@ head=(x,y,s,f,q)=>{q=q||LOOKS.you||{};f=f||{};const t=f.t||0,L=f.look||[0,0],X=[
   // Where things are, by age and build.
   const ey=kid?20:teen?11:6,ex=kid?61:57,es=kid?1.16:teen?1.06:old?.93:1,beard=has('beard'),tash=beard||has('mustache'),frown=f.frown||0,vis=has('mask')&&tn(num(q.top,'#3a3d4a'),-.45);
   const kind=MOUTH[f.mouth]?f.mouth:'flat',talk=cl(f.talk||0);let[mw,mo,mk,mr]=MOUTH[kind];
+  if(!talk&&f.mouth_k<1&&f.mouth==f.mouth_to&&MOUTH[f.mouth_was])[mw,mo,mk,mr]=MOUTH[f.mouth_was].map((v,i)=>mix(v,[mw,mo,mk,mr][i],f.mouth_k)); // From one feeling to the next the mouth goes all the way, and does not jump.
   if(talk){const v=says(t);mw=mix(38,mw,.45)*v[0];mo=v[1]*(18+38*talk);mr=v[2];mk*=.85}
   mk-=frown*9;const chin=B.chin+Math.max(0,mo-40)*.2,my=(kid?104:old?102:98)+(tash?8+mo*.08:0);
   const skull=()=>{c.moveTo(-W,-20);c.bezierCurveTo(-W-10,-193,W+10,-193,W,-20);const a=W+(wide?12:slim?-6:4)+pf*44,b=(wide?112:kid?104:94)+pf*18,j=(wide?96+wide*8:kid?88:old?76:slim?58:72)+pf*26;c.bezierCurveTo(a,b,j,chin,0,chin);c.bezierCurveTo(-j,chin,-a,b,-W,-20);c.closePath()};

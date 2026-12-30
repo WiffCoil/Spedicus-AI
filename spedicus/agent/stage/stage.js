@@ -21,7 +21,7 @@ const rr=(x,y,w,h,r,fill,l=9)=>P(fill,l,()=>c.roundRect(x,y,w,h,r));
 const el=(x,y,a,b,fill,l=9,r=0)=>P(fill,l,()=>c.ellipse(x,y,Math.abs(a),Math.abs(b),r,0,TAU));
 const poly=(pts,fill,l=9)=>P(fill,l,()=>{pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath()});
 const grad=(x0,y0,x1,y1,...s)=>{const g=c.createLinearGradient(x0,y0,x1,y1);s.forEach((q,i)=>g.addColorStop(i/(s.length-1),q));return g};
-const glow=(x,y,r,col,a=1)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col[0]=='#'?col+'00':col.replace(/,[\d. ]+\)$/,',0)'));c.save();c.globalAlpha*=a;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore()};
+const glow=(x,y,r,col,a=1)=>{if(!(r>0))return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col[0]=='#'?col+'00':col.replace(/,[\d. ]+\)$/,',0)'));c.save();c.globalAlpha*=a;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore()};
 const G=(x,y,s,r,f)=>{c.save();c.translate(x,y);c.rotate(r||0);Array.isArray(s)?c.scale(...s):c.scale(s,s);f();c.restore()};
 // camera: look at (x,y) in the middle of the upper picture, zoom z, shake in px
 function cam(x,y,z,sh=0,t=0,r=0){c.translate(W/2+sh*wob(t,13)*.9+sh*wob(t,21,1)*.5,800+sh*wob(t,17,2));c.rotate(r+sh*wob(t,11)/2600);c.scale(z,z);c.translate(-x,-y)}
