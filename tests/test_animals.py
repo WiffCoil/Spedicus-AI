@@ -49,7 +49,7 @@ class AnimalTests(unittest.TestCase):
     def test_the_picture_is_as_large_as_the_drawing(self):
         text = (STAGE / "animals.js").read_text(encoding="utf-8")
         for name in realistic.PAINTED:
-            wide, high = map(int, re.search(rf"^{name}:\{{cut:\[\d+,\d+,(\d+),(\d+)\]", text, re.M).groups())
+            wide, high = map(int, re.search(rf"^{name}:\{{cut:\[-?\d+,-?\d+,(\d+),(\d+)\]", text, re.M).groups())
             for file in (realistic.READY / f"{name}.webp", *(realistic.READY / "coats").glob(f"{name}_*.webp")):
                 head = file.read_bytes()[:30]
                 self.assertEqual((head[:4], head[12:16]), (b"RIFF", b"VP8X"))
@@ -83,7 +83,7 @@ class AnimalTests(unittest.TestCase):
         for name in realistic.PAINTED:
             self.assertEqual(len(silent.EYES[name]), 2)
             for x, y, r in silent.EYES[name]:
-                self.assertTrue(0 < x - r and x + r < 1 and 0 < y < .5 and .03 < r < .15, name)
+                self.assertTrue(0 < x - r and x + r < 1 and 0 < y < .6 and .03 < r < .15, name)
 
     def test_the_drawings_are_brought_along(self):
         self.assertIn("animals.js", stage_worker.FILES)

@@ -19,10 +19,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts.look_at_style import browser  # noqa: E402
 from spedicus.agent import realistic  # noqa: E402
 
-PAINT = """const made={};for(const n of ANIMALS.names){const[w,h]=ANIMALS.size(n),e=ANIMALS.eyes(n);made[n]={eyes:e,coats:{}};
+PAINT = """const made={};for(const n of ANIMALS.names){const[w,h]=ANIMALS.size(n),e=ANIMALS.eyes(n);made[n]={size:[w,h],eyes:e,coats:{}};
 for(const[i,k]of ANIMALS.coats(n).entries()){const q=document.createElement('canvas');q.width=w;q.height=h;ANIMALS.draw(q.getContext('2d'),n,k);made[n].coats[i?k:'']=q.toDataURL('image/webp',.88).split(',')[1]}}
 document.body.textContent='MADE'+JSON.stringify(made)+'MADE'"""
 CLOSER = .86  # The silent films move the second eye this much nearer to the first, see eyes() in stage/tale.js.
+FULL = .94  # There every picture lies in the middle of a square, and its longer side takes this much of it, see cushion() in stage/solid.js.
 
 
 def main():
@@ -40,7 +41,8 @@ def main():
     for name, animal in made.items():
         for coat, picture in animal["coats"].items():
             (realistic.READY / (f"coats/{name}_{coat}.webp" if coat else f"{name}.webp")).write_bytes(base64.b64decode(picture))
-        (x, y, r), (x2, y2, r2) = animal["eyes"]
+        wide, high = (FULL * side / max(animal["size"]) for side in animal["size"])
+        (x, y, r), (x2, y2, r2) = ((.5 + (x - .5) * wide, .5 + (y - .5) * high, r * wide) for x, y, r in animal["eyes"])
         eyes[name] = [[round(n, 3) for n in e] for e in ((x, y, r), (x + (x2 - x) / CLOSER, y2, r2))]
         print(f"{name}: {', '.join(c or 'as usual' for c in animal['coats'])}")
     file.write_text("{\n" + ",\n".join(f" {json.dumps(n)}: {json.dumps(eyes[n])}" for n in sorted(eyes)) + "\n}\n", encoding="utf-8")

@@ -44,7 +44,7 @@ function visage(q,o={}){const m=MOODS[o.feels]||MOODS.calm,T=o.T||0;q.muzzle(m);
   const drop=(x,y,r)=>{const s=new Path2D();s.moveTo(x,y-r*1.7);s.bezierCurveTo(x+r*.4,y-r*.6,x+r,y-r*.2,x+r,y+r*.4);s.bezierCurveTo(x+r,y+r*1.4,x-r,y+r*1.4,x-r,y+r*.4);s.bezierCurveTo(x-r,y-r*.2,x-r*.4,y-r*.6,x,y-r*1.7);g.fillStyle='#a9ddf5';g.fill(s);stroke(s,2.5,'#3f7fa8');g.fillStyle='#fff';g.fill(oval(x-r*.3,y+r*.3,r*.22,r*.32))};
   const[x,y,r]=q.eyes[0];if(m.tear){const k=(T*.6)%1;drop(x-r*.45,y+r*(.95+1.1*k),r*.24*Math.min(1,.45+k*3))}if(m.sweat)drop(x-r*1.35,y-r*(1.1-.5*((T*.8)%1)),r*.22)}
 
-// ---- the animals: cut = the part of the sheet that is the picture: x, y, w, h ----
+// ---- the animals: cut = the part of the sheet that is the picture: x, y, w, h. It is not wider than high, or the animal floats in the silent films ----
 const KINDS={
 cat:{cut:[10,23,562,609],coats:{orange:['#ea9440','#fff1dc','#b8602a','#8dbb3a'],black:['#46424f','#6c6675','#2c2835','#d9c73f'],grey:['#959cab','#eceaee','#686e80','#8dbb3a'],white:['#f3eee6','#ffffff','#d8cdc4','#5fa9d8'],brown:['#94694a','#ecd8bd','#5f3e2c','#a9b83a']},
   make([c,b,d,iris]){const leg=paw(c,b),L=[352,212,47],R=[478,207,42],q={eyes:[L,R],iris,lid:c,brow:dark(d,.35),mouth:[425,289,46],omega:1,muzzle(){part(through([[425,240],[462,248],[484,274],[470,303],[425,313],[380,305],[364,277],[386,250]]),b,[364,236,486,314],{edge:0,k:.5});for(const s of[-1,1])for(const i of[0,1,2]){g.fillStyle=dark(b,.35);g.fill(oval(425+s*(30+i%2*10),270+i*8,2))}},
@@ -116,7 +116,7 @@ horse:{cut:[19,12,583,748],coats:{brown:['#a4683d','#e8c9a0','#4a2c24'],black:['
       for(const[p,i]of[[[[398,130],[384,72],[402,18],[438,52],[454,106]],[[410,112],[400,72],[408,46],[428,68],[438,100]]],[[[514,104],[534,50],[572,16],[588,72],[572,130]],[[532,104],[546,64],[566,44],[572,74],[560,112]]]]){part(through(p),c,[382,14,590,134],{fur:40,k:.7});part(through(i),mix('#d79a98',c,.35),[398,42,576,116],{edge:0,k:.6})}
       part(through([[486,84],[552,100],[588,160],[592,226],[584,290],[598,340],[588,396],[546,430],[492,434],[434,418],[406,368],[416,300],[398,232],[392,160],[424,104]]),c,[390,82,600,436],{fur:420,lean:1.6,on(){mark(tube([[494,110,16],[496,200,18],[502,300,34]]),mix(b,'#ffffff',.7),1)}});
       hair([[486,66],[446,70],[440,110],[462,150],[474,126],[492,172],[508,130],[528,150],[534,100],[516,72]],[438,64,536,172])}}}},
-rat:{cut:[9,62,686,424],coats:{grey:['#77727f','#c9c2ca','#d9959a'],black:['#48434f','#8d8593','#c07f88'],white:['#f1ece6','#ffffff','#eba6a9'],brown:['#86664f','#dcc3a3','#d28f8a']},
+rat:{cut:[9,-200,686,686],coats:{grey:['#77727f','#c9c2ca','#d9959a'],black:['#48434f','#8d8593','#c07f88'],white:['#f1ece6','#ffffff','#eba6a9'],brown:['#86664f','#dcc3a3','#d28f8a']},
   make([c,b,p]){const q={eyes:[[498,190,28],[584,190,24]],lid:c,brow:dark(c,.7),mouth:[592,294,32],muzzle(){part(through([[560,234],[620,232],[668,254],[672,284],[634,310],[584,322],[532,312],[514,278]]),b,[512,232,674,322],{edge:0,k:.4})},
       over(open){if(open<.1){const s=new Path2D();s.roundRect(588,300,16,23,3);g.fillStyle='#f7e3a4';g.fill(s);stroke(s,2.8,'#2a1426');stroke(through([[596,302],[596,320]],true),2,'#2a1426')}part(oval(664,254,21,17,.2),mix(p,'#d0506a',.4),[643,237,685,271],{edge:.9});g.fillStyle='#fff';g.fill(oval(657,248,6,3.5));
         for(const i of[0,1,2])stroke(through([[574,268+i*9],[534,262+i*15],[490-i*-6,264+i*23]],true),2.4,'#4b3f50')}};
