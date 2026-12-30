@@ -118,7 +118,8 @@ NOW = r"\b(?:says|asks|calls|cries|shouts|whispers|answers|replies|say|ask|call)
 HE, SHE_ = r"\b(?:he|his|himself)\b", r"\b(?:she|hers|herself|her(?= (?!(?:the|an?|to|and|but|with|in|on|at|some|his|for|from|up|down|back|that|if|how|who|what|away|again)\b)\w))\b"
 
 # What a line says that somebody does, also in the past. The words that come first in a sentence count, and here the order only settles a tie.
-ACTED = [("is stuck", r"(?:got|was|were|is|are) (?:stuck|trapped)"), ("hugs", r"hug(?:s|ged)|embrace[sd]|arms around"), ("sleeps", r"slept|sleeps?|(?:fell|fallen|falls|was|were|lay) (?:fast )?asleep|snore[sd]?|in (?:his|her|their|the) beds?\b"),
+ACTED = [("is stuck", r"(?:got|was|were|is|are) (?:stuck|trapped)"), ("hugs", r"hug(?:s|ged)|embrace[sd]|arms around"), ("dances with", r"danc(?:es|ed|ing) (?:\w+ ){0,3}(?:with|together)|waltz(?:es|ed)"), ("pulls away", r"tug[- ]of[- ]war|snatch(?:es|ed)|wrestl(?:es|ed)|fought over|fights? over"),
+         ("argues", r"argue[sd]?|quarrel(?:s|l?ed)|bicker(?:s|ed)"), ("sneaks", r"sneak(?:s|ed)|snuck|crept|creeps|tiptoe[sd]"), ("whispers", r"whisper(?:s|ed)"), ("waves", r"wave[sd](?= (?:at|to|back|goodbye|from|with|until|and|\w+ (?:hand|arm|hat))\b)|said goodbye"), ("sleeps", r"slept|sleeps?|(?:fell|fallen|falls|was|were|lay) (?:fast )?asleep|snore[sd]?|in (?:his|her|their|the) beds?\b"),
          ("calls", r"phoned|(?:picked up|answered|called on) the (?:tele)?phone|dial(?:s|led)"), ("cries", r"cr(?:ied|ies|ying)(?! out)|wept|weeps|sobb?(?:s|ed)"), ("laughs", r"laugh(?:s|ed|ing)?|giggle[sd]|chuckle[sd]"),
          ("knocks", r"knock(?:s|ed|ing)?(?! (?:over|down|off|\w+ (?:over|down|off)))"), ("locks the door", r"(?:lock(?:s|ed)|bolt(?:s|ed)|slam(?:s|med)|shuts?|closed) (?:\w+ ){1,2}door"),
          ("throws", r"throws?|threw|toss(?:es|ed)|hurl(?:s|ed)|fl(?:ung|ings)"), ("climbs", r"climb(?:s|ed|ing)?|scrambled up"), ("digs", r"digs?|dug|shovel(?:s|ed|led)"), ("falls", r"f[ea]ll(?:s|en)?|tripp?(?:s|ed)|slipp?(?:s|ed)|stumble[sd]|tumble[sd]"),
@@ -129,7 +130,7 @@ ACTED = [("is stuck", r"(?:got|was|were|is|are) (?:stuck|trapped)"), ("hugs", r"
          ("looks closely", r"search(?:es|ed|ing)?|examine[sd]|peer(?:s|ed)|stud(?:ies|ied)|inspect(?:s|ed)|look(?:s|ed)? (?:for|into|inside|under|behind|closely|through)|reads?|found"), ("shakes", r"shiver(?:s|ed|ing)?|trembl(?:es|ed|ing)|(?:shook|shakes|shaking)(?= with|[.,;]|$)"),
          ("thinks", r"thought|thinks|wonder(?:s|ed)|remember(?:s|ed)|decide[sd]|dream(?:s|ed|t)? of|planned"),
          ("holds", r"holds?|held|pick(?:s|ed) up|carr(?:ies|ied|ying)|grabb?(?:s|ed)|t(?:ook|akes)(?= (?:the|a|an|his|her|their|its|out|one)\b)|lift(?:s|ed)|fetch(?:es|ed)|stirr?(?:s|ed)|put(?:s)?|packed|raised|hung"),
-         ("walks", r"walk(?:s|ed|ing)?|went|goes|c[ao]mes?|stepp?(?:s|ed)|left|leaves|march(?:es|ed)|crept|creeps|tiptoe[sd]|wander(?:s|ed)|cross(?:es|ed)|climbed out|set off|follow(?:s|ed)")]
+         ("walks", r"walk(?:s|ed|ing)?|went|goes|c[ao]mes?|stepp?(?:s|ed)|left|leaves|march(?:es|ed)|wander(?:s|ed)|cross(?:es|ed)|climbed out|set off|follow(?:s|ed)")]
 # The same for an animal or a thing.
 MOVED = [("knocks at the door", r"knock(?:s|ed) (?:at|on)|r[ai]ngs? the (?:door)?bell"), ("explodes", r"explod(?:es|ed)|bursts?|blew up|blows up"), ("flies in", r"fl(?:ew|ies|y|own|uttered|utters)|swoop(?:s|ed)|soar(?:s|ed)|landed"),
          ("floats away", r"rose|rises|float(?:s|ed)|drift(?:s|ed)|sail(?:s|ed)|sw(?:am|ims)|blew away"), ("grows", r"gr[eo]w(?:s|n)?|swell(?:s|ed)|bigger|widened"), ("shrinks", r"shr[aiu]nks?|smaller"), ("melts", r"melt(?:s|ed)"),

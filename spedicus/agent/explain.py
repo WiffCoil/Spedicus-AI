@@ -55,7 +55,7 @@ THERE = [(place, re.compile(rf"\b(?:{words})\b", re.I)) for place, words in (  #
 AGE = re.compile(r"\b1[0-8]\d\d\b|\b[4-9]00 years ago|\bMiddle Ages\b", re.I)  # So long ago, a street has no cars.
 INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|filled)\b", re.I)
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
-ACTS = [*(a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")), "dances"]
+ACTS = [*(a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries", "dances with", "argues", "pulls away", "sneaks", "whispers", "waves")), "dances"]
 LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
         "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}

@@ -26,11 +26,8 @@ KINDS = {"speaker": "who speaks is not seen, or a wrong mouth moves", "missing":
          "mood": "the music jumps"}
 
 # ---- what the stage can draw (see play.js) ----
-TOGETHER = ("climbs on", "opens the door", "knocks at the door", "grabs", "hides behind", "follows", "sits in your chair", "waves", "chases", "hits")  # Then the second person has no room.
-WITH_THING = ("stands", "points", "cries", "laughs", "shakes", "thinks", "calls", "cheers", "looks closely", "jumps", "digs")  # What somebody can do beside a thing and a second person.
-NOT_WITH = ("walks", "runs", "falls", "throws", "climbs", "locks the door", "knocks", "pushes", "pulls", "panics", "digs")
 IN_ARMS = ("holds", "eats", "throws", "gives", "hugs")
-WHOLE = ("pushes", "pulls", "locks the door", "knocks", "gives", "climbs", "digs", "sits down", "hugs", "is stuck", "falls", "throws", "hides", "runs", "jumps")  # A face alone does not show it.
+WHOLE = ("pushes", "pulls", "locks the door", "knocks", "gives", "climbs", "digs", "sits down", "hugs", "is stuck", "falls", "throws", "hides", "runs", "jumps", "dances with", "pulls away", "sneaks", "whispers", "waves")  # A face alone does not show it.
 QUIET = ("stands", "points", "thinks", "cheers", "laughs", "cries", "shakes", "looks closely", "")  # What also fits to the one on the right.
 FURNITURE = ("sleeps", "locks the door", "knocks", "climbs", "digs", "is stuck")  # These bring a bed, a door or a ladder along that nobody spoke of.
 
@@ -63,7 +60,7 @@ STRONG = {"bedroom": "bedroom", "kitchen": "kitchen", "bathroom": "bathroom", "l
           "hospital": "hospital", "garden": "garden|backyard", "bus": "bus", "roof": "roof|rooftop", "hallway": "hallway", "car": "car"}
 HOME = ("bedroom", "kitchen", "bathroom", "living room", "laundry room", "hallway", "garden", "roof")
 DEEDS = {"cries": r"cr(?:y|ies|ied)\b(?! out)|weeps?|sobs?", "laughs": r"laugh(?:s|ed)?|giggles?", "falls": r"falls?(?! asleep)|fell(?! asleep)|trips|tripped|slips|stumbles", "runs": r"runs?|ran|rush(?:es)?|hurr(?:y|ies)|races?|flees?", "sleeps": r"asleep|sleeps?|slept|naps?|snores?",
-         "jumps": r"jumps?|jumped|hops?|leaps?", "cheers": r"cheers?|claps?|danc(?:es?|ed)|celebrates?", "climbs": r"climbs?|climbed", "digs": r"digs?|dug", "eats": r"eats?|ate|drinks?|drank|bites?|swallows?|tastes?", "throws": r"throws?|threw|toss(?:es)?",
+         "jumps": r"jumps?|jumped|hops?|leaps?", "cheers": r"cheers?|claps?|danc(?:es?|ed)|celebrates?", "argues": r"argues?|argued|quarrel(?:s|led)?|bicker(?:s|ed)?", "sneaks": r"sneaks?|sneaked|snuck|creeps?|crept|tiptoe[sd]?", "whispers": r"whisper(?:s|ed)?", "waves": r"waves?|waved", "climbs": r"climbs?|climbed", "digs": r"digs?|dug", "eats": r"eats?|ate|drinks?|drank|bites?|swallows?|tastes?", "throws": r"throws?|threw|toss(?:es)?",
          "hugs": r"hugs?|hugged", "pushes": r"push(?:es|ed)?|shoves?", "pulls": r"pulls?(?! out)|pulled|drags?|tugs?", "holds": r"holds?|(?:pulls|takes|took|pulled) out|held|carr(?:y|ies|ied)|picks? up|picked up|takes?|took|grabs?|lifts?|catch(?:es)?|caught|puts? on", "gives": r"gives?|gave|offers?|hands",
          "knocks": r"knocks?|knocked", "hides": r"hides?|hid", "sits down": r"sits? down|sat down|sits?|sat", "thinks": r"thinks?|thought|wonders?", "shakes": r"trembles?|shivers?|shakes?|shook", "walks": r"walks?|walked|goes|went|strolls?", "points": r"points?"}
 LETS_GO = r"\b(?:drops?|dropped|loses?|lost|gives?|gave|throws?|threw|puts? (?:\w+ ){0,3}(?:down|back|away|on|in|into)|eats?|ate|leaves?|hands?|breaks?|sells?|hides?|plants?|burns?|lets? go|away)\b"
@@ -473,13 +470,6 @@ class Supervisor:
         elif not self.get("with") and self.get("who") == name and self.get("camera") not in CLOSE and not self.get("also") and self.get("place") != "car" and not far and not outside and not self.fresh and self.talk and (other := self.partner(name, here, gone)) in self.people and other in here:
             left, right = self.order(name, other, self.sided)
             self.seat(left, right, "missing", f"{name} talks to {other}, so both are there", heir=name)
-        if name == self.get("with") and self.get("camera") not in CLOSE and self.get("place") == "car":
-            self.seat(name, "", "drawn", f"In the car only one is seen, and that is {name}, who speaks")
-        if name == self.get("with") and self.get("camera") not in CLOSE and not self.room():
-            deed = self.get("does")
-            fine = deed in QUIET or deed in (*IN_ARMS, "sits down", "sleeps") and (deed != "sleeps")
-            self.fix("drawn", f"{name} speaks and needs room beside {self.get('who')}", also="", **({"size": "big"} if self.get("size") == "giant" else {}), **({} if fine else {"does": "stands"}),
-                     **({"thing_does": "sits"} if self.get("thing_does") in (*TOGETHER, "swallows") else {}))
         camera = self.get("camera")
         if name in (self.get("who"), self.get("with")) and camera in CLOSE:
             right = "close on with" if name == self.get("with") else "close on face"
@@ -490,14 +480,6 @@ class Supervisor:
         """Whether the line says the name of this thing."""
         find, calls = dictionary(self.people, tuple(self.cast), self.aliases)
         return bool(find) and any(calls[m[1].lower()] == thing for m in find.finditer(self.say))
-
-    def room(self):
-        """Whether the stage draws a second person beside the first in this shot."""
-        thing, does = self.get("thing"), self.get("does") or "stands"
-        held = thing and self.get("size") != "giant" and (does in ("holds", "eats", "throws", "hugs") or does == "gives" and not self.shot.get("alive"))
-        if self.get("also") or thing and self.get("size") == "giant" or self.get("place") == "car" or self.get("thing_does") in TOGETHER and thing:
-            return False
-        return does in WITH_THING and self.get("thing_does") != "swallows" if thing and not held else does not in NOT_WITH
 
     def order(self, one, other, sides):
         """Who of two stands on the left. Whoever was seen on a side stays there, or the viewer thinks that they turned round."""

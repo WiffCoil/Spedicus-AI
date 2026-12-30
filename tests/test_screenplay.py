@@ -230,6 +230,16 @@ class PlayTests(Base):
         self.assertNotIn("sleeps", [s["does"] for s in shots])
         self.assertEqual(len([k for k, _ in self.asked if k == "direct"]), sum(-(-sum(l["scene"] == n for l in lines) // screenplay.AT_ONCE) for n in {l["scene"] for l in lines}))
 
+    def test_what_two_do_together(self):
+        first = lambda say: screenplay.first_of(screenplay.ACTED, say)[0]
+        for say, act in (("Ida danced with Ben.", "dances with"), ("They argued about the clock.", "argues"), ("Ben snatched the clock.", "pulls away"), ("Ida crept up the stairs.", "sneaks"), ("Ben whispered to Ida.", "whispers"),
+                         ("Ida waved at the ship.", "waves"), ("Everybody danced.", "cheers"), ("The waves were high.", ""), ("Ben walked home.", "walks")):
+            self.assertEqual(first(say), act, say)
+            self.assertIn(act or "stands", cartoon.ACTS)
+        lines, shots = self.through(self.play("Ida kept the lamp.\nBen came in.\nIda danced with Ben.\nBen climbed up to the lamp, and Ida laughed.", KEEPERS))
+        dance = next(s for s, l in zip(shots, lines) if "danced" in l["say"])
+        self.assertEqual((dance["does"], {dance["who"], dance["with"]}), ("dances with", {"ida", "ben"}))
+
     def test_animals_act_and_talk(self):
         film = self.play(PIP, ANIMALS)
         lines, shots = self.through(film)
