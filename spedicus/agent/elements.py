@@ -9,6 +9,17 @@ from . import styles
 
 # Styles that need solid things to be seen at all, such as folded paper, change nothing on the drawn stage.
 FLAT = {s["id"]: s for s in styles.ALL if "font" in s and s["id"] not in ("folded", "dollhouse", "balloon", "felt", "toon")}
+
+
+def flat(home):
+    """The same with those that he invented. Each of them can be painted on the drawn stage."""
+    return {**FLAT, **{s["id"]: s for s in styles.own(home)}}
+
+
+# For which kinds one of his own styles may be right, and what in its title or its idea says so. A memory or a plan has a look that everybody understands at once, so it keeps that.
+OWN_FOR = {"nightmare": "nightmare dark black shadow storm fear night", "dream": "dream dreams sleep night moon stars cloud clouds sea floating soft", "legend": "legend old ancient gold carved temple tapestry stone king myth", "imagination": "imagination toy candy play crayon paper magic",
+           "magic": "magic spell glow glowing crystal stars witch"}
+SMALL = set("with from that this they them their there have what when into onto over like made make look looks style color colors colored line lines where while your some then than were very every each thing things".split())
 MOST, LONGEST = 3, 6  # Such passages in one film, and lines in one of them.
 
 # kind: (what it is, the words with which it begins, the styles that suit it, the best first)
@@ -59,17 +70,32 @@ def ends(lines, at):
     return next((n for n in range(at + 1, most) if lines[n].get("scene") != scene or OVER.search(lines[n]["say"]) or lines[n]["who"] != lines[at]["who"] and kind in ("memory", "legend", "plan")), most)
 
 
-def style_for(kind, text, wish=""):
+def fitting(kind, text, own):
+    """(those of his own styles that suit this passage, those that he may take as well), the best first. Not the ones that nobody liked."""
+    words = lambda t: {w for w in re.findall(r"[a-z]{4,}", str(t).lower())} - SMALL
+    if kind not in OWN_FOR:
+        return [], []
+    about, there = words(text) | words(OWN_FOR[kind]), [s for s in own.values() if s.get("liked") is not False]
+    shared = {s["id"]: len(about & words(f"{s['title']} {s['note']} {s.get('idea', '')}")) for s in there}
+    there.sort(key=lambda s: (-shared[s["id"]], not s.get("liked")))
+    return [s for s in there if shared[s["id"]] > 1], [s for s in there if shared[s["id"]] < 2]
+
+
+def style_for(kind, text, wish="", own=None):
     """The style of a passage: the one that the story asks for, the one that he chose, or the best for its kind."""
     good = KINDS[kind][2]
     said = next((s for s, sign in SUITS if re.search(sign, text, re.I) and (s in good or s in ("poster", "stitch", "clay", "crayon"))), "")
-    chosen = styles.find(wish) if wish else None
-    return said or (chosen["id"] if chosen and chosen["id"] in FLAT else good[0])
+    own = own or {}
+    chosen = next((s for s in own.values() if wish and styles.plain(s["title"]) == styles.plain(wish)), None) or (styles.find(wish) if wish else None)
+    right, _ = fitting(kind, text, own)
+    return said or (chosen["id"] if chosen and (chosen["id"] in FLAT or chosen["id"] in own) else right[0]["id"] if right and sum(map(ord, text)) % 2 else good[0])
 
 
-def passages(lines, fill, looks=None):
+def passages(lines, fill, looks=None, own=None):
     """[{"first", "last", "kind", "style"}] for the lines of a film, numbered from 0. fill asks the model to fill in a form, and gives {} if it could not.
-    looks: {kind: style} of the parts of a series before this one, where a memory looks like a memory every time. It is added to."""
+    looks: {kind: style} of the parts of a series before this one, where a memory looks like a memory every time. It is added to.
+    own: {id: style} of those that he invented. They are among what he may choose, if one suits the story or now and then, and never the only choice."""
+    own = own or {}
     looks = {} if looks is None else looks
     signs = {n: kind for n, line in enumerate(lines) if (kind := begins(line["say"], n == 0))}
     if not signs:
@@ -77,6 +103,10 @@ def passages(lines, fill, looks=None):
     kinds = list(dict.fromkeys(signs.values()))
     offered = list(dict.fromkeys(s for k in kinds for s in KINDS[k][2])) + [s for s, sign in SUITS if any(re.search(sign, l["say"], re.I) for l in lines)]
     offered = {FLAT[s]["title"]: FLAT[s]["note"] for s in dict.fromkeys(offered)}
+    whole_ = " ".join(l["say"] for l in lines)
+    for kind in kinds if own else ():
+        right, others = fitting(kind, whole_, own)
+        offered |= {s["title"]: s["note"] or s.get("idea", "") for s in [*right[:2], *(others[:1] if sum(map(ord, whole_)) % 3 == 0 else [])]}
     row = {"a_first": int, "b_last": int, "c_kind": kinds, "d_style": [*offered]}
     made = fill(ASK.format(kinds="; ".join(f"{k} ({KINDS[k][0]})" for k in kinds), styles="; ".join(f"{t} ({note})" for t, note in offered.items()))
                 + "\n\nNow this story:\n" + "\n".join(f"{n}. {l['say']}" for n, l in enumerate(lines, 1)), row, min(MOST, len(signs)))
@@ -92,7 +122,7 @@ def passages(lines, fill, looks=None):
             stop = next((n for n in range(at + 1, len(lines)) if lines[n].get("scene") != lines[at].get("scene") or OVER.search(lines[n]["say"])), len(lines))
             end = min(whole(mine, "b_last"), stop, at + LONGEST)
         text = " ".join(l["say"] for l in lines[at:end])
-        looks[kind] = style = looks[kind] if looks.get(kind) in FLAT else style_for(kind, text, mine.get("d_style") if isinstance(mine.get("d_style"), str) else "")
+        looks[kind] = style = looks[kind] if looks.get(kind) in FLAT or looks.get(kind) in own else style_for(kind, text, mine.get("d_style") if isinstance(mine.get("d_style"), str) else "", own)
         found.append({"first": at, "last": end - 1, "kind": kind, "style": style})
         taken = end - 1
     # If nearly everything were a dream, the usual look would be the exception, and nobody would understand it.
@@ -110,5 +140,6 @@ HINT = ("- If the story needs a dream, a memory, an old legend, a plan or someth
         "\"The legend says that\" or \"She imagined\". The film shows it in an art style of its own.\n")
 
 
-def told(passages_):
-    return "; ".join(f"the {p['kind']} in lines {p['first'] + 1} to {p['last'] + 1} is in the style {FLAT[p['style']]['title']}" for p in passages_)
+def told(passages_, own=None):
+    there = {**FLAT, **(own or {})}
+    return "; ".join(f"the {p['kind']} in lines {p['first'] + 1} to {p['last'] + 1} is in the style {there[p['style']]['title']}" for p in passages_)

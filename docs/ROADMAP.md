@@ -12,6 +12,7 @@
 - Making and posting on fixed days, after you have approved the first few
 - Ideas from old books, from any text you name, and stories in the way of Reddit; 33 checked animal stories; animated stories on a schedule
 - Dreams, memories, legends and plans in a story film, each in an art style of its own that he chooses himself
+- Art styles that he invents himself: he tries one out, looks at it, changes it and keeps it under a title of its own, for every kind of film with words
 - Stories in several parts, with a cliffhanger after each, that the schedule can post one after the other
 - In charge of other bots: they ask for a yes or no, and it learns from your corrections
 - Safety protocol 10: it turns itself off when data or memory is leaking
@@ -69,6 +70,7 @@ Story films and the live player were tested with the real voices, music and pict
 - **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
 - **Ideas from books**: whether he makes something new of an old plot, and whether his Reddit stories sound like somebody who was there
 - **Art styles in a story**: whether he chooses them well, how long they take to draw on a real graphics card, and whether they play smoothly in the chat
+- **Art styles of his own**: whether they are beautiful and new, how long he takes to invent one on a small model, and whether "at most one a day" is right
 - **A series in parts**: whether his own plan holds together until the last part, and whether one wants to see the next
 - **The sound**: whether each voice fits its person, and whether the music and the sounds of the places are nice to listen to
 - **The live player** on Windows, and in browsers other than Chrome and Edge
@@ -79,6 +81,11 @@ Story films and the live player were tested with the real voices, music and pict
 - The dragon, the frog, the elephant and the rarer animals still have the old look, without faces that change
 - A group such as "the children" is one child in the picture and in the voices
 - The solid look has none of the new acting, and cannot be watched while it is made. In story films, 19 of the art styles have both
+
+## Still to improve in art styles of his own
+
+- Animals cannot act out a story without words in one yet, because such a film needs scenes of its own
+- They are painted over the usual stage. A whole scheme, with its own scenes and people, still has to be written by hand
 
 ## Housekeeping
 - Protect the `main` branch on GitHub

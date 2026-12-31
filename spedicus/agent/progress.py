@@ -12,6 +12,7 @@ import time
 PLANS = {
     "make_short": [("Looking up the facts", 40), ("Choosing what to tell", 40), ("Writing and checking", 240), ("Recording the voice", 20),
                    ("Finding pictures", 60), ("Drawing the scenes", 90), ("Music and sounds", 10), ("Putting it together", 40), ("Checking the video", 15)],
+    "invent_style": [("Inventing a style", 240)],
     "write_story": [("Finding out what is true", 30), ("Planning it", 40), ("Writing", 90), ("Reading it through", 30)],
     "mend_story": [("Reading it", 20), ("Finding what does not fit", 30), ("Putting it right", 60)],
     "make_cartoon": [("Making up the story", 90), ("Choosing what to draw", 20), ("Drawing", 240), ("Directing", 150), ("Recording the voices", 20),

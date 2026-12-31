@@ -235,7 +235,7 @@ folder.
   has the leading part, the film stays in one place unless the story travels, and every place looks the same whenever it is seen: the same time of day, the same things in it, and everything as big as before. What something is only compared with is not shown. It uses your graphics card if there is one, and draws without it if not, only slower.
 - **27 art styles, each with a title:** ask *"Show me your art styles"* and you get a picture of all of them. Then name one: *"Make a 30 second video about bees
   in the neon sign style"*. The whole video is in that style, the lettering too: people, things and places always look as if the same hand had drawn them.
-  If you name none, it is Studio 3D. Painted film and Super toon are for made-up cartoons; there, Super toon is the usual one.
+  If you name none, he takes turns between those that make a film of their own, Studio 3D and the ones that he invented himself. Painted film and Super toon are for made-up cartoons; there, Super toon is the usual one.
 - **Room for everything:** two things are never in the same place. Before a scene is filmed, each thing gets the nearest free spot that carries it, or becomes
   smaller until it fits. Big things stand on the floor as high as they really are, and only what turns on them turns: the blades, not the windmill.
 - **Things:** 229 are built in 3D. For any other, he uses one of Google's free Noto drawings if the line really names it. Their maker has to be
@@ -441,6 +441,26 @@ The whole story is in there, so think of that before you send it to somebody.
 - It takes about 8 to 12 questions to the model for a film, more if he has to draw something new. Cartoons ask one for each line.
 - 30 to 150 seconds. Of more than 3,000 words he uses the first 3,000 and says so. PDF and Word files have to be saved as text first.
 - For a joke about something that goes wrong for "you", ask for a cartoon. For facts, ask for a short video.
+
+## Art styles of his own
+
+Spedicus does not only know art styles, he invents new ones. Ask *"Invent an art style"*, say how it should look (*"Invent an art style like old maps and candle light"*), or ask for a film in one:
+*"Make a video about bees in a new art style of your own"*. Then he invents the style first and films in it.
+
+1. He has an idea, chooses what the style is made of (the surface, the colors, how color is laid down, the lines, the light, how things move), tries it out and looks at the result.
+2. If something is wrong with it, he changes it and tries again. What is good gets a title of its own, never one that another style has.
+3. You see a picture of it. Tell him whether you like it, or say it in **Settings, Art styles**: *I like it*, *Not for me* or *Forget*.
+
+- **He keeps them.** Name one later: *"Make a video about whales in the Midnight Quilt style"*. *"In one of your own art styles"* and *"in the style you invented last"* work too. *"Show me your art styles"* also shows his own.
+- **Where they work:** in videos with facts, cartoons, animated stories and series, for the whole film. In a story he may also give a dream, a nightmare, a legend, something imagined or a spell one of his own styles, if
+  one suits it. Stories without words need a style with scenes of its own, so there he takes one that he has, and says so.
+- **In a series** every part looks like the first one, even if you throw the style away in between.
+- **When you name no style** for a video with facts, his own ones have their turn as well, at most in every second video. One that you like comes sooner, one that you do not like only if you ask for it.
+- **By himself:** if his last four videos with facts were all in styles that came with him, he may invent one before the next, at most once a day, and tells you. If that took longer than ten minutes the last time, he only does it for the
+  schedule, where nobody waits. In Settings, Art styles, you can turn it off.
+- **The schedule** can make every video in a new style: tick *A new art style each time* in Settings, Posting, or write it into *About*: *sea animals, a new art style each time*. The next part of a series keeps the style of that series.
+- In a private chat a new style is only there for that film. Nothing is kept.
+- They are in `own-styles.json` in the data folder, with a picture of each in `own-styles`, and are part of the save file.
 
 ## Ideas from books and other stories
 
@@ -836,6 +856,7 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/inspiration.py`, `bookshelf.json` | Where a story gets its idea: old books, what the user names, quarrels as on Reddit |
 | `spedicus/agent/elements.py`, `stage/brush.js` | Dreams, memories and legends in a story: where they begin and end, and the art style of each, painted over the drawn stage |
 | `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js`, `stage/paints.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
+| `spedicus/agent/artist.py`, `critic.py`, `stage/studio.js`, `stage/form.js` | The art styles that he invents himself: working one out, looking at it, and painting it |
 | `spedicus/agent/library.py` | Searches your library folder |
 | `spedicus/agent/llm.py` | Talks to Ollama, or to LocalAI |
 | `spedicus/agent/hardware.py` | Finds the graphics cards, how full and how warm they are, on Windows, Linux and Mac |

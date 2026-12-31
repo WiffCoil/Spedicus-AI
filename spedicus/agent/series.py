@@ -326,8 +326,8 @@ class Writer:
         text = self.write(series, number)
         play = screenplay.Play(self.box, self.box.asker, self.box.judge, temp)
         play.given = "\n\n".join(t for t in (f"Title: {series['title']}", self.recap(series, number), text) if t)
-        play.part = {"number": number, "of": count, "title": series["title"], "name": part["title"], "question": series["question"], "cast": series["cast"], "looks": series.setdefault("looks", {})}
-        play.overall = elements.FLAT.get(series.get("style"))
+        play.part = {"number": number, "of": count, "title": series["title"], "name": part["title"], "question": series["question"], "cast": series["cast"], "looks": series.setdefault("looks", {}), "own": series.setdefault("own", {})}
+        play.overall = {**elements.flat(self.box.home), **series["own"]}.get(series.get("style"))  # As it was when the series began, whatever he forgot or changed since.
         folder, _, length = play.make(series["idea"], series["seconds"], series["voice"], series["music"], series["channel"])
         part["film"] = str(folder / "video.mp4")
         self.shelf.save(series)

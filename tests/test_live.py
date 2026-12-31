@@ -330,7 +330,7 @@ class LiveServerTests(Base):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
-        film = mock.Mock(drawn={"milk": [{"x": 1}]}, crew_too={}, folk=None, together=3, timeline=lambda lines, spoken: [{"start": n * 2.0, "end": n * 2.0 + 2, "words": [["Hi", 0, 1]]} for n, _ in enumerate(lines)])
+        film = mock.Mock(drawn={"milk": [{"x": 1}]}, crew_too={}, folk=None, own_styles=lambda shots: {}, together=3, timeline=lambda lines, spoken: [{"start": n * 2.0, "end": n * 2.0 + 2, "words": [["Hi", 0, 1]]} for n, _ in enumerate(lines)])
         self.reel = self.box.live.begin(film)
         self.reel.direct([{"say": "Hi"}], [{"who": "</script><script>alert(1)</script>"}], {})
         self.reel.hear(0, {"lasts": 1, "pauses": []}, b"RIFF")

@@ -481,6 +481,7 @@ class Cartoon(shorts.Line):
     players = ()  # Who of the story is a person and no thing: a pirate, a chef.
     style = None  # An art style from styles.py. None is the usual look.
     overall = None  # An art style from styles.py that is painted over the drawn stage, for the whole film; see stage/brush.js.
+    kept = {}  # {id: style} of the ones he invented himself that single lines are in.
     sets = {}  # The places that were designed for this film, see places.py.
     toon = False  # People are painted, see puppets.py. With this they are the drawn ones, "human (super toon)".
     sounds = SOUNDS
@@ -884,6 +885,12 @@ class Cartoon(shorts.Line):
         """Whether the director of this kind of film shows every scene as soon as it is chosen; see below. One that was written without knowing of it does not."""
         return getattr(type(self).direct, "along", False)
 
+    def own_styles(self, shots):
+        """{id: design} of the styles in this film that he invented himself: the stage only knows those that came with it."""
+        there = {**self.kept, **{s["id"]: s for s in (self.style, self.overall) if s}}
+        used = {*(shot.get("look") for shot in shots), *(s["id"] for s in (self.style, self.overall) if s)}
+        return {i: s["design"] for i, s in there.items() if i in used and s.get("own")}
+
     def publish(self, lines, shots):
         """Let whoever has the page open see the scenes so far. A director that comes along calls it after every line, with all shots until then."""
         for line, shot in zip(lines, shots):
@@ -1106,7 +1113,7 @@ class Cartoon(shorts.Line):
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
         self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
-                    "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), **({"tale": self.tale} if self.tale else {})}, self.temp)
+                    "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), "own": self.own_styles(shots), **({"tale": self.tale} if self.tale else {})}, self.temp)
         if lettering := styles.job(self.style or self.overall):
             shutil.copy(styles.FONTS / lettering["font"], self.temp)
         (self.temp / "words.ass").write_text(shorts.captions([l["say"] for l in lines], [{**v, "lasts": t["end"] - t["start"] - shorts.GAP} for v, t in zip(spoken, timeline)], self.together, self.style or self.overall),
