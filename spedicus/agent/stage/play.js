@@ -64,7 +64,7 @@ function thing(d,x,y,s,o={}){if(d&&d.pic){const q=o.squash||0,[a,b,w,h]=d.box,k=
     if(o.alive)for(const m of NOW.wears||[])ONTOP[m]&&G(0,-h*k+14,Math.min(1.3,w*k/300),.05*wob(T,1),()=>ONTOP[m](T))})}
   if(!d||!d.length)return;const b=bounds(d),k=400/Math.max(b.w,b.h),T=o.T||0,q=o.squash||0;
   G(x,y,s,o.r||0,()=>{c.scale(1+q*.22,(1-q*.22)*(o.flat??1));c.scale(k,k);c.translate(-b.x,-b.foot);d.forEach(shape);
-    if(o.alive){const f=facing(d),m=FEEL[o.feels]||FEEL.calm,z=Math.min(f.w,f.h)/210;G(f.x,f.y-f.h*.04,z,0,()=>{const L=o.look||[.3*wob(T,.3),0],wide=m.eyes=='wide',blink=(T+.9)%2.7<.12;
+    if(o.alive){const f=facing(d),m=FEEL[o.feels]||FEEL.calm,z=Math.min(f.w,f.h)/210;G(f.x,f.y-f.h*.04,z,0,()=>{brush.face(0,20,100,110);const L=o.look||[.3*wob(T,.3),0],wide=m.eyes=='wide',blink=(T+.9)%2.7<.12;
       for(const e of[-1,1]){if(blink)P(null,9,()=>{c.moveTo(e*40-24,0);c.quadraticCurveTo(e*40,14,e*40+24,0)});else{el(e*40,0,wide?36:30,wide?42:34,'#fff',8);el(e*40+L[0]*12,L[1]*12+2,wide?11:15,wide?11:15,INK,0);el(e*40+L[0]*12-4,L[1]*12-4,4,4,'#fff',0)}
         if(m.brow!=null)P(null,11,()=>{c.moveTo(e*16,-52+m.brow*16);c.lineTo(e*66,-52-m.brow*16)})}
       const talk=o.talk>.05?(14+16*Math.abs(wob(T,3.3)))*o.talk:0;

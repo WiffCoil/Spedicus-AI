@@ -22,7 +22,8 @@ const LOOKS = (() => {
     vec3 P(vec2 p){ float z = Z(p); return vec3((p * 2. - 1.) * ff * z, -z); }
     vec3 norm(vec2 p){ vec3 o = P(p), a = o - P(p - vec2(px.x, 0.)), b = P(p + vec2(px.x, 0.)) - o, e = o - P(p - vec2(0., px.y)), g = P(p + vec2(0., px.y)) - o; return normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(e.z) < abs(g.z) ? e : g)); }
     float edge(vec2 p, float w){ float m = textureLod(f, p, 0.).a, s = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; s += step(.0015, abs(textureLod(f, p + vec2(cos(a), sin(a)) * px * w * (i % 2 == 0 ? .5 : 1.), 0.).a - m)); } return clamp(s / 5., 0., 1.); }
-    ${PAINT_POP} ${near} ${PAINT_ROWS}`;
+    ${PAINT_POP} ${near} ${PAINT_ROWS}
+    const float drawn = 0.; float head(vec2 p){ return face(p); } float edgeOf(vec2 p, float w){ return edge(p, w); }`;
   let gl, w, h_, flat, ink, final_, quad, cam, scene, main, lines; const plains = new Map(); let ids = 0;
   const T = {all: L};
   // What a style does to the material of everything. It is asked once for each material.
@@ -36,7 +37,7 @@ const LOOKS = (() => {
     if (!LOOK.now) return; gl = g; w = W; h_ = H; const l = LOOK.now, half = {type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter};
     flat = new THREE.WebGLRenderTarget(w, h_, half); final_ = new THREE.WebGLRenderTarget(w, h_, {type: THREE.UnsignedByteType, depthBuffer: false}); ink = l.ink && new THREE.WebGLRenderTarget(w >> 1, h_ >> 1, {type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter}); T.target = final_;
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene = new THREE.Scene(); const uniforms = {c: {value: final_.texture}, f: {value: flat.texture}, d: {value: depth}, ink: {value: ink ? ink.texture : null}, px: {value: new THREE.Vector2(1 / 1080, 1 / 1920)}, ff: {value: new THREE.Vector2()}, t: {value: 0}, focus: {value: 5}};
-    const make = (body, out) => new THREE.ShaderMaterial({uniforms, depthTest: false, depthWrite: false, defines: {NF: NF.toFixed(4), FA: FA.toFixed(3), FN: FN.toFixed(3)}, vertexShader: 'varying vec2 u0; void main(){ u0 = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `${COMMON}\nvoid main(){ vec2 u = u0, at = u / px; vec3 col = vec3(0.); vec4 col4 = vec4(0.); ${body} gl_FragColor = ${out}; }`});
+    const make = (body, out) => new THREE.ShaderMaterial({uniforms, depthTest: false, depthWrite: false, defines: {NF: NF.toFixed(4), FA: FA.toFixed(3), FN: FN.toFixed(3)}, vertexShader: 'varying vec2 u0; void main(){ u0 = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `${COMMON}\n${l.help || ''}\nvoid main(){ vec2 u = u0, at = u / px; vec3 col = vec3(0.); vec4 col4 = vec4(0.); ${body} gl_FragColor = ${out}; }`});
     main = make(l.paint, 'vec4(clamp(col, 0., 1.), 1.)'); lines = l.ink && make(l.ink, 'col4'); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), main); quad.frustumCulled = false; scene.add(quad);
   };
   // The same world once more, every part in its own plain colour, and in alpha a number of its own.

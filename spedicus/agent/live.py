@@ -65,7 +65,7 @@ class Reel:
         for name, puppet in puppets.items():
             self._pack(self.puppets, name, puppet)
         self.people = {**self.film.crew_too, **(self.film.folk.own if self.film.folk else {})}
-        self.own = self.film.own_styles(self.shots)
+        self.own = self.film.own_styles(self.shots)  # {id: design} of his own art styles in it; see stage/studio.js and form.js.
         self._splice()
 
     @spared
