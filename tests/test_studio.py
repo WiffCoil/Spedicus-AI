@@ -64,7 +64,7 @@ class StudioTests(unittest.TestCase):
         self.assertIn("studio.js", stage_worker.FILES)
 
     def test_the_player_hears_of_his_own_styles(self):
-        film = type("Film", (), {"drawn": {}, "crew_too": {}, "folk": None, "own_styles": {"own-3f9a1c": PLAIN}, "timeline": lambda *a: []})()
+        film = type("Film", (), {"drawn": {}, "crew_too": {}, "folk": None, "own_styles": lambda film, shots: {"own-3f9a1c": PLAIN}, "timeline": lambda *a: []})()
         reel = live.Reel(film)
         self.assertEqual(reel.view()["own"], {})
         reel.direct([], [], {})
