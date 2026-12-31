@@ -231,6 +231,7 @@ class Toolbox:
         self.made = []  # Finished files for the page to show.
         self.said = []  # Finished texts for the page to show, word for word.
         self.asked, self.turn = "", 0  # The user's last message, and its number.
+        self.earlier = ""  # The last message before it that asked a real question.
         self.refused, self.wished = {}, {}  # What waits for their word, and who may see each video.
         self.specs = SPECS + LIBRARY_SPECS + (WEB_SPECS if online else [])
         self.stopping = threading.Event()
@@ -396,6 +397,10 @@ class Toolbox:
         if not script.strip() and not pictures.strip() and (explain.UP_TO_YOU.fullmatch(topic.strip()) or explain.left_to_him(self.asked)):
             topic = explain.own_idea(self.home, keep=not self.private)
             self.tell(f"My idea: {topic}")
+        # A style that the user names counts more than what the model filled in, and only the animated look has styles.
+        named = styles.wanted(self.asked)
+        if named and named["tool"] == "make_short" and not pictures.strip():
+            style, look = named["title"], "animated"
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             maker = explain.Film if look == "animated" and not pictures.strip() else shorts.Line
             line = maker(self, self.asker, self.judge, temp)
@@ -434,6 +439,11 @@ class Toolbox:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = (town.Town if town.is_town(idea) else cartoon.Cartoon)(self, self.asker, self.judge, temp)
             chosen = styles.find(people) or styles.wanted(self.asked)
+            question = explain.real_question(self.asked) or explain.same_again(self.asked, self.earlier)
+            named = chosen and chosen["tool"] == "make_short"
+            if named or question and not chosen:  # A griffin sounds made up, but how people got its egg is a real question. And only make_short has the other styles.
+                self.tell(f"Art style: {chosen['title']}" if named else f"A real question, so this gets a video with facts: {question}")
+                return self.make_short(question or idea, seconds, voice="heart" if voice == "puck" else voice, music=music, style=chosen["title"] if named else "")
             film.toon = not chosen or chosen["id"] != "film"
             folder, made, length = film.make(idea.strip(), min(80, max(20, int(seconds))), voice, music.strip() or "auto", channel.strip())
         self.made.append(folder / "video.mp4")
