@@ -217,9 +217,11 @@ folder.
   one it is. Each has its own turns and a finished film to learn from, in `spedicus/agent/storybook.json`; more can be added there.
   He tells every story three times and takes the one that hangs together best. Lines that repeat something or give away the end go out, and a
   line that comes out of nowhere is tied to the one before.
-- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet. For these 81 questions the storybook
+- **His own ideas:** *"Make a short, your idea"*. He takes a question from the storybook that he has not used yet. For these 101 questions the storybook
   has the whole story, with facts that were checked before. He tells it line by line in his own words, and a line in which he loses a fact or makes one
   up stays as it was written. *"Make a short about why mosquitoes bite me"* finds its story as well. Everything else he looks up and makes up himself.
+- **Animal facts:** *"Make a video with an animal fact"* or *"Make a video about bee facts"*. He knows 33 animal stories that were checked, from the bees that cook a hornet to the wombat
+  that poops cubes, and tells each of them once before he looks for new ones on the internet. For *"sea animals"* or an animal that he has no story about, he does his research as always.
 - **If something breaks while he films:** a lost connection or a browser that stops does not end the film. He goes on with the pictures that are
   still missing. If it does not work at all, the message says what went wrong and how many pictures there were.
 - **Only the script:** *"Write only the script for a short about why popcorn pops"* is much faster than a whole video. The text file has the script,
@@ -332,6 +334,7 @@ In **Settings**, **Posting**, Spedicus can make a video by himself on the days y
 TikTok inbox. It is off until you turn it on, and only you can: he has no tool for it, and guests and other bots are
 refused.
 
+- **What he makes:** true facts, a cartoon, an animated story, or the next part of a series. Under *About*, write for example *animal facts*, *old books* or *Reddit stories*.
 - **The first ones wait for your yes**, three unless you choose another number. You watch the video there and press *Yes* or
   *No*. After that he sends them without asking. If you change what they are about, where they go or who sees them, he
   asks again. While as many wait as he still needs a yes for, he makes no new ones.
@@ -425,7 +428,7 @@ and avoids the last twelve. You get the same kind of folder as for a cartoon, wi
    `continuity.py` watches every shot as it is made: nobody changes sides, whoever speaks is seen, and it stays night until the story says otherwise. What it put
    right stands in `how-it-was-written.txt`.
 
-He learns from nine example stories of different kinds and sees the ones that fit. Something is wrong in the first sentence, what people do about it makes it worse, and the end
+He learns from ten example stories of different kinds and sees the ones that fit. Something is wrong in the first sentence, what people do about it makes it worse, and the end
 turns around what one has believed. If his own story is weak, because it begins slowly, nothing is at stake or everybody is friends at the end, he gets one try to mend it. Ask for a
 bedtime story or a sad one, and he tells it gently.
 
@@ -438,6 +441,19 @@ The whole story is in there, so think of that before you send it to somebody.
 - It takes about 8 to 12 questions to the model for a film, more if he has to draw something new. Cartoons ask one for each line.
 - 30 to 150 seconds. Of more than 3,000 words he uses the first 3,000 and says so. PDF and Word files have to be saved as text first.
 - For a joke about something that goes wrong for "you", ask for a cartoon. For facts, ask for a short video.
+
+## Ideas from books and other stories
+
+*"Animate a story, and take the idea from an old book"*, *"Make a Reddit story"*, or *"Make a story inspired by my old.txt"*. If you only say *"Animate a story"*, he sometimes looks around
+by himself. It works for a story to read, a film and a series.
+
+- **Old books:** on his shelf, `spedicus/agent/bookshelf.json`, stand the plots of 39 stories that belong to everybody, from Aesop to Poe and Sherlock Holmes. He takes one that he has not
+  used lately and lets it happen today, to somebody else. Name one, such as *"The Necklace"*, and he takes that.
+- **Your own sources:** a text file, a link, or a text that you copy into the chat. Of a whole book he opens a few pages somewhere in the middle. A book that is not on the shelf he looks up on the internet.
+- **Only the idea is taken.** While he writes, he does not see the text, only what happens in it in a few words. So the people and every sentence are new. He tells you where the idea is from.
+- **Reddit stories** are his own, told in the way of Reddit: somebody says "I", is sure to be right, and at the end is not. He does not read Reddit itself, because it lets no program do that,
+  and its posts belong to those who wrote them. If you like one, copy its text into the chat and ask for a story *inspired by* it. If you say *"animate this story"* instead, it is filmed as it is
+  written, and then you need the permission of whoever wrote it.
 
 ## Art styles inside a story
 
@@ -817,6 +833,7 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/media.py` | Opens nearly every kind of photo, video and sound |
 | `spedicus/agent/explain.py` | Thinks out and films a short video that explains something, on the 3D stage |
 | `spedicus/agent/stage/` | The stage for films: people, places and things, drawn with [Three.js](https://threejs.org) (MIT) |
+| `spedicus/agent/inspiration.py`, `bookshelf.json` | Where a story gets its idea: old books, what the user names, quarrels as on Reddit |
 | `spedicus/agent/elements.py`, `stage/brush.js` | Dreams, memories and legends in a story: where they begin and end, and the art style of each, painted over the drawn stage |
 | `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js`, `stage/paints.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
 | `spedicus/agent/library.py` | Searches your library folder |

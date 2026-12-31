@@ -181,6 +181,24 @@ Then they heard something. Down in the street, two hundred people clapped.
 "I still hate you," said Halina. "I know," said Ruben. "Same time tomorrow?"
 Under their feet, somebody knocked at the ceiling with a broom.
 They both listened. "He is good," said Halina."""},
+    {"kind": "quarrel", "of": "the lock on the trash can", "she": "Nora", "he": "Otis", "things": "trash can lock boxes number fence", "told":
+     "I was sure that my neighbor Otis was a thief of space. Every Monday my trash can was full before I came home from work. So I hid behind the fence, and at night he came with two big boxes. I asked him what that was, and he said that it was only two. "
+     "So I put a lock on the can. The next morning the whole street stood at my door and shouted at me because of poor Otis. I wanted to prove that I was right, and turned the can around so that everybody could read the number on it. It said twelve. "
+     "I live in number fourteen.", "filmed": """I put a lock on my trash can, and now the whole street hates me.
+Every Monday the can was full before I came home.
+So last night I hid behind the fence.
+My neighbor Otis sneaked over with two big boxes.
+"Is that your trash?" I asked.
+"It is only two boxes," said Otis.
+"It is my can!" I shouted, and he ran.
+In the morning I put a big lock on it.
+An hour later, half the street stood at my door.
+"You are cruel," said old Nora. "Poor Otis has to keep his boxes in the bathtub!"
+"It is my can, and I can prove it," I said.
+Everybody followed me to the fence. Otis came as well, in his slippers.
+I turned the can around, so that they could all read the number.
+"Twelve," read Nora.
+I live in number fourteen."""},
     {"kind": "everyday", "of": "the lunch thief", "she": "Dana", "he": "Lou", "things": "sandwich fridge office lunch thief salt", "told":
      "Somebody at the office stole Dana's lunch every day and complained about the salt. She wanted to catch the thief, so she wrote her name on the box, but it was gone by ten. She locked the fridge, but then the lock was gone too. So she made a sandwich with nine hot peppers and waited for somebody to scream. Nobody did. Now she was hungry, so she took a box from the back of the fridge, as she did every day, and she screamed herself. The box belonged to Lou. Because somebody ate his lunch every day, he had eaten hers, and today he had put her sandwich into his box.", "filmed": """Somebody at the office had stolen Dana's lunch again. This time there was a note.
 "Less salt tomorrow," Dana read out loud.
@@ -198,6 +216,7 @@ Dana drank the water out of the flowers.
 ]
 # By which words of an idea one knows which kind of story it will be.
 KINDS = {
+    "quarrel": r"quarrel\w*|argu\w+|internet|reddit|sides?|roommates?|refus\w+|confess\w*",
     "funny": r"funny|fun|silly|jok\w+|laugh\w*|crazy|clumsy|burglar|clown|wrong|ridiculous", "spooky": r"spook\w*|scar\w+|ghosts?|haunted|monsters?|vampires?|witch\w*|night|dark|shadows?|halloween|creepy|skeletons?",
     "adventure": r"adventur\w*|treasure|pirates?|mountains?|ship|sail\w*|jungle|desert|dragons?|knights?|explor\w*|storm|space|rescue\w*|island|expedition|journey|snow", "touching":
     r"touching|sad|grand\w+|goodbye|old|last|lonely|miss(?:es|ed)|remember\w*|love\w*|letters?|mother|father|memor\w+|moving|heart\w*|promise\w*", "mystery":

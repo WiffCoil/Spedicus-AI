@@ -461,6 +461,86 @@
   [
    "Why are flamingos pink?",
    "riddle"
+  ],
+  [
+   "How do tiny bees kill a giant hornet?",
+   "riddle"
+  ],
+  [
+   "Do bees play with toys?",
+   "riddle"
+  ],
+  [
+   "How do bees make a queen?",
+   "riddle"
+  ],
+  [
+   "Why do wombats poop cubes?",
+   "riddle"
+  ],
+  [
+   "How do ants know that another ant is dead?",
+   "mystery"
+  ],
+  [
+   "How long can a crow be angry at you?",
+   "mystery"
+  ],
+  [
+   "Why do zebras have stripes?",
+   "riddle"
+  ],
+  [
+   "Why do octopuses punch fish?",
+   "mystery"
+  ],
+  [
+   "Why do some fireflies answer the wrong light?",
+   "case"
+  ],
+  [
+   "Why do raccoons wash their food?",
+   "riddle"
+  ],
+  [
+   "Why does a sloth climb down a tree just to poop?",
+   "mystery"
+  ],
+  [
+   "How does a mushroom turn an ant into a zombie?",
+   "riddle"
+  ],
+  [
+   "How can a shrimp break glass with a punch?",
+   "riddle"
+  ],
+  [
+   "Why do penguins steal stones?",
+   "case"
+  ],
+  [
+   "Why do some goats fall over when they are scared?",
+   "riddle"
+  ],
+  [
+   "How does a cuckoo get others to raise its child?",
+   "case"
+  ],
+  [
+   "How can an owl turn its head almost all the way around?",
+   "riddle"
+  ],
+  [
+   "How do dolphins call each other by name?",
+   "riddle"
+  ],
+  [
+   "Why does the father seahorse have the babies?",
+   "riddle"
+  ],
+  [
+   "How does an anglerfish find a wife in the dark?",
+   "riddle"
   ]
  ],
  "cards": {
@@ -504,7 +584,8 @@
     "It stretches out its legs, and they fold like springs when it lands."
    ],
    "surprise": "The cat turns in the air with nothing to push against.",
-   "end": "So when your cat slips off the shelf again, it is already turning for the landing."
+   "end": "So when your cat slips off the shelf again, it is already turning for the landing.",
+   "animal": "cat"
   },
   "How does a woodpecker hit a tree all day without a headache?": {
    "moment": "You hear a loud knocking in the park, and it is a bird hitting a tree with its face.",
@@ -518,7 +599,8 @@
     "A tiny, light brain is hardly squeezed when it stops."
    ],
    "surprise": "Its head is no cushion at all: it is as stiff as a hammer.",
-   "end": "So the bird in the park is fine. Only the tree has a headache."
+   "end": "So the bird in the park is fine. Only the tree has a headache.",
+   "animal": "woodpecker"
   },
   "Why does metal feel colder than wood in the same room?": {
    "moment": "You touch the metal door handle in the morning, and it feels like ice.",
@@ -559,7 +641,8 @@
     "So other chameleons see from far away that it is angry or in love."
    ],
    "surprise": "It mostly does it to show its mood, and not to hide.",
-   "end": "So if that lizard turns yellow and red in front of you, you have just been told off."
+   "end": "So if that lizard turns yellow and red in front of you, you have just been told off.",
+   "animal": "chameleon"
   },
   "Why do onions make you cry?": {
    "moment": "You cut an onion for dinner, and suddenly you are crying.",
@@ -587,7 +670,8 @@
     "The other bees feel the dance with their feelers and fly there."
    ],
    "surprise": "The bee dances a map, in the dark.",
-   "end": "So when a bee finds your juice, remember: she is about to go home and dance about it."
+   "end": "So when a bee finds your juice, remember: she is about to go home and dance about it.",
+   "animal": "bee"
   },
   "Why does your stomach growl in a quiet room?": {
    "moment": "You sit in a silent classroom, and your stomach roars like a bear.",
@@ -1084,7 +1168,8 @@
     "The stinger stays in your skin, and a small pump goes on squeezing venom into you."
    ],
    "surprise": "The stinger also gives off a smell that calls her sisters, and it smells like bananas.",
-   "end": "So she paid for that sting with her life, and you only got a bump."
+   "end": "So she paid for that sting with her life, and you only got a bump.",
+   "animal": "bee"
   },
   "Why does a pile of clothes look like a person at night?": {
    "moment": "You wake up in the dark, and somebody tall stands beside your bed.",
@@ -1224,7 +1309,8 @@
     "In spring the frog thaws from the inside out, and the heart beats again."
    ],
    "surprise": "For weeks the frog has no heartbeat and does not breathe, and it still lives.",
-   "end": "So put the leaf back. That frog is not dead, it is only waiting for spring."
+   "end": "So put the leaf back. That frog is not dead, it is only waiting for spring.",
+   "animal": "frog"
   },
   "Why do mosquitoes bite you and not your friends?": {
    "moment": "You sit by the fire with your friends, and only you get bitten.",
@@ -1238,7 +1324,8 @@
     "Some people make more of the acids that she loves, and she picks them again and again."
    ],
    "surprise": "Only the females bite, because they need the blood for their eggs.",
-   "end": "So your friends are not luckier than you. You just smell better to her."
+   "end": "So your friends are not luckier than you. You just smell better to her.",
+   "animal": "mosquito"
   },
   "Why should you never throw water on burning oil?": {
    "moment": "Your pan is on fire, and you reach for a glass of water.",
@@ -1268,7 +1355,8 @@
    ],
    "surprise": "Hans could not count, but he could read people better than they could read themselves.",
    "end": "So the horse got the right answer from the one who asked him.",
-   "home": "old town"
+   "home": "old town",
+   "animal": "horse"
   },
   "How could a machine beat people at chess in 1770?": {
    "moment": "You sit down across from a wooden man, and he beats you at chess.",
@@ -1331,7 +1419,8 @@
    ],
    "surprise": "People still call it the Emu War, and the emus won it.",
    "end": "So if big birds walk into your wheat, do not call the army. Build a fence.",
-   "home": "farm"
+   "home": "farm",
+   "animal": "emu"
   },
   "Why did people in Britain believe that spaghetti grows on trees?": {
    "moment": "You turn on the TV, and a family picks spaghetti from a tree.",
@@ -1375,7 +1464,8 @@
    ],
    "surprise": "Courts in Europe judged animals for hundreds of years, and some of them even got a lawyer.",
    "end": "So if you ever sit in court with a pig, be careful: it may have the better lawyer.",
-   "home": "courtroom"
+   "home": "courtroom",
+   "animal": "pig"
   },
   "Why does an elevator have a button to close the door that does nothing?": {
    "moment": "You are late, and you push the button with the two arrows again and again.",
@@ -1524,7 +1614,8 @@
    ],
    "surprise": "Your shouting may even be the prize: for a bored cat, an angry human is better than none.",
    "home": "kitchen",
-   "end": "So if your cat looks at the cup and then at you, stay calm. It is only calling its butler."
+   "end": "So if your cat looks at the cup and then at you, stay calm. It is only calling its butler.",
+   "animal": "cat"
   },
   "What happened to the people on the Mary Celeste?": {
    "moment": "You climb on board a ship in the middle of the ocean, you call hello, and nobody answers.",
@@ -1612,7 +1703,8 @@
    ],
    "surprise": "Every time the octopus shoots away, the big heart stops for a moment.",
    "home": "sea",
-   "end": "So it is not lazy. If your heart stopped whenever you swim, you would walk, too."
+   "end": "So it is not lazy. If your heart stopped whenever you swim, you would walk, too.",
+   "animal": "octopus"
   },
   "Why did people in Holland pay a fortune for a tulip?": {
    "moment": "You sit in a tavern in 1637, and somebody wants more for one flower than you earn in a year.",
@@ -1719,7 +1811,328 @@
    ],
    "surprise": "The parents give away so much color that they turn pale, and some go almost white.",
    "home": "beach",
-   "end": "So the gray chick in the nest is fine. It is just drinking the pink out of its parents."
+   "end": "So the gray chick in the nest is fine. It is just drinking the pink out of its parents.",
+   "animal": "flamingo"
+  },
+  "How do tiny bees kill a giant hornet?": {
+   "moment": "You see one giant hornet walk into a beehive, and nobody at the door stops her.",
+   "thing": "honeybee",
+   "asks": "bee bees honeybee honeybees kill hornet hornets wasp ball cook giant",
+   "steps": [
+    "In Japan, a giant hornet scouts for a hive of honeybees to attack.",
+    "The bees let her come in, and then hundreds of them jump on her at once.",
+    "They make a tight ball around her and shake their flight muscles.",
+    "Shaking makes heat, and the ball gets as hot as 46 degrees Celsius.",
+    "Their breath fills the ball too, and in that stale air the hornet cannot take the heat.",
+    "The bees can stand a few degrees more than she can."
+   ],
+   "surprise": "They do not sting her to death: they cook her with a hug.",
+   "end": "So a hug can be a very bad sign, if it comes from five hundred bees.",
+   "animal": "bee"
+  },
+  "Do bees play with toys?": {
+   "moment": "You leave a tiny wooden ball on the table, and a bumblebee climbs on it and starts to roll it.",
+   "thing": "honeybee",
+   "asks": "bee bees bumblebee bumblebees play toys ball balls fun",
+   "steps": [
+    "Scientists in London gave bumblebees a room with little wooden balls.",
+    "The way to the food was free, so no bee had to touch a ball.",
+    "They got nothing for it either: no sugar, no prize.",
+    "But the bees went in and rolled the balls, again and again.",
+    "One bee did it 117 times.",
+    "The young bees rolled the most, just as children play more than grown-ups."
+   ],
+   "surprise": "Nobody taught them, and nobody paid them: it looks like they just liked it.",
+   "end": "So if a bee ever lands on your marbles, give her a minute. She is busy.",
+   "animal": "bee"
+  },
+  "How do bees make a queen?": {
+   "moment": "You look into a beehive, and one bee is much bigger than all of her sisters.",
+   "thing": "crown",
+   "asks": "bee bees queen queens make become royal jelly",
+   "steps": [
+    "A queen and a worker hatch from the same kind of egg.",
+    "For the first days, all the babies get a special milk that nurse bees make in their heads.",
+    "Then most babies are switched to a plainer food, mixed with honey and pollen.",
+    "A few babies lie in bigger rooms, and they go on getting the rich milk.",
+    "Those grow into queens, and a queen can live for years.",
+    "A worker in summer lives for only a few weeks."
+   ],
+   "surprise": "Nobody is born a queen: her sisters choose her, and they do it with food.",
+   "end": "So the queen is the one bee in the house who never had to change her baby food.",
+   "animal": "bee"
+  },
+  "Why do wombats poop cubes?": {
+   "moment": "You go for a walk in Australia, and on a rock somebody has left you a pile of dice.",
+   "thing": "",
+   "asks": "wombat wombats poop poops cube cubes square",
+   "steps": [
+    "The dice are from a wombat, a round and furry animal as heavy as a big dog.",
+    "Its food travels through a very long gut, much slower than yours.",
+    "On the way, nearly all the water is taken out, so it gets dry and firm.",
+    "The wall of the gut is not the same all around: some parts are stiff, and some are soft.",
+    "The stiff parts squeeze faster than the soft parts, again and again.",
+    "That is how the poop gets flat sides and corners, deep inside."
+   ],
+   "surprise": "The hole at the end is round: the cube is finished long before it gets there.",
+   "end": "So those are not dice. Please put them back.",
+   "animal": "wombat"
+  },
+  "How do ants know that another ant is dead?": {
+   "moment": "You watch an ant carry another ant away, and the one that is carried is waving her legs.",
+   "thing": "ant",
+   "asks": "ant ants dead die dies died know smell another",
+   "steps": [
+    "When an ant dies, the others leave her lying there for a day or two.",
+    "Then she begins to smell of a certain acid, and they carry her to the garbage pile.",
+    "A scientist called Edward Wilson wanted to know whether the smell alone was enough.",
+    "So he put a little of that acid on an ant who was alive and well.",
+    "Her sisters picked her up and threw her on the garbage, kicking.",
+    "For them, whoever smells dead is dead."
+   ],
+   "surprise": "She could walk and wave as much as she liked: they believed their noses.",
+   "end": "So if you are ever an ant, take a bath before you go home.",
+   "animal": "ant"
+  },
+  "How long can a crow be angry at you?": {
+   "moment": "You walk across the park, and one crow screams at you, and then all of them do.",
+   "thing": "",
+   "asks": "crow crows angry grudge remember face faces mad",
+   "steps": [
+    "In Seattle, scientists caught seven crows, marked them and let them go again.",
+    "While they did it, they wore the rubber mask of a caveman.",
+    "After that, whoever walked by in that mask was screamed at and dived at.",
+    "Other masks did not bother the crows.",
+    "Soon crows who had never been caught screamed at the caveman too.",
+    "More than ten years later, about half of the crows still hated that face."
+   ],
+   "surprise": "They told the others, and even crows who were not born then joined in.",
+   "end": "So be nice to crows. They have your face, and they have friends.",
+   "animal": "crow"
+  },
+  "Why do zebras have stripes?": {
+   "moment": "You try to hide in the yellow grass in black and white pajamas, and it does not work at all.",
+   "thing": "zebra",
+   "asks": "zebra zebras stripes striped stripe",
+   "steps": [
+    "For a long time people thought that the stripes hide the zebra from lions.",
+    "Then scientists looked at somebody smaller: flies that bite.",
+    "The flies came to zebras as often as they came to horses.",
+    "But at a zebra they did not slow down, and many bumped into it or flew by.",
+    "So the scientists put a striped coat on a horse.",
+    "Hardly any fly landed on the coat, but on the bare head of the horse they still did."
+   ],
+   "surprise": "It may not be about lions at all: the stripes make it hard for a fly to land.",
+   "end": "So the zebra is not dressed for the lion. It is dressed for the flies.",
+   "animal": "zebra"
+  },
+  "Why do octopuses punch fish?": {
+   "moment": "You film a peaceful coral reef, and suddenly an octopus hits a fish in the face.",
+   "thing": "octopus",
+   "asks": "octopus octopuses punch punches hit fish fishes",
+   "steps": [
+    "Sometimes an octopus and a few fish go hunting together.",
+    "The fish search the reef, and the octopus reaches into the holes where they cannot go.",
+    "But not every fish helps: some only wait for a free meal.",
+    "Then the octopus shoots out one arm and knocks the fish away.",
+    "Often it does that right where the food is.",
+    "But sometimes there was nothing to win, and it punched the fish all the same."
+   ],
+   "surprise": "Nobody knows why it does that: it may be a punishment, or it may just be mean.",
+   "end": "So if you ever hunt with an octopus, do your part.",
+   "animal": "octopus"
+  },
+  "Why do some fireflies answer the wrong light?": {
+   "moment": "You see two little lights blink at each other on a summer night, and one of them is lying.",
+   "thing": "",
+   "asks": "firefly fireflies light lights blink eat glow",
+   "steps": [
+    "A male firefly flies around and blinks his own secret signal.",
+    "A female of his kind sits in the grass and blinks back at the right moment.",
+    "But a bigger kind of firefly has learned to give that answer too.",
+    "He flies down to meet his love, and she grabs him and eats him.",
+    "He carries a bitter poison that spiders hate, and she cannot make it herself.",
+    "After dinner she has it in her own body, and the spiders leave her alone."
+   ],
+   "surprise": "She does not only want a meal: she eats him for his armor.",
+   "end": "So on a summer night, not every wink is a nice one.",
+   "animal": "firefly"
+  },
+  "Why do raccoons wash their food?": {
+   "moment": "You put out some leftovers, and a raccoon carries them to the water and rubs them like dishes.",
+   "thing": "raccoon",
+   "asks": "raccoon raccoons wash washes food water",
+   "steps": [
+    "It looks very clean, but in one test raccoons did not even wash dirty worms.",
+    "The secret is in the front paws: they are full of nerves that feel.",
+    "A raccoon often does not look at its food: it reads the food with its fingers.",
+    "Water makes the skin of the paws feel even more.",
+    "So it is not washing the food: it is finding out what it is.",
+    "It searches for crabs in a dark stream in the same way."
+   ],
+   "surprise": "It is not washing at all: it is looking at its dinner with its hands.",
+   "end": "So the raccoon is not cleaner than you. It is just more curious.",
+   "animal": "raccoon"
+  },
+  "Why does a sloth climb down a tree just to poop?": {
+   "moment": "You are the slowest animal in the forest, and your toilet is at the bottom of the tree.",
+   "thing": "sloth",
+   "asks": "sloth sloths climb down poop tree toilet",
+   "steps": [
+    "About once a week, a three-toed sloth climbs all the way down.",
+    "On the ground it is slow and easy to catch, so the trip is dangerous.",
+    "Little moths live in its fur, and at the bottom they lay eggs in the fresh poop.",
+    "The new moths fly up and move into the fur as well.",
+    "Some scientists think that the moths feed the green algae that grow there.",
+    "And the sloth may even eat the algae, like a small garden."
+   ],
+   "surprise": "Its fur is a zoo and a garden, but nobody is sure that this is why it climbs down.",
+   "end": "So the next time your bathroom is far away, think of the sloth.",
+   "animal": "sloth"
+  },
+  "How does a mushroom turn an ant into a zombie?": {
+   "moment": "You see an ant leave her path, climb up a plant and bite into a leaf, and she never lets go.",
+   "thing": "ant",
+   "asks": "fungus mushroom ant ants zombie zombies",
+   "steps": [
+    "In the forest, the tiny seed of a fungus lands on an ant.",
+    "It grows into her body and spreads between her muscles.",
+    "Scientists looked for it in her brain, and it was not there.",
+    "It sat around her muscles instead, like a net.",
+    "One day she climbs up, bites into a leaf and dies there.",
+    "Then a stalk grows out of her head and drops new seeds on the ants below."
+   ],
+   "surprise": "It does not take over the brain: it holds the body like a puppet.",
+   "end": "So be glad about your next walk. You chose where to go.",
+   "animal": "ant"
+  },
+  "How can a shrimp break glass with a punch?": {
+   "moment": "You buy a small, colorful animal for your fish tank, and at night you hear a bang.",
+   "thing": "shrimp",
+   "asks": "mantis shrimp shrimps punch glass hit break",
+   "steps": [
+    "The mantis shrimp has two arms with clubs, folded up in front.",
+    "It pulls them back and locks them like a spring.",
+    "When it lets go, the club shoots out faster than your eye can see.",
+    "It is so fast that the water behind it tears, and little bubbles are left.",
+    "The bubbles fall in on themselves with a bang and hit the prey a second time.",
+    "Snails and crabs crack, and sometimes the glass of a fish tank does too."
+   ],
+   "surprise": "Every punch hits twice: once with the club, and once with the water.",
+   "end": "So choose a quiet fish. This one has left the building before.",
+   "animal": "shrimp"
+  },
+  "Why do penguins steal stones?": {
+   "moment": "You turn around for one second, and your neighbor walks off with a piece of your house.",
+   "thing": "penguin",
+   "asks": "penguin penguins steal stones stone pebbles rocks",
+   "steps": [
+    "Adelie penguins build their nests out of little stones.",
+    "When the snow melts, cold water runs through the colony.",
+    "On a high pile of stones, the eggs stay dry.",
+    "But every stone has to be carried alone, in the beak.",
+    "So some penguins wait until the neighbor looks away, and take one of his.",
+    "A thief who is caught gets chased and pecked, and tries again later."
+   ],
+   "surprise": "A good nest can have hundreds of stones, and nobody knows how many were bought honestly.",
+   "end": "So lock your door. The neighbors look very smart, but they know what they want.",
+   "animal": "penguin"
+  },
+  "Why do some goats fall over when they are scared?": {
+   "moment": "You open an umbrella, and three goats fall over like chairs.",
+   "thing": "goat",
+   "asks": "goat goats fall faint fainting scared stiff",
+   "steps": [
+    "They look as if they faint, but they are wide awake.",
+    "When any goat gets a fright, its muscles go tight for a moment.",
+    "In most goats, they get loose again at once.",
+    "In these goats, a tiny gate in the muscles does not work well.",
+    "So the muscles stay hard for a few seconds, and the legs turn into sticks.",
+    "It is passed on in the family, and older goats learn to lean on something."
+   ],
+   "surprise": "They never pass out: they only watch themselves fall.",
+   "end": "So say sorry to the goats. They saw everything.",
+   "animal": "goat"
+  },
+  "How does a cuckoo get others to raise its child?": {
+   "moment": "You come home, and there is one more egg in your nest than this morning.",
+   "thing": "egg",
+   "asks": "cuckoo cuckoos nest egg eggs raise chick",
+   "steps": [
+    "A cuckoo mother watches the nest of a much smaller bird.",
+    "When it is empty for a moment, she takes out an egg and lays one of her own.",
+    "It often looks a lot like the others, so nobody notices.",
+    "The cuckoo chick hatches first, blind and naked.",
+    "Then it pushes the other eggs over the edge with its back.",
+    "The little parents feed it, even when it is much bigger than they are."
+   ],
+   "surprise": "The parents stand on its shoulders to feed it, and still think that it is theirs.",
+   "end": "So count your eggs before you go shopping.",
+   "animal": "cuckoo"
+  },
+  "How can an owl turn its head almost all the way around?": {
+   "moment": "You sneak up behind an owl, and it looks you in the face without turning around.",
+   "thing": "owl",
+   "asks": "owl owls head turn neck around",
+   "steps": [
+    "An owl cannot roll its eyes: they are long and stuck in its head.",
+    "So to look at something, it has to turn the whole head.",
+    "It has fourteen bones in its neck, and you have only seven.",
+    "If you turned that far, you would squeeze the blood pipes to your brain.",
+    "In the owl, the holes for these pipes have extra room, so nothing gets pinched.",
+    "So it can turn its head three quarters of the way around."
+   ],
+   "surprise": "Its eyes cannot move at all, and that is why its neck can do so much.",
+   "end": "So do not play hide and seek with an owl.",
+   "animal": "owl"
+  },
+  "How do dolphins call each other by name?": {
+   "moment": "You whistle at the beach, and far out a dolphin whistles the same thing back.",
+   "thing": "dolphin",
+   "asks": "dolphin dolphins name names call whistle",
+   "steps": [
+    "In the sea, it is often too dark to see who is there.",
+    "So every young dolphin makes up a whistle of its own.",
+    "It keeps that whistle for most of its life.",
+    "When it is lost, it calls it out, as if it said: I am here.",
+    "And when others copy the whistle, the one it belongs to answers.",
+    "It is the closest thing to a name that we have found in the sea."
+   ],
+   "surprise": "Its parents do not name it: a dolphin names itself.",
+   "end": "So somewhere in the sea, somebody is calling. And it is not for you.",
+   "animal": "dolphin"
+  },
+  "Why does the father seahorse have the babies?": {
+   "moment": "You wait at the hospital, and it is Dad who comes out with two hundred children.",
+   "thing": "",
+   "asks": "seahorse seahorses father babies pregnant dad male",
+   "steps": [
+    "A seahorse father has a pocket on his belly.",
+    "The two dance together, and then the mother puts her eggs into it.",
+    "He closes the pocket and carries them for some weeks.",
+    "Inside, he gives them air, and slowly makes the water saltier, like the sea.",
+    "Then he bends and squeezes, and tiny seahorses shoot out.",
+    "In some kinds there are more than a thousand at once."
+   ],
+   "surprise": "And soon after that, he may be pregnant again.",
+   "end": "So on Father's Day, somebody in the sea deserves a very big card.",
+   "animal": "seahorse"
+  },
+  "How does an anglerfish find a wife in the dark?": {
+   "moment": "You swim in total darkness, and the only light belongs to somebody with very big teeth.",
+   "thing": "angler fish",
+   "asks": "anglerfish angler wife husband dark find",
+   "steps": [
+    "Deep in the sea it is black, and you can search for months and meet nobody.",
+    "The female is big, and she carries a little lamp on her head.",
+    "The male is tiny, and in some kinds he is only good at one thing: finding her.",
+    "When he does, he bites into her skin and never lets go.",
+    "His body grows together with hers, and he lives on her blood.",
+    "Some females carry more than one husband."
+   ],
+   "surprise": "He does not only find a wife: he becomes a part of her.",
+   "end": "So the next time a date goes badly, remember: you could still leave.",
+   "animal": "anglerfish"
   }
  }
 }

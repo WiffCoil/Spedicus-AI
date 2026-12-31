@@ -543,7 +543,7 @@ class PlayTests(Base):
         self.assertIn("no file", text)
         (self.box.folder / "book.pdf").write_bytes(b"%PDF")
         self.assertFalse(self.tool(idea="", story="book.pdf")[0])
-        self.assertEqual(self.tool(idea="")[2]["idea"], "a story")  # He thinks one up.
+        self.assertTrue(self.tool(idea="")[2]["idea"])  # He thinks one up, or looks into an old book; see inspiration.py.
         self.assertEqual(self.tool(idea=None, story=None, seconds="60 seconds", voice=None, music=None, channel=None)[2]["seconds"], 60)
         self.assertEqual(self.tool(idea=LAMP)[2]["given"].strip(), LAMP.strip())  # In the wrong field.
         for story in ("the last lamp", '"The Last Lamp.txt"', "the_last_lamp.md"):

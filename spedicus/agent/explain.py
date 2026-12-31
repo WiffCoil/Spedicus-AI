@@ -533,15 +533,33 @@ def same_again(asked, earlier):
 UP_TO_YOU = re.compile(r"\W*(?:(?:your|my|own|an?|any|some|new|good) )*(?:ideas?|choice|anything|whatever|surprise(?: me)?|something|random|topic)?(?: (?:you|of|own|your|like|want|choice|interesting|cool|fun|good))*\W*", re.I)
 
 
-def own_idea(home, keep=True):
-    """A question from the storybook that he has not used yet, and of another kind than the last one."""
+ANIMALS = re.compile(r"\b(?:(\w+) )?(?:animals?|wild ?life|critters?)\b", re.I)
+ANY = set("a an any some random the another different wild strange weird funny cool interesting crazy amazing about on of more new true real surprising fun and make me with".split())  # "Sea animals" are not just any.
+FACTS = re.compile(r"\bfacts?\b", re.I)
+
+
+def about_animals(asked):
+    """What a wish for "an animal fact" or "bee facts" leaves to him: "animal", the one animal, or "" if it is about something else."""
+    known = {one(c["animal"]): c["animal"] for c in CARDS.values() if "animal" in c}
+    named = next((known[one(w)] for w in shorts.bare(asked).split() if one(w) in known), "") if FACTS.search(asked) else ""
+    return named or ("animal" if (m := ANIMALS.search(asked)) and (not m[1] or m[1].lower() in ANY) and re.search(r"\b(facts?|videos?|shorts?|clips?|trivia)\b", asked, re.I) and not re.search(r"\banimals? (?:that|who|which|in|from|of|with)\b", asked, re.I) else "")
+
+
+def own_idea(home, keep=True, about=""):
+    """A question from the storybook that he has not used yet, and of another kind than the last one. about: "animal" for any animal, or the name of one. Then it is "" if he
+    has told all of those already."""
     file, done = home / "ideas-used.json", []
     try:
         done = [q for q in json.loads(file.read_text(encoding="utf-8")) if isinstance(q, str)]
     except (OSError, ValueError, TypeError):
         pass
     kinds = dict(BOOK["ideas"])
-    left = [q for q in kinds if q not in done] or [*kinds]
+    if about:
+        left = [q for q in kinds if q not in done and "animal" in CARDS[q] and about in ("animal", CARDS[q]["animal"])]
+        if not left:
+            return ""
+    else:
+        left = [q for q in kinds if q not in done] or [*kinds]
     done = done if len(done) < len(kinds) else done[-1:]
     recent = [kinds.get(q) for q in done[-3:]]
     idea = min(left, key=lambda q: recent[::-1].index(kinds[q]) * -1 if kinds[q] in recent else -9)

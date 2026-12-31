@@ -280,6 +280,27 @@ class ScheduleTests(Base):
             self.look(0, 19)
         self.assertEqual((self.states(), self.site.begun, self.desk.lock.locked()), (["failed"], None, False))
 
+    def test_animal_facts_and_stories_from_old_books(self):
+        self.on(what="animal facts")
+        self.look()
+        self.yes()
+        self.look(0, 19)
+        self.assertIn("animal", explain.CARDS[self.topics[0]])  # One that was checked, and not what the model thinks of.
+        got = []
+
+        def animate(box, **args):
+            got.append(args)
+            box.made.append(film(box.folder / "Shorts" / f"Story {len(got)}", facts=self.facts))
+            return "Made it."
+        with mock.patch.object(Toolbox, "animate_story", animate):
+            for day, what in ((2, "old books"), (4, "Reddit stories"), (7, ""), (9, "a cat who runs a hotel")):
+                self.on(kind="story", what=what)
+                self.look(day)
+                self.yes()
+                self.look(day, 19)
+        self.assertEqual([a["ideas_from"] for a in got], ["books", "reddit", "", ""])
+        self.assertEqual([bool(a["idea"]) for a in got], [False, False, False, True])
+
 
 class PageTests(Page):
     test_signing_in_and_out = test_upload = None

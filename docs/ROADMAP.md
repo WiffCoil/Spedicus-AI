@@ -10,6 +10,7 @@
 - Posting finished videos to YouTube
 - Sending finished videos to your TikTok inbox, where you post them yourself. Not tried with a real account yet
 - Making and posting on fixed days, after you have approved the first few
+- Ideas from old books, from any text you name, and stories in the way of Reddit; 33 checked animal stories; animated stories on a schedule
 - Dreams, memories, legends and plans in a story film, each in an art style of its own that he chooses himself
 - Stories in several parts, with a cliffhanger after each, that the schedule can post one after the other
 - In charge of other bots: they ask for a yes or no, and it learns from your corrections
@@ -66,6 +67,7 @@ Story films and the live player were tested with the real voices, music and pict
 
 - **How long it takes** until the first scene plays, and whether the voices slow the chat model down while both work
 - **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
+- **Ideas from books**: whether he makes something new of an old plot, and whether his Reddit stories sound like somebody who was there
 - **Art styles in a story**: whether he chooses them well, how long they take to draw on a real graphics card, and whether they play smoothly in the chat
 - **A series in parts**: whether his own plan holds together until the last part, and whether one wants to see the next
 - **The sound**: whether each voice fits its person, and whether the music and the sounds of the places are nice to listen to

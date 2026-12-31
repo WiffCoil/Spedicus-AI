@@ -13,10 +13,10 @@ import threading
 import time
 from pathlib import Path
 
-from . import explain, series, shorts
+from . import explain, inspiration, series, shorts
 from .youtube import WHO, PostError, read_post
 
-KINDS, SITES = ("short", "cartoon", "series"), {"tiktok": "TikTok", "youtube": "YouTube"}
+KINDS, SITES = ("short", "cartoon", "story", "series"), {"tiktok": "TikTok", "youtube": "YouTube"}
 FIRST, MOST_FIRST = 3, 10  # Videos that wait for a yes before it goes by itself.
 GIVE_UP = 3  # Failures in a row. After that it turns itself off.
 QUIET = 120  # Seconds without a chat before a video is begun. Nobody can chat while one is made.
@@ -338,16 +338,20 @@ class Schedule:
             topic = "your idea"
             if kind == "series" and (story or not what):
                 topic = ""
+            elif kind == "short" and (about := explain.about_animals(f"{what} video")) and (known := explain.own_idea(box.home, about=about)):  # Facts that were checked, as long as there are new ones.
+                topic = known
+            elif kind == "story" and (not what or inspiration.wanted(f"a story from {what}") and not inspiration.about(what)):  # Old books or quarrels as on Reddit: he finds the idea there, and by dice if nothing is said.
+                topic = ""
             elif what or kind == "cartoon":
                 role, request = IDEA
                 topic = box.asker(role, request.format(what=what or "funny things that go wrong in everyday life", had="\n".join(f"- {t}" for t in had) or "None yet.",
-                                                       kind="question or topic with true facts that can be looked up" if kind == "short" else "made-up story in several parts, with somebody who wants something and what stands in the way" if kind == "series" else "funny thing that goes wrong, for a made-up cartoon"),
+                                                       kind="question or topic with true facts that can be looked up" if kind == "short" else "made-up story in several parts, with somebody who wants something and what stands in the way" if kind == "series" else "made-up story with two or three people, one of whom wants something, and what stands in the way" if kind == "story" else "funny thing that goes wrong, for a made-up cartoon"),
                                   CHOICE, steady=False)["topic"].strip()[:300]
             if story and series.to_film(story) != number:  # It was filmed in the chat already.
                 box.made.append(Path(story["parts"][number - 1]["film"]))
                 worked, text = True, ""
             else:
-                worked, text = box.run(*{"short": ("make_short", {"topic": topic}), "cartoon": ("make_cartoon", {"idea": topic}), "series": ("make_series", {"series": story["title"]} if story else {"idea": topic})}[kind])
+                worked, text = box.run(*{"short": ("make_short", {"topic": topic}), "cartoon": ("make_cartoon", {"idea": topic}), "story": ("animate_story", {"idea": topic, "ideas_from": inspiration.wanted(f"a story from {what}")}), "series": ("make_series", {"series": story["title"]} if story else {"idea": topic})}[kind])
             if not worked or not box.made:
                 return self._failed(video, text)
             title, _ = read_post(box.made[-1].parent)

@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from ..basics import solve
-from . import addons, cartoon, codecheck, elements, explain, guard, guides, likeness, media, pages, paint, pictures, screenplay, series as story_parts, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
+from . import addons, cartoon, codecheck, elements, explain, guard, guides, inspiration, likeness, media, pages, paint, pictures, screenplay, series as story_parts, shorts, silent, stories, styles, tiktok, town, web, youtube, wordbook
 from .library import Library, relevant
 
 WINDOWS = os.name == "nt"
@@ -105,7 +105,8 @@ SPECS = [
           voice=("string", "Who tells it. Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "auto (default): it follows the moods of the scenes. Or calm, curious, upbeat, tense, or effects for sound effects without music."),
           channel=("string", "The name of the user's channel, shown at the end. Leave out if they never told you."),
-          style=("string", "Only if the user asks for an art style for the whole film: its title, such as Watercolor, Kid's crayons or Detective comic. Otherwise leave it out: dreams, memories, legends and plans in the story get a style of their own by themselves.")),
+          style=("string", "Only if the user asks for an art style for the whole film: its title, such as Watercolor, Kid's crayons or Detective comic. Otherwise leave it out: dreams, memories, legends and plans in the story get a style of their own by themselves."),
+          ideas_from=("string", "Where a new story gets its idea: books for an old book, reddit for a quarrel as people tell them there, or what the user names: the title of a book, a file, a link or a text from the chat that shall only be the inspiration. Leave out otherwise.")),
     _spec("make_series", "Make a story in several parts that belong together, to be posted one after the other: a series of animated films in which every part ends where one wants to see the next. "
           "Use it whenever the user wants a story, film or video in parts or episodes, a series, or the next part of one. All parts are written first and shown to the user, and then the first one is filmed, 10 to 40 minutes for each film.", [],
           idea=("string", "For a new series: who and what it is about, with everything the user said. Leave out if they have no idea. To go on with an old one after its end: what shall happen."),
@@ -116,7 +117,8 @@ SPECS = [
           voice=("string", "Who tells it. Default heart. Women: heart, bella, nicole, emma. Men: michael, fenrir, puck, george."),
           music=("string", "As for animate_story. Default auto."),
           channel=("string", "The name of the user's channel, shown at the end of the last part. Leave out if they never told you."),
-          style=("string", "Only if the user asks for an art style for the whole film: its title, such as Watercolor, Kid's crayons or Detective comic. Otherwise leave it out: dreams, memories, legends and plans in the story get a style of their own by themselves.")),
+          style=("string", "Only if the user asks for an art style for the whole film: its title, such as Watercolor, Kid's crayons or Detective comic. Otherwise leave it out: dreams, memories, legends and plans in the story get a style of their own by themselves."),
+          ideas_from=("string", "Where a new story gets its idea: books for an old book, reddit for a quarrel as people tell them there, or what the user names: the title of a book, a file, a link or a text from the chat that shall only be the inspiration. Leave out otherwise.")),
     _spec("show_styles", "Show the user a picture of all your art styles with their titles. Use it when they ask which art styles you have or know, or want to choose one.", []),
     _spec("change_look", "Change how a thing, an animal or a person looks in all your cartoons from now on, or make up a new person for them, such as a dentist or "
           "the user's aunt, also after a photo. Use it when the user does not like a look or wants somebody new. Shows the new look.", ["what", "wish"], what=("string", "One or two plain words, such as otter, phone or mom."),
@@ -139,7 +141,8 @@ SPECS = [
           idea=("string", "Everything the user said about the story: who, what happens, the mood, for whom it is."),
           words=("integer", "Length. Default 600, at most 3000."),
           after=("string", "Only for the next chapter of a story: the file with the story so far."),
-          file_name=("string", "Short, without an ending.")),
+          file_name=("string", "Short, without an ending."),
+          ideas_from=("string", "Where a new story gets its idea: books for an old book, reddit for a quarrel as people tell them there, or what the user names: the title of a book, a file, a link or a text from the chat that shall only be the inspiration. Leave out otherwise.")),
     _spec("mend_story", "Make a story that exists already better or change it: find where it does not hang together and write those parts again. Saves a new "
           "file next to it.", ["path"], path=("string", "The file with the story."),
           wish=("string", "What the user wants changed, in their words. Leave out to look for everything that does not fit.")),
@@ -428,6 +431,10 @@ class Toolbox:
         if not script.strip() and not pictures.strip() and (explain.UP_TO_YOU.fullmatch(topic.strip()) or explain.left_to_him(self.asked)):
             topic = explain.own_idea(self.home, keep=not self.private)
             self.tell(f"My idea: {topic}")
+        elif not script.strip() and not pictures.strip() and (kind := explain.about_animals(topic) or not explain.real_question(self.asked) and explain.about_animals(self.asked)):
+            if idea := explain.own_idea(self.home, keep=not self.private, about=kind):  # "An animal fact": he knows some that were checked. When all are told, he looks for a new one.
+                topic = idea
+                self.tell(f"My idea: {topic}")
         # A style that the user names counts more than what the model filled in, and only the animated look has styles.
         named = styles.wanted(self.asked)
         if named and named["tool"] == "make_short" and not pictures.strip():
@@ -491,10 +498,22 @@ class Toolbox:
             raise ValueError(f"{chosen['title'] if chosen else named} does not work for made-up stories. These do: {', '.join(s['title'] for s in elements.FLAT.values())}. Without a style it is Super toon.")
         return elements.FLAT.get(chosen["id"]) if chosen else None
 
-    def animate_story(self, idea="", story="", seconds=75, voice="heart", music="auto", channel="", style=""):
+    def _inspired(self, idea, ideas_from):
+        """(idea, where it comes from) for a new story: from an old book, a quarrel, or what the user named."""
+        idea, source = inspiration.find(self, self.asker, idea, ideas_from, self.asked, not self.private)
+        if source and source.startswith("I made it up"):
+            self.tell(f"1. The idea: {shorts.split_script(idea)[0]}")
+            return idea, "me. " + source
+        if source:
+            self.tell(f"1. The idea comes from {source}.")
+        return idea, source
+
+    def animate_story(self, idea="", story="", seconds=75, voice="heart", music="auto", channel="", style="", ideas_from=""):
         overall = self._overall(style)
         idea, story, voice, music, channel = (v.strip() if isinstance(v, str) and v.strip().lower() not in ("null", "n/a") else "" for v in (idea, story, voice, music, channel))
-        given = self._story_from(story, idea)
+        given, source = self._story_from(story, idea), ""
+        if not given:
+            idea, source = self._inspired(idea, ideas_from)
         length = min(shorts.MOST, max(30, screenplay.number(seconds) or 75))
         if given and (long := len(given.split()) / shorts.PACE) > 3 * shorts.MOST:
             self.tell(f"1. This story takes about {long / 60:.0f} minutes to read aloud, so it is cut down to {length} seconds.")
@@ -505,11 +524,11 @@ class Toolbox:
         self.made.append(folder / "video.mp4")
         who = {**{k: film.display(k) for k in film.who}, "narrator": "Narrator"}
         return (f"Made a {length:.0f} second animated film: {folder / 'video.mp4'}\nArt style: {overall['title'] if overall else 'Super toon'}{'; ' + elements.told(film.passages) if film.passages else ''}\nThe whole story is in story.txt next to it, and the text to post with it in post.txt.\nTitle: {made['title']}\n"
-                + "What is heard:\n" + "\n".join(f"{who.get(l['who'], 'Narrator')}: {l['say']}" for l in made["lines"]) + "".join(f"\nTell the user: {note}" for note in film.notes))
+                + "What is heard:\n" + "\n".join(f"{who.get(l['who'], 'Narrator')}: {l['say']}" for l in made["lines"]) + "".join(f"\nTell the user: {note}" for note in [*([f"The idea comes from {source}."] if source else []), *film.notes]))
 
     scheduled = False  # Whether it is the schedule that works with these tools. It only posts by itself what it began by itself, or what the user named.
 
-    def make_series(self, idea="", series="", parts=0, films=1, seconds=75, voice="heart", music="auto", channel="", style=""):
+    def make_series(self, idea="", series="", parts=0, films=1, seconds=75, voice="heart", music="auto", channel="", style="", ideas_from=""):
         overall = self._overall(style)
         idea, name, voice, music, channel = (v.strip() if isinstance(v, str) and v.strip().lower() not in ("null", "n/a", "none") else "" for v in (idea, series, voice, music, channel))
         if self.private:
@@ -518,6 +537,8 @@ class Toolbox:
         count, films, notes = screenplay.number(parts) or 0, screenplay.number(films), []
         films = 1 if films is None else min(story_parts.MOST, max(0, films))
         if new:
+            idea, source = self._inspired(idea, ideas_from)
+            notes += [f"The idea comes from {source}."] if source else []
             there = writer.plan(idea or "a story", min(story_parts.MOST, max(story_parts.FEWEST, count or story_parts.USUAL)), min(shorts.MOST, max(30, screenplay.number(seconds) or 75)), voice or "heart", music or "auto", channel, "schedule" if self.scheduled else "user")
         else:
             there = writer.shelf.last() if re.fullmatch(r"(?:the )?(?:last|latest|newest|same)(?: one| series)?", name, re.I) else writer.shelf.find(name)
@@ -618,11 +639,14 @@ class Toolbox:
         self.told = target
         return f"The user sees the whole story already, so do not repeat it. It is saved in {target} and has {len(story.split())} words.\n"
 
-    def write_story(self, idea, words=600, after="", file_name=""):
+    def write_story(self, idea, words=600, after="", file_name="", ideas_from=""):
+        source = ""
+        if not after.strip():
+            idea, source = self._inspired(idea, ideas_from)
         teller = stories.Teller(self, self.asker)
         title, story = teller.make(idea.strip(), min(3000, max(150, int(words))), stories.body(self.read_whole(after)) if after.strip() else "")
         target = self.free_name((re.sub(r'[\\/:*?"<>|]+', " ", Path(file_name.strip() or title).stem).strip()[:60] or "Story") + ".txt")
-        return self._show_story(target, title, story) + f'If the user wants it as a film, call animate_story with story="{target.name}". You can offer that in one short sentence.\n' + shorten(story, 3000) + "".join(f"\nTell the user: {note}" for note in teller.notes)
+        return self._show_story(target, title, story) + f'If the user wants it as a film, call animate_story with story="{target.name}". You can offer that in one short sentence.\n' + shorten(story, 3000) + "".join(f"\nTell the user: {note}" for note in ([f"The idea comes from {source}."] if source else []) + teller.notes)
 
     def mend_story(self, path, wish=""):
         old = self._path(path)

@@ -1,0 +1,275 @@
+[
+ {
+  "title": "The Necklace",
+  "by": "Guy de Maupassant",
+  "year": "1884",
+  "goes": "somebody borrows a precious thing from a rich friend, loses it, and works in secret for years to replace it",
+  "turn": "and at the end it turns out that the borrowed one was a cheap fake"
+ },
+ {
+  "title": "The Gift of the Magi",
+  "by": "O. Henry",
+  "year": "1905",
+  "goes": "two people who love each other have no money, and each secretly sells the best thing they own to buy the other a present",
+  "turn": "and each present only fits the thing that the other one has just sold"
+ },
+ {
+  "title": "The Ransom of Red Chief",
+  "by": "O. Henry",
+  "year": "1907",
+  "goes": "two crooks kidnap a child, and the child has the time of its life and drives them mad",
+  "turn": "and at the end the crooks pay the father to take the child back"
+ },
+ {
+  "title": "The Open Window",
+  "by": "Saki",
+  "year": "1914",
+  "goes": "a nervous guest is told that the people who will come through the window have been dead for years",
+  "turn": "and then they walk in, alive and hungry, because the one who told it makes things up for fun"
+ },
+ {
+  "title": "The Tell-Tale Heart",
+  "by": "Edgar Allan Poe",
+  "year": "1843",
+  "goes": "somebody has hidden what they did under the floor and is sure that nobody can know",
+  "turn": "and gives it away alone, because of a sound that only they can hear"
+ },
+ {
+  "title": "The Cask of Amontillado",
+  "by": "Edgar Allan Poe",
+  "year": "1846",
+  "goes": "somebody who was insulted lures his enemy deeper and deeper into a cellar with something that the enemy cannot resist",
+  "turn": "and the enemy only understands when the way back is closed"
+ },
+ {
+  "title": "The Emperor's New Clothes",
+  "by": "Hans Christian Andersen",
+  "year": "1837",
+  "goes": "two swindlers sell something that only clever people can see, and nobody dares to say that they see nothing",
+  "turn": "until a child says it out loud"
+ },
+ {
+  "title": "The Princess and the Pea",
+  "by": "Hans Christian Andersen",
+  "year": "1835",
+  "goes": "a stranger in the rain claims to be somebody very important, and the hosts secretly test them with something ridiculous",
+  "turn": "and by complaining the stranger passes"
+ },
+ {
+  "title": "The Fisherman and His Wife",
+  "by": "the Brothers Grimm",
+  "year": "1812",
+  "goes": "somebody gets one wish after the other from a creature that they saved, and each time they want something bigger",
+  "turn": "until one wish too many brings them back to where they began"
+ },
+ {
+  "title": "Rumpelstiltskin",
+  "by": "the Brothers Grimm",
+  "year": "1812",
+  "goes": "somebody has to do an impossible task because of another one's boasting, and a stranger does it for a terrible price",
+  "turn": "and they get out of it only because the stranger talks too much"
+ },
+ {
+  "title": "The Bremen Town Musicians",
+  "by": "the Brothers Grimm",
+  "year": "1819",
+  "goes": "four who are too old to be useful run away together to become famous",
+  "turn": "and win a house because robbers take them for a monster in the dark"
+ },
+ {
+  "title": "Hansel and Gretel",
+  "by": "the Brothers Grimm",
+  "year": "1812",
+  "goes": "two who are lost find a house that is too good to be true, and the friendly owner is feeding them for a reason",
+  "turn": "and they beat the owner with the owner's own oven"
+ },
+ {
+  "title": "The Wolf and the Seven Young Kids",
+  "by": "the Brothers Grimm",
+  "year": "1812",
+  "goes": "somebody dangerous wants to be let in and changes one thing after the other to sound and look like family",
+  "turn": "and the smallest one, who hid in the clock, saw everything"
+ },
+ {
+  "title": "Clever Else",
+  "by": "the Brothers Grimm",
+  "year": "1819",
+  "goes": "somebody cries about an accident that could happen in many years, and one after the other comes to help and cries too",
+  "turn": "until nobody has done any work at all and dinner is gone"
+ },
+ {
+  "title": "The Boy Who Cried Wolf",
+  "by": "Aesop",
+  "year": "ancient Greece",
+  "goes": "somebody calls for help again and again as a joke",
+  "turn": "and when it is true, nobody comes"
+ },
+ {
+  "title": "The Fox and the Crow",
+  "by": "Aesop",
+  "year": "ancient Greece",
+  "goes": "somebody has what another one wants and is flattered until they show off",
+  "turn": "and lose it by opening their mouth"
+ },
+ {
+  "title": "The Lion and the Mouse",
+  "by": "Aesop",
+  "year": "ancient Greece",
+  "goes": "somebody mighty lets a very small one go and laughs at its promise to help one day",
+  "turn": "and soon sits in a net that only tiny teeth can open"
+ },
+ {
+  "title": "The Tortoise and the Hare",
+  "by": "Aesop",
+  "year": "ancient Greece",
+  "goes": "the fastest one races the slowest one and is so sure to win that they take a break",
+  "turn": "and wakes up when the other one is at the finish"
+ },
+ {
+  "title": "The Goose That Laid the Golden Eggs",
+  "by": "Aesop",
+  "year": "ancient Greece",
+  "goes": "somebody owns something that makes them a little richer every day and cannot wait",
+  "turn": "and breaks it to get everything at once, and finds nothing inside"
+ },
+ {
+  "title": "The Town Mouse and the Country Mouse",
+  "by": "Aesop",
+  "year": "ancient Greece",
+  "goes": "somebody poor visits a rich relative and sees all the luxury",
+  "turn": "and learns what one has to run from between two bites"
+ },
+ {
+  "title": "Aladdin",
+  "by": "the Arabian Nights",
+  "year": "1710",
+  "goes": "a good-for-nothing gets hold of an old thing that everybody underrates and that grants wishes",
+  "turn": "and nearly loses all when somebody trades it for a shiny new one"
+ },
+ {
+  "title": "Ali Baba",
+  "by": "the Arabian Nights",
+  "year": "1717",
+  "goes": "somebody overhears the secret word to a hiding place of thieves",
+  "turn": "and a greedy relative gets in, but forgets the word on the way out"
+ },
+ {
+  "title": "The King Who Heard Stories Every Night",
+  "by": "the Arabian Nights, the story of Scheherazade",
+  "year": "before 1000",
+  "goes": "somebody stays alive by telling a dangerous listener a story every night and stopping at the best place",
+  "turn": "until the listener cannot do without them"
+ },
+ {
+  "title": "The Monkey's Paw",
+  "by": "W. W. Jacobs",
+  "year": "1902",
+  "goes": "a family gets three wishes from a thing that they were warned about, and the first comes true in the worst way",
+  "turn": "and the last wish has to undo the second before the door is opened"
+ },
+ {
+  "title": "The Adventure of the Red-Headed League",
+  "by": "Arthur Conan Doyle",
+  "year": "1891",
+  "goes": "somebody gets absurdly well paid for a pointless job that keeps them out of their own house",
+  "turn": "and the job exists only because someone is digging a tunnel under it"
+ },
+ {
+  "title": "A Scandal in Bohemia",
+  "by": "Arthur Conan Doyle",
+  "year": "1891",
+  "goes": "the cleverest one in town is hired to get back an embarrassing photo and uses a false alarm to find where it is",
+  "turn": "and is outwitted by its owner, who saw through it all and is gone"
+ },
+ {
+  "title": "Dr Jekyll and Mr Hyde",
+  "by": "Robert Louis Stevenson",
+  "year": "1886",
+  "goes": "friends worry about a respectable man who protects a horrible stranger",
+  "turn": "and the two of them are the same person"
+ },
+ {
+  "title": "The Bottle Imp",
+  "by": "Robert Louis Stevenson",
+  "year": "1891",
+  "goes": "somebody buys a bottle that grants wishes and must sell it for less than they paid, or be lost",
+  "turn": "and the price is already almost nothing"
+ },
+ {
+  "title": "The Canterville Ghost",
+  "by": "Oscar Wilde",
+  "year": "1887",
+  "goes": "a proud old ghost tries to frighten a new family, and they offer him oil for his squeaky chains",
+  "turn": "so that in the end the ghost is the one who is afraid"
+ },
+ {
+  "title": "The Selfish Giant",
+  "by": "Oscar Wilde",
+  "year": "1888",
+  "goes": "somebody big builds a wall around his garden to keep the children out",
+  "turn": "and then it stays winter there and nowhere else"
+ },
+ {
+  "title": "The Legend of Sleepy Hollow",
+  "by": "Washington Irving",
+  "year": "1820",
+  "goes": "a fearful and vain man rides home alone at night after everybody has told ghost stories, and something without a head follows him",
+  "turn": "and only his rival laughs a little too much whenever it is told"
+ },
+ {
+  "title": "Rip Van Winkle",
+  "by": "Washington Irving",
+  "year": "1819",
+  "goes": "somebody sneaks away from work for an afternoon nap and wakes up",
+  "turn": "and twenty years are gone, and everybody argues about things they have never heard of"
+ },
+ {
+  "title": "The Celebrated Jumping Frog",
+  "by": "Mark Twain",
+  "year": "1865",
+  "goes": "somebody bets on anything and has trained an animal that always wins",
+  "turn": "and loses against a stranger who has secretly made the animal too heavy to jump"
+ },
+ {
+  "title": "The Prince and the Pauper",
+  "by": "Mark Twain",
+  "year": "1881",
+  "goes": "two who look exactly alike change places for fun",
+  "turn": "and then nobody believes either of them who they are"
+ },
+ {
+  "title": "The Government Inspector",
+  "by": "Nikolai Gogol",
+  "year": "1836",
+  "goes": "a town full of cheaters hears that a secret inspector is coming and takes a penniless guest for him",
+  "turn": "and has spoiled the wrong one with gifts when the real one arrives"
+ },
+ {
+  "title": "The Nose",
+  "by": "Nikolai Gogol",
+  "year": "1836",
+  "goes": "somebody wakes up without a part of themselves and then meets it on the street, better dressed and more important than they are",
+  "turn": "and it does not want to come back"
+ },
+ {
+  "title": "Stone Soup",
+  "by": "an old European folk tale",
+  "year": "before 1720",
+  "goes": "a hungry stranger claims to make soup out of a stone, and it only needs a little bit of something from everybody",
+  "turn": "and in the end the whole village has cooked for him and thanks him for the stone"
+ },
+ {
+  "title": "The Pardoner's Tale",
+  "by": "Geoffrey Chaucer",
+  "year": "around 1390",
+  "goes": "three friends find a treasure and have to guard it until night",
+  "turn": "and each secretly plans to have it alone, so that nobody gets it"
+ },
+ {
+  "title": "The Servant Who Fled from Death",
+  "by": "an old tale from Mesopotamia",
+  "year": "very old",
+  "goes": "somebody meets the one they fear most in the market and flees to another town",
+  "turn": "and that is exactly where the other one had an appointment with them"
+ }
+]
