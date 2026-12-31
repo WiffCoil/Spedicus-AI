@@ -32,7 +32,7 @@ const part=n=>get('part/'+n);let sound=null;const player=()=>sound||=new AudioCo
 async function follow(){try{for(;;){const f=await(await get('film?have='+version)).json();await take(f);version=f.version;state=f.state;news();if(state!='making')return}}
   catch(e){if(state=='making')state='failed';news()}}
 // What is new is fetched and made ready while the scenes before it play. Only then does it count.
-async function take(f){Object.assign(WHO,f.people);
+async function take(f){Object.assign(WHO,f.people);STUDIO.take(f.own);
   await Promise.all(f.scenes.map(async s=>{if(!sounds.has(s.voice)){sounds.set(s.voice,null);const raw=await(await part(s.voice)).arrayBuffer();try{sounds.set(s.voice,await player().decodeAudioData(raw))}catch(e){console.error(e)}}})); // Better a silent scene than no film.
   await Promise.all([...Object.entries(f.things).map(async([n,k])=>{if(had.get('thing '+n)!=k){had.set('thing '+n,k);things[n]=await(await part(k)).json()}}),
     ...Object.entries(f.puppets).map(async([n,k])=>{if(had.get('puppet '+n)!=k){had.set('puppet '+n,k);fresh[n]=await(await part(k)).json()}})]);

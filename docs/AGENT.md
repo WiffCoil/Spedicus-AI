@@ -836,6 +836,7 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/inspiration.py`, `bookshelf.json` | Where a story gets its idea: old books, what the user names, quarrels as on Reddit |
 | `spedicus/agent/elements.py`, `stage/brush.js` | Dreams, memories and legends in a story: where they begin and end, and the art style of each, painted over the drawn stage |
 | `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js`, `stage/paints.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
+| `spedicus/agent/stage/studio.js` | Turns an art style of his own, which is only a small form with words, colors and numbers, into a way to paint: what it is made on, the marks, the lines, the light and the wear |
 | `spedicus/agent/library.py` | Searches your library folder |
 | `spedicus/agent/llm.py` | Talks to Ollama, or to LocalAI |
 | `spedicus/agent/hardware.py` | Finds the graphics cards, how full and how warm they are, on Windows, Linux and Mac |
