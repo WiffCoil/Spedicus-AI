@@ -335,6 +335,7 @@ class Play(cartoon.Cartoon):
         super().__init__(box, ask, judge, temp)
         self.model, self.ask, self.calls = ask, self.answer, 0  # calls: how often the model was asked.
         self.who, self.props, self.scenes, self.said, self.plans, self.text, self.there = {}, [], [], [], {}, "", {}
+        self.board = None  # How one thing in his own story leads to the next; see chain.py.
         self.asked, self.odd, self.deaf, self.lost, self.mended, self.heard_so_far = [], [], 0, "", [], []  # For how-it-was-written.txt: every question, what was thrown away, and the connection to the model.
 
     def answer(self, role, request, shape=None, *more, **how):
@@ -399,6 +400,7 @@ class Play(cartoon.Cartoon):
         if not given:
             teller = stories.Teller(self.box, self.ask)
             given = teller.film(idea, max(50, round(time * shorts.PACE * .92)), self.kept_wishes)
+            self.board = teller.chain
         self.title, paragraphs = tidy(given)
         if not paragraphs and self.lost and not self.given.strip():
             raise shorts.ShortError(f"The model did not answer, so there is no story: {self.lost}")
@@ -1317,6 +1319,7 @@ class Play(cartoon.Cartoon):
         parts = [f"{self.calls} questions to the model, {sum(a[1] for a in self.asked):.0f} seconds. The story has {len(self.text.split())} words.", *([f"IT BROKE OFF:\n{broke}"] if broke else []),
                  "What is heard and seen:\n" + listed(f"{n}. {self.display(l['who']) if l['who'] in self.who else 'Narrator'}: {l['say']}" + (what(shots[n - 1]) if n <= len(shots) else "") for n, l in enumerate(lines, 1)),
                  "Who is in it:\n" + listed(f"{key}: {' / '.join(who['names'])}, {who['is']}, {who.get('what') or '-'}, voice {(getattr(self, 'voicing', None) or {}).get(key, ('?',))[0]}" for key, who in self.who.items()) + f"\nThings: {', '.join(self.props) or 'none'}. Drawn: {', '.join(self.there) or 'none'}.",
+                 *(["How one thing leads to the next, before he wrote it out:\n" + self.board.board()] if self.board else []), *(["What only came \"and then\", and what it became:\n" + listed(f"{old}\n   -> {new or 'left out'}" for old, new in self.board.changed)] if self.board and self.board.changed else []),
                  "The scenes:\n" + listed(f"from sentence {s['from'] + 1}: {s['place']}{', night' if s['night'] else ''}, {s['mood']}{', card: ' + s['caption'] if s['caption'] else ''}" for s in self.scenes),
                  "Art styles:\n" + (f"The whole film: {self.overall['title']}" if self.overall else elements.told(self.passages, self.kept) or "The usual look."),
                  "What was put right in the pictures:\n" + listed(f"Line {n}, {kind}: {text}" for n, kind, text in self.mended), "What was thrown away or done without the model:\n" + listed(self.odd),

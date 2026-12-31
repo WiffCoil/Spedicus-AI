@@ -8,7 +8,7 @@ import json
 import random
 import re
 
-from . import cartoon, elements, shorts, web
+from . import cartoon, chain, elements, shorts, web
 
 NOTHING = "NOTHING USEFUL"  # What the reader of a web page says; see tools.py.
 
@@ -17,7 +17,7 @@ ROLE = "You are a storyteller. You write plain, clear stories in which everythin
 # What he knows about the craft. Each is one thing to do, with the reason, because a small model does little with "be coherent".
 CRAFT = [
     "One person wants one thing, badly, and the reader knows why. Say it early and in plain words.",
-    "Join what happens with BECAUSE OF THAT or BUT, never with AND THEN. If a part could be left out and nothing would change, leave it out.",
+    "Between two things that happen one can say BUT or THEREFORE. If one can only say AND THEN, change the second one until it comes from the first, or leave it out.",
     "Every try makes things worse or different, because of exactly what was done.",
     "What saves the day was there from the start. Nothing helpful falls from the sky at the end.",
     "The ending answers the question of the beginning: do they get it, and what did it cost or change?",
@@ -413,6 +413,10 @@ def drive(told):
             + any(re.search(rf"\b(?:so|then|and|but) (?:{hero}) (?!was|were|had|got|felt|knew)\w+", s, re.I) for s in said[-3:])) / 3
 
 
+SENSE = telling("make makes making made it the this story tale more much really please better improve fix coherent coherence coherently sense logic logical confusing confused together hang hangs work works flow flows boring dull "
+                "interesting exciting use rule therefore but and then change adjust so that less very little parts everything put right")
+
+
 def rename(text, known="", shown=()):
     """Another name for everybody who got the one that a small model gives to everybody, unless it was asked for. The same everywhere in the text.
     Shown are the examples that he has seen: a name out of one of them goes, too. For that alone, the story need not be written again."""
@@ -526,6 +530,8 @@ def weak(story, idea=""):
             found.append(f'"{said[-1]}" is a nice end that everybody expects. End with the one thing that turns out to be different from what one believed, and stop there.')
     if late := names(" ".join(said[-max(2, len(said) // 5):])) - capitals(" ".join(said[:-max(2, len(said) // 5)])) - capitals(idea):
         found.append(f"{' and '.join(sorted(late))} is new at the end. Whoever is there at the end is seen at the beginning.")
+    if row := chain.strung(told):
+        found.append(f'"{" ".join(row[0].split()[:6])} ..." and {len(row) - 1} more only say that something comes next. Let it happen because of what was done before, or against it, and leave out what would not be missed.')
     last = SAID.search(said[-1])
     if last and LESSON.match(last[1]) and not re.search(r"\b(moral|lessons?|fables?|parables?|teach\w*|learns?)\b", idea, re.I):
         found.append(f'"{last[1]}" is a lesson. End with something that one can see, or with a joke.')
@@ -549,6 +555,8 @@ def weak(story, idea=""):
 class Teller:
     def __init__(self, box, ask):
         self.box, self.ask, self.notes, self.tip, self.past = box, ask, [], "", ""
+        self.hooked = False  # Whether it is for a film that needs a hook.
+        self.chain = None  # How the last story hangs together; see chain.py.
         self.where = {}  # For a fault whose place a program knows: the first and last paragraph it can be, and how one sees that it is put right.
         # The past is the story so far, if this is a next chapter.
 
@@ -584,13 +592,19 @@ class Teller:
             good.append(told)
             if len(good) == TRIES:
                 break
-        return rename(max(good, key=lambda t: soundness(t) + .3 * drive(t), default=told), f"{idea} {before} {self.past} {' '.join(self.box.facts())}")
+        told = rename(max(good, key=lambda t: soundness(t) + .3 * drive(t), default=told), f"{idea} {before} {self.past} {' '.join(self.box.facts())}")
+        return self.hang(told, idea, 4, before) if good else told
+
+    def hang(self, told, idea, most, before=""):
+        """The telling, with everything thought up anew that only comes "and then"."""
+        told, self.chain = chain.tighten(self, told, f"{idea} {before}", most, lambda new: not self.astray(new, idea, before))
+        return told
 
     def tell_once(self, idea, words=500, before="", fault="", example=EXAMPLE, hook=False):
         end = ("it gets worse with everything they try, and in the end it turns out that something was quite different from what one believed" if hook else
                "it gets worse, and then they see what they can do with something small that was there from the beginning, and they do it themselves, though it costs them something")
         return clean(self.ask(self.role(self.tip, hook), f"Before you write a story, you tell a friend what happens in it, in {max(7, min(14, words // 70))} or so sentences, in the past tense. "
-                              "Who is it about, what do they want, and why? What goes wrong, what do they do about it, and what does that lead to? One thing happens because of the other, "
+                              "Who is it about, what do they want, and why? What goes wrong, what do they do about it, and what does that lead to? Between two sentences one can always say BUT or THEREFORE, never only AND THEN: what they do makes the next thing happen, "
                               f"{end}. Few people, few things. " + ("" if hook else "Nothing magical, unless it is asked for.") + "\n\n"
                               f"You told the story of {example[0]} like this:\n{example[1]}\n\n{before}Now tell another one, with other people and other things. This is what it has to be about: "
                               f"{idea}{fault}", None, steady=False)).replace("\n\n", " ")
@@ -618,7 +632,7 @@ class Teller:
         if open_wish(idea):
             idea = invent(self.box.home, idea, not self.box.private)
         fault, told, tales, hook = "", "", fitting(idea), not GENTLE.search(f"{idea} {wishes}")
-        known = f"{idea} {wishes} {' '.join(self.box.facts())}"
+        self.hooked, known = hook, f"{idea} {wishes} {' '.join(self.box.facts())}"
         for _ in range(TRIES):
             self._go_on()
             tale = tales[0]
@@ -634,7 +648,7 @@ class Teller:
             last = rename(last, known, [tale])
             told = told or last
             if not (wrong := self.astray(last, idea)):
-                told = last
+                told = self.hang(last, idea, 2)  # Somebody waits for the film, so only the worst.
                 break
             fault = f"\nYour last one was not good: {wrong}"
         best, fault = "", ""
@@ -646,7 +660,7 @@ class Teller:
             raw = self.reads(self.role(self.tip, hook), f"You write a story that is filmed as an animated film at once. The story of {tale['of']} was filmed like this:\n\n{tale['filmed']}\n\nNow another one. Take no names, things or jokes from that one. The idea: {idea}\n"
                            f"What happens in it:\n{told}\n{wishes}\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- At most 4 people or animals, each with a "
                            "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
-                           "- What counts in the end is seen at the beginning.\n" + elements.HINT + "- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
+                           "- What counts in the end is seen at the beginning.\n- One sees or hears why the next thing happens: because of what somebody did, or against what somebody wants. Do not begin sentences with Then.\n" + elements.HINT + "- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
             text = rename(unborrowed(unpreached(clean(raw), idea), [tale]), known, [tale])
             wrong = "It copies the example." if copied(raw, [tale], known) else self.unfilmable(raw, text, words, idea, told)
             if not wrong:
@@ -866,15 +880,21 @@ class Teller:
     def mend(self, text, wish=""):
         """(title, the better story, what was wrong with the old one)."""
         story = body(text)
-        title = text.strip().partition("\n")[0].strip() if story != text.strip() else "The story"
+        if not re.search(r"\n\s*\n", story):  # Every line is a paragraph then, or the whole story would be written again for one step.
+            story = story.replace("\n", "\n\n")
+        title = text.strip().partition("\n")[0].strip() if body(text) != text.strip() else "The story"
         if len(story) > 20000:
             raise StoryError("That is too long to work on at once. Save one chapter in a file of its own.")
         self.step = 3
         self.box.tell("1. Reading it.")
         faults = [wish] if wish else []
-        if not wish or re.search(r"coheren|sense|together|confus|logic|better|improve|fix", wish, re.I):
+        if not wish or re.search(r"coheren|sense|together|confus|logic|better|improve|fix|therefore|and then|boring|dull|interesting|exciting|flow", wish, re.I):
             self.box.tell("2. Finding what does not fit.")
-            faults = [*self.gaps(story), *self.late(story)] or faults
+            for at, fault, better in chain.gaps(self, [p.strip() for p in re.split(r"\n\s*\n", story) if p.strip()]):
+                self.where[fault] = at, at, better
+                faults.append(fault)
+            found = [*self.gaps(story), *self.late(story), *(f for f in faults if f != wish)]
+            faults = [wish] * bool(telling(wish) - SENSE or wish and not found) + found  # "Make more sense" is what was looked for. "And the dog shall talk" is a wish of its own.
         return title, self.repair(story, faults, wish) if faults else story, faults
 
 

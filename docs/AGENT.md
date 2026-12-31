@@ -432,6 +432,14 @@ He learns from ten example stories of different kinds and sees the ones that fit
 turns around what one has believed. If his own story is weak, because it begins slowly, nothing is at stake or everybody is friends at the end, he gets one try to mend it. Ask for a
 bedtime story or a sad one, and he tells it gently.
 
+**But or therefore.** Between two things that happen in a good story, one can say "but" or "therefore". If one can only say "and then", they just stand beside each other.
+Trey Parker and Matt Stone, who make South Park, look through their stories like that, and so does he: for every step he has to name the one that it comes from, and a program checks
+whether the two have anything to do with each other. What only comes "and then" he thinks up anew, or leaves out if nobody would miss it. A stretch where everything goes as planned
+gets a "but". He does it before he writes a story, a film or a series; a good telling stays word for word. In the folder of a film, `how-it-was-written.txt` shows the chain and what he changed.
+
+It works for a story that is there already, too, his or yours: *"Make this story make more sense"*, *"It's boring, fix it"* or *"Use but and therefore on Cake.txt"*. He writes only the
+weak parts again and saves the better story in a new file next to the old one.
+
 **If a film comes out wrong**, look into `how-it-was-written.txt` in its folder: it holds every line with what is seen, who speaks with which voice, every answer of the
 model, and what was thrown away and why. If a film breaks off, `Shorts/how-it-was-written (no film).txt` holds the same and the error, except in a private chat.
 The whole story is in there, so think of that before you send it to somebody.

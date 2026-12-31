@@ -150,7 +150,7 @@ SPECS = [
           after=("string", "Only for the next chapter of a story: the file with the story so far."),
           file_name=("string", "Short, without an ending."),
           ideas_from=("string", "Where a new story gets its idea: books for an old book, reddit for a quarrel as people tell them there, or what the user names: the title of a book, a file, a link or a text from the chat that shall only be the inspiration. Leave out otherwise.")),
-    _spec("mend_story", "Make a story that exists already better or change it: find where it does not hang together and write those parts again. Saves a new "
+    _spec("mend_story", "Make a story that exists already better or change it, also when it is boring, confusing or makes no sense: find where one thing does not lead to the next (only \"and then\" instead of \"but\" or \"therefore\") and write those parts again. Saves a new "
           "file next to it.", ["path"], path=("string", "The file with the story."),
           wish=("string", "What the user wants changed, in their words. Leave out to look for everything that does not fit.")),
     _spec("practise_writing", "Practise writing stories and learn from it: reads advice, writes, checks, writes again and keeps what helped for all later "

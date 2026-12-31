@@ -11,7 +11,7 @@ import re
 import secrets
 from pathlib import Path
 
-from . import cartoon, elements, screenplay, shorts, stories
+from . import cartoon, chain, elements, screenplay, shorts, stories
 
 FILE = "series.json"  # In the data folder. The texts are also written into the current folder, to be read.
 FEWEST, MOST, USUAL = 2, 12, 5
@@ -178,10 +178,10 @@ class Writer:
     def cut(self, about, told, count, idea, first=1, people=()):
         """The parts: {"title", "question", "secret", "people", "parts"}. A program cuts the telling by itself if the model fills in nothing that can be used."""
         text = lambda most: {"type": "string", "maxLength": most}
-        fault, best = "", None
+        fault, best, asked = "", None, False
         for _ in range(TRIES):
             made = self.teller.reads(self.teller.role("", not stories.GENTLE.search(idea)), f"You plan a series: one story in several short films, which people see one after the other, a day apart. This is the plan of a series in 3 parts:\n\n{EXAMPLE}\n\nNow this one, with other people and other things.\n{about}\n\n"
-                                     f"Plan {count} parts of it{f', from part {first} on' if first > 1 else ''}. Every part moves the story on, and nothing happens twice. Fill in:\n"
+                                     f"Plan {count} parts of it{f', from part {first} on' if first > 1 else ''}. Between two parts one can say BUT or THEREFORE, never only AND THEN: each part comes from what somebody did in the one before. Nothing happens twice. Fill in:\n"
                                      '- "a_title": the title of the whole series, 2 to 6 words, which gives nothing away.\n- "b_people": at most 4 people or animals. "a_name": one short name. "b_who": who they are. "c_wants": what they want.\n'
                                      '- "c_question": what everybody wants to know until the last part, as a question.\n- "d_secret": the answer to it, which only comes out in the last part.\n'
                                      f'- "e_parts": exactly {count} of them, in order. "a_title": 2 to 5 words. "b_happens": in 2 to 4 sentences, who does what, and what that leads to. "c_ends": the last thing that is seen or said in it, in one sentence of at most 14 words with a name in it. '
@@ -192,6 +192,10 @@ class Writer:
             wrong = self.wrong(plan, count, told, idea)
             if plan["parts"] and len(plan["parts"]) == count and (not best or not wrong):
                 best = plan
+            if not wrong and not asked:  # Asked once: a second plan is worth the time, and a third one is not.
+                asked, row = True, chain.Chain(self.teller, [f"{p['happens']} {p['ends']}" for p in plan["parts"]], idea)
+                if row.look(2) and (loose := row.loose()):
+                    wrong = f'Between part {loose[0] - 1} and part {loose[0]} one can only say "and then". Part {loose[0]} happens because of what somebody did in part {loose[0] - 1} (THEREFORE), or goes against it (BUT).'
             if not wrong:
                 break
             fault = f"\nYour last plan was not good: {wrong}"

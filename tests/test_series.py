@@ -65,6 +65,9 @@ class Told(Base):
         self.box.asker = self.ask
 
     def ask(self, role, request, shape=None, **how):
+        if shape and "rows" in shape["properties"]:  # What leads to what.
+            self.linked = getattr(self, "linked", 0) + 1
+            return self.links.pop(0) if getattr(self, "links", None) else {}
         self.asked.append(request)
         if shape and "e_parts" in shape["properties"]:
             plan = self.plan.pop(0) if isinstance(self.plan, list) else self.plan
@@ -100,6 +103,14 @@ class Told(Base):
 
 
 class SeriesTests(Told):
+    def test_parts_that_only_come_and_then_are_planned_once_more(self):
+        loose = {"rows": [{"a_from": 1, "b_why": "the coat with the button", "c_link": "BUT"}, {"a_from": 0, "b_why": "", "c_link": "AND THEN"}]}
+        self.links = [loose, loose]
+        self.made(write=False)
+        plans = [a for a in self.asked if "You plan a series" in a]
+        self.assertEqual(len(plans), 2)  # And not a third time, though it is no better.
+        self.assertIn('Between part 2 and part 3 one can only say "and then"', plans[1])
+
     def test_the_whole_story_is_planned_before_the_first_part_is_written(self):
         there = self.made()
         self.assertEqual((there["title"], [p["title"] for p in there["parts"]]), ("The Lying Button", ["The Last Button", "The Scream", "The Chimney"]))

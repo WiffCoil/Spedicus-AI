@@ -121,6 +121,8 @@ The race began, and he was the last one from the first hill on, because the chai
 
 
 class Base(unittest.TestCase):
+    sound = False  # Whether he gives a usable answer to what leads to what.
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -130,6 +132,11 @@ class Base(unittest.TestCase):
 
     def teller(self, answer):
         def ask(role, request, shape, **more):
+            if shape and "rows" in shape["properties"]:  # Whether one thing leads to the next. Here it always does; see test_chain.py.
+                self.looked = getattr(self, "looked", 0) + 1
+                return {"rows": [{"a_from": n, "b_why": "", "c_link": "BUT"} for n in range(1, shape["properties"]["rows"]["minItems"] + 1)]} if self.sound else {"rows": []}
+            if shape and "steps" in shape["properties"]:
+                return {"steps": []}
             self.asked.append(request)
             self.roles.append(role)
             made = json.loads(json.dumps(answer(request, shape)))
@@ -462,7 +469,7 @@ class StoryTests(Base):
             ask = teller.ask
             teller.ask = lambda role, *more, **how: (seen.append(role), ask(role, *more, **how))[1]
             teller.film(idea, 90)
-            return [stories.HOOK[0] in role for role in seen]
+            return [stories.HOOK[0] in role for role in seen if "editor" not in role]
         self.assertEqual(film("a mail carrier with a letter"), [True, True])
         self.assertEqual(film("a bedtime story about a mail carrier with a letter"), [False, False])
         self.assertNotIn(stories.HOOK[0], self.teller(lambda request, shape: "").role())  # Long stories to read are told as before.
