@@ -53,6 +53,19 @@ class ExplainTests(Base):
         self.assertEqual({s["who"] for s in shots}, {"farmer"})
         self.assertIn("explain something true", self.asked[-1][0])
 
+    def test_a_film_about_a_griffin_egg_shows_the_egg(self):
+        """The griffin stood beside its egg in the church, a globe beside "the rarest thing in the world", and the egg that hangs there on the floor."""
+        told = (("You walk into a church, and a griffin egg as big as your head hangs there.", ["egg"]), ("So how did people get hold of a griffin egg?", ["egg"]),
+                ("The griffin guards its young.", ["griffin"]), ("That made a griffin egg the rarest thing in the world.", ["egg"]),
+                ("Those griffin eggs were real eggs, but an ostrich had laid them.", ["egg", "ostrich"]), ("So the egg over your head was real. Only the griffin was missing.", ["egg"]))
+        film = self.film([[]] * len(told))
+        film.topic = film.question = "How did people get hold of a griffin egg?"
+        lines = [{"say": say, "show": "", "who": "narrator", "board": {"about": "", "also": ["griffin", "egg"][:n % 3]}} for n, (say, _) in enumerate(told)]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            film.props(lines)
+        self.assertEqual([line["named"] for line in lines], [names for _, names in told])
+        self.assertEqual([lines[0]["plan"], lines[-1]["plan"]], [("hangs", "egg", "")] * 2)
+
     def test_a_line_has_no_clever_tail_and_things_stay_out_of_the_body(self):
         """Bread turned into a stone, "even though the fridge is still warm", in a film without a fridge, and its crystals grew in somebody's belly."""
         film = self.film()
@@ -664,6 +677,7 @@ class ExplainTests(Base):
         self.assertEqual([s["who"] for s in shots], ["you", "you", "you", "farmer", "you"])  # Somebody else only if the line says so.
         self.assertEqual(explain.plain("It goes up, like a slide, and stops."), ("It goes up, and stops.", ", like a slide"))
         self.assertEqual(explain.plain("Cats like milk."), ("Cats like milk.", ""))
+        self.assertEqual(explain.plain("An egg as big as your head hangs there."), ("An egg hangs there.", " as big as your head"))
 
     def test_every_line_shows_what_it_names(self):
         """A film about a griffin egg talked of a nest and an ostrich, and showed nothing but the egg. In one about neon signs, the gas was a rain cloud."""
@@ -675,7 +689,7 @@ class ExplainTests(Base):
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
             shots = film.direct(lines, film.props(lines))
         self.assertEqual(film.star, "egg")  # A griffin egg is an egg.
-        self.assertEqual([set(l["named"]) for l in lines], [{"griffin", "egg"}, {"griffin", "egg"}, {"nest", "ostrich", "egg"}, {"nest", "feather"}, set()])
+        self.assertEqual([set(l["named"]) for l in lines], [{"egg"}, {"egg"}, {"nest", "ostrich", "egg"}, {"nest", "feather"}, set()])  # The egg of a griffin, and no griffin beside it.
         self.assertIn(shots[2]["thing"], ("nest", "ostrich"))
         self.assertEqual(shots[3]["thing"], "nest")
         self.assertEqual([explain.built(s) for s in ("a red sign inside a glass tube", "The clear gas glows.", "You flip a switch.", "They switch sides.", "Look through the glass.")], ["neon sign", "gas", "light switch", "", ""])

@@ -31,6 +31,23 @@ class StoryboardTests(unittest.TestCase):
         self.assertEqual(read("They melt.", "candle"), [("melts", "candle", "")])  # Who "they" are, the line before said.
         self.assertEqual(read("Your knife breaks its tiny rooms."), [])  # Nobody can show the rooms, and the knife stays whole.
 
+    def test_what_hangs_is_not_on_the_floor(self):
+        for say in ("You walk into a church, and a griffin egg as big as your head hangs there.", "So the egg over your head in the church was real."):
+            self.assertIn(("hangs", "egg", ""), read(say), say)
+        for say in ("The egg hangs on to its shell.", "The egg never hangs there."):
+            self.assertEqual(read(say), [], say)
+        for file in ("scheme.js", "act.js"):
+            self.assertRegex((STAGE / file).read_text(encoding="utf-8"), r"\bhangs(: \(\) =>|\(g)", file)
+
+    def test_what_a_line_names_without_showing_it(self):
+        """The film about the egg of a griffin had a griffin in the church, while he said that only the griffin was missing."""
+        topic = explain.headed(sorted(explain.standing("How did people get hold of a griffin egg?")))
+        for say, gone in {"A griffin egg as big as your head hangs there.": {"griffin"}, "So the egg was real. Only the griffin was missing.": {"griffin"}, "The gold is gone.": {"gold"},
+                          "The griffin guards its young.": set(), "The griffin sits on a griffin egg.": set(), "Those were ostrich eggs.": set()}.items():
+            self.assertEqual(explain.unseen(say, ["griffin", "", "egg", "ostrich", "gold", None], topic), gone, say)
+        self.assertNotIn("world", explain.SAYING.sub(" ", "It is the rarest thing in the world."))
+        self.assertIn("world", explain.SAYING.sub(" ", "The ship sails around the world."))
+
     def test_every_picture_is_laid_next_to_its_line(self):
         """The film about the egg of a griffin talked about a nest and showed an egg with legs."""
         lines = [{"may": {"egg", "griffin"}, "named": ["griffin", "egg"], "props": ["egg"], "plan": ("cracks open", "egg", ""), "when": "cracks"},

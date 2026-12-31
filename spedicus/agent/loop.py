@@ -11,7 +11,7 @@ import threading
 from collections import Counter
 from pathlib import Path
 
-from . import guard, personality, progress, styles, web
+from . import explain, guard, personality, progress, styles, web
 from .llm import ModelError
 from .tools import NOTHING, SHELL, WINDOWS
 
@@ -370,6 +370,7 @@ class Agent:
             return
         self.toolbox.stopping.clear()
         self.toolbox.asked, self.toolbox.turn = text, self.toolbox.turn + 1
+        self.toolbox.earlier = next((m["text"] for m in reversed(self.shown) if m["role"] == "user" and explain.real_question(m["text"])), "")
         self.working, self.leaks, self.heard = True, guard.Leaks(), []
         try:
             yield from self._answer(text, think, aloud)

@@ -76,7 +76,7 @@ it goes somewhere else. "nowhere" is a bright background, for a number or an ide
 - "f_feels": their face.
 - "g_thing": the thing that the line is about.
 - "h_thing_does": what happens to the thing: falls (from above), flies in, grows, shrinks, shakes, spins, floats away, melts, multiplies, explodes, \
-burns, splashes, jumps, runs, breaks, cracks open, rolls, slides, heats up, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
+burns, splashes, jumps, runs, breaks, hangs (from above, on a rope), cracks open, rolls, slides, heats up, freezes, glows, goes dark, is built, goes in or comes out (of the other thing) or is cut open (to see what is inside or how it works). "sits" only if nothing happens to it.
 - "i_thing_feels": calm.
 - "j_size": how big the thing is: small, big or giant.
 - "k_camera": "close on thing" to look at it, "close on face" for a feeling, "zoom out" to show how many or how big, "zoom in" for a surprise, \
@@ -343,6 +343,21 @@ def headed(spans):
     return {a: b for a, b in pairs.items() if sum(q[2] == a for q in spans) == 1}
 
 
+SAYING = re.compile(r"\b(?:(?:in|of) the (?:whole |entire )?world|on earth|(?:by|at) heart|a piece of cake|on the other hand|keeps? an eye (?:on|out)|in the blink of an eye|(?:a|one) ton of)\b", re.I)
+
+
+def unseen(say, names, topic=()):
+    """Which of these things a line names although they are not in its picture. topic: headed() of the question of the film."""
+    gone = set()
+    for name in filter(None, names):
+        word = re.escape(one(shorts.bare(name).split()[-1]))
+        if re.search(rf"\b{word}(?:e?s)? (?:is|was|are|were) (?:missing|gone|not there|nowhere)\b", say, re.I):  # "Only the griffin was missing."
+            gone.add(name)
+        elif name in topic and re.search(rf"\b{word} {re.escape(one(topic[name].split()[-1]))}", say, re.I) and len(re.findall(rf"\b{word}(?:e?s)?\b", say, re.I)) == 1:
+            gone.add(name)  # In a film about a griffin egg, the egg is seen. The griffin has its own picture, when the film tells about it.
+    return gone
+
+
 def at_place(say, name):
     """Whether a line names a thing only as the place where something is: "dug from the mountains"."""
     word = re.escape(one(shorts.bare(name).split()[-1]))
@@ -454,13 +469,19 @@ def where(say, old=False):
     return "old town" if old and place == "street" and not re.search(r"\b(today|now|these days|your)\b", say, re.I) else place
 
 
+# "An egg as big as your head hangs there": the comparison ends before what the egg does.
+AFTER = re.compile(r"(\s*\bas \w+ as (?:an?|the|your|my|his|her|our|their) .*?)(\s(?:hangs?|hung|sits?|stands?|lies|lay|falls?|fell|rolls?|lands?|is|was|are|were|and|but)\b.*)", re.I)
+
+
 def plain(say):
     """(a line without its comparisons, the comparisons). "It hums like a bear" is about what hums, not about a bear.
     What somebody only believes has to be seen all the same: "You'd think it burns like a candle"."""
     if BELIEF.match(say):
         return say, ""
-    left = COMPARED.sub("", say).strip()
-    return (left, " ".join(COMPARED.findall(say))) if len(left.split()) > 2 else (say, "")
+    parts = [(AFTER.fullmatch(m) or [m, m, ""]) for m in COMPARED.findall(say)]
+    ends = iter(parts)
+    left = COMPARED.sub(lambda m: next(ends)[2], say).strip()
+    return (left, " ".join(p[1] for p in parts)) if len(left.split()) > 2 else (say, "")
 
 
 # "Make a video about an education prompt you choose": the model then made one about the words "education prompt".
@@ -486,6 +507,27 @@ def card_of(topic):
 def left_to_him(asked):
     """Whether the user left the topic to him altogether: they say so and name nothing. "Any animal" is a wish, and what the model made of it stays."""
     return bool(CHOICE.search(asked)) and not {w for w in stories.telling(CHOICE.sub(" ", asked)) if not w.isdigit()} - VAGUE
+
+
+ASKS = (r"(?:how(?! about)|why(?! not| don'?t (?:you|we))|when|where|who|what(?! (?:if|about))|which)\b")
+QUESTION = re.compile(rf"\b({ASKS}[^.!?\n]{{8,200}}\?)", re.I)
+UNMARKED = re.compile(rf"\bvideo\b(?: about| on| of| with| for me| that (?:tells|explains|shows)| explaining| telling| showing| called|[\s:,.\"-])*\b({ASKS} (?:[\w'-]+ ){{0,3}}?(?:did|do|does|is|are|was|were|can|could|has|have|had|would|will)\b[^.!?\n]{{4,200}})", re.I)
+BESIDES = re.compile(r",? (?:but|instead|please|and make|(?:in|with) (?:the|an?|your|my) (?:[\w-]+ ){1,4}(?:style|look|version)|in \d+ seconds)\b.*", re.I | re.S)  # How it should be made is no part of the question.
+INVENTED = re.compile(r"\b(cartoons?|funny|fun|joke|silly|story|stories|tale|made[- ]?up|make up|invent\w*|imagin\w*|pretend|skit|act(?:s|ed|ing)? (?:it )?out|in this town)\b", re.I)
+
+
+def real_question(asked):
+    """The question about the world that the user wants a video on, or "". Not if they ask for a cartoon or a story."""
+    found = not INVENTED.search(asked) and (QUESTION.search(asked) or UNMARKED.search(asked))
+    return BESIDES.split(found[1].strip().rstrip("?"))[0].strip() + "?" if found else ""
+
+
+AGAIN = re.compile(r"\b(again|same|instead|re-?do|re-?make|another (?:one|try|version)|(?:make|do|try|film) (?:it|that|this)|this time|but (?:in|with))\b", re.I)
+
+
+def same_again(asked, earlier):
+    """The question of the video before, when the user wants that one once more, such as in another style. Otherwise ""."""
+    return real_question(earlier) if AGAIN.search(asked) and not INVENTED.search(asked) else ""
 
 
 UP_TO_YOU = re.compile(r"\W*(?:(?:your|my|own|an?|any|some|new|good) )*(?:ideas?|choice|anything|whatever|surprise(?: me)?|something|random|topic)?(?: (?:you|of|own|your|like|want|choice|interesting|cool|fun|good))*\W*", re.I)
@@ -1134,7 +1176,7 @@ class Film(cartoon.Cartoon):
         self.box.tell("5. Choosing the props.")
         listed = "\n".join(f"{n}. {l['say']}" for n, l in enumerate(lines, 1))
         made = self.ask(THINGS, f"The film is about: {self.topic}\n\nThe {len(lines)} lines:\n{listed}", PROPS)
-        cast, animals, told = {}, art.subjects(self.topic), [plain(l["say"]) for l in lines]
+        cast, animals, told = {}, art.subjects(self.topic), [(SAYING.sub(" ", say), like) for say, like in (plain(l["say"]) for l in lines)]  # "The rarest thing in the world" brings no globe.
         whole = " ".join([self.topic, *(say for say, _ in told)])
         # A film about a fridge shows a fridge. It plays where that stands, unless the lines themselves go to several places.
         named = [built(say) for say, _ in told]
@@ -1221,12 +1263,17 @@ class Film(cartoon.Cartoon):
                     names[n].append(name := called(emoji).split()[0])
                     there[n, name] = seen(name, say)
         drew = {(n, w): seen(w, so_far[n]) for n, row in enumerate(boards) for w in row}
+        about = self.question or self.topic
+        topic = headed(self.spans(about, {q[2] for q in standing(about)}))
 
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
             own = [thing for a, b, thing in sorted(standing(say)) if shorts.bare(say).split()[a:b] != ["heat"]]
             own = list(dict.fromkeys(n for n in [*own, *(there.get((number, w), "") for w in names[number]), *(q[2] for q in self.spans(say, cast) if q[2] in self.drawn)] if n and fetched(n)))
             if parts := self.star and MIXED.search(say):  # "It is half eagle and half lion": that is one griffin, and no eagle beside a lion.
                 own = [self.star, *(n for n in own if n != self.star and not says(parts[0], n))]
+            gone = unseen(say, dict.fromkeys([*own, *drew.values(), self.star]) if own else (), topic)
+            own = [n for n in own if n not in gone] or own
+            gone -= set(own)
             line["named"] = own
             wanted = [e for t in (made["lines"][number] if number < len(made["lines"]) else []) for e in art.EMOJI.findall(t) if not PERSON.match(e)][:2]
             # "Like a dog that barks" brings no dog. It would lie beside the phone for one picture, and be gone in the next.
@@ -1236,18 +1283,18 @@ class Film(cartoon.Cartoon):
             # Only what the film talks about, never what a word of it brings to mind.
             chosen = [e for e in [*art.cast(wanted, say, animals), *([] if solid else filter(None, [art.by_name(show)]))] if says(whole, called(e)) or e in animals]
             pairs = ([(solid, "")] if solid else []) + [(built(called(e)) or called(e), e) for e in chosen]
-            first = [built(show)] if built(show) in own else []  # What the line is about goes before what else it names.
+            first = [built(show)] if built(show) in own and built(show) not in gone else []  # What the line is about goes before what else it names.
             if not built(show) and not any(says(show, name) for name, _ in pairs) and (new := learned(wordbook.tidy(show), say)):
                 pairs.insert(0, (new, ""))
-                first = [new]
-            found = dict.fromkeys(name for name, emoji in pairs if fetched(name, emoji) and not (parts and name != self.star and says(parts[0], name)))
+                first = [new] if new not in gone else []
+            found = dict.fromkeys(name for name, emoji in pairs if name not in gone and fetched(name, emoji) and not (parts and name != self.star and says(parts[0], name)))
             # The one that the film is about comes first where it is named, or where nothing is. Otherwise the picture shows what is told, and not the same egg again.
             named = own or any(says(say, name) for name in found)
-            mine = [n for n in dict.fromkeys(drew[number, w] for w in boards[number]) if n and n not in own and fetched(n)]
+            mine = [n for n in dict.fromkeys(drew[number, w] for w in boards[number]) if n and n not in own and n not in gone and fetched(n)]
             if not named and mine and not say.endswith("?"):  # "It pushes them until they get hot" names nothing, and his storyboard knows what "it" is.
                 line["props"] = list(dict.fromkeys([*mine, *([self.star] if self.star else [])]))
                 continue
-            lead = [self.star] if self.star and (not named or self.star in own or say.endswith("?")) else []
+            lead = [self.star] if self.star and self.star not in gone and (not named or self.star in own or say.endswith("?")) else []
             line["props"] = list(dict.fromkeys([*lead, *first, *own, *found, *mine])) or ([self.star] if self.star else [])
         self.happens(lines, cast)
         return cast
@@ -1376,7 +1423,7 @@ class Film(cartoon.Cartoon):
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.
         shot["shout"] = number[0].strip() if number and len(number[0]) <= 8 else ""
         shot["year"] = bool(YEAR.search(say)) and re.fullmatch(r"1\d{3}|20\d\d", shot["shout"]) is not None
-        if shot["thing_does"] in SILLY or shot["thing_does"] == "floats away" and not re.search(r"\b(float|ris|rose|fl[iy]|flew|drift|lift|carr|blow)", line["say"], re.I):
+        if shot["thing_does"] in SILLY or shot["thing_does"] == "hangs" and not storyboard.WHOLE["hangs"].search(line["say"]) or shot["thing_does"] == "floats away" and not re.search(r"\b(float|ris|rose|fl[iy]|flew|drift|lift|carr|blow)", line["say"], re.I):
             shot["thing_does"] = "sits"  # A house stays where it is.
         if shot["thing_does"] in LOUD and not re.search(LOUD[shot["thing_does"]], line["say"], re.I):
             shot["thing_does"] = "sits"  # Warm gas does not set a fridge on fire.

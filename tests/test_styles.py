@@ -34,6 +34,10 @@ class StyleTests(Base):
         for said, title in (("Make a 30 second video about bees in the neon sign style", "Neon sign"), ("make a video in watercolor about rain", "Watercolor"), ("a chalkboard style video on gravity", "Chalkboard"),
                             ("Make a video about how paper is made", None), ("why do balloons pop?", None), ("a video about stained glass", None), ("a video about people in shadows", None)):
             self.assertEqual((styles.wanted(said) or {}).get("title"), title, said)
+        for said in ("do the medieval one", "medieval please", "use medieval", "make it medieval", "make it look medieval", "make a medieval video about griffins", "in the midevil style", "do it in the medival version", "I want the medieval book"):
+            self.assertEqual((styles.wanted(said) or {}).get("title"), "Medieval book", said)
+        for said in ("make a video about medieval knights", "make a video about a paper boat", "make a video about clay pots", "how do I use glass?", "do you want a balloon", "a video about using a pencil"):
+            self.assertIsNone(styles.wanted(said), said)
 
     def test_the_words_on_the_film_match_its_style(self):
         voice = [{"lasts": 2.0, "pauses": []}]
@@ -65,6 +69,45 @@ class StyleTests(Base):
                 films = []
                 self.box.run("make_cartoon", {"idea": "burnt toast", **args})
             self.assertEqual(films[0].toon, toon, (asked, args))
+
+    def test_a_real_question_gets_a_video_with_facts(self):
+        real = explain.real_question
+        for asked in ("make a video How did people get hold of a griffin egg?", "Make me a video about how did people get hold of a griffin egg", "how did people get hold of a griffin egg? Make a video.",
+                      "Make the same type of video with how did people get hold of a griffin egg, but instead in the medieval style.", "make a video about how did people get hold of a griffin egg in the medieval book style"):
+            self.assertEqual(real(asked).lower(), "how did people get hold of a griffin egg?", asked)
+        self.assertEqual(real("Make a video: why was the Great Wall of China built?"), "why was the Great Wall of China built?")
+        for asked in ("make a funny cartoon: why does my cat hate me?", "make a video about a goat who eats the homework", "how about a video with a duck?", "make a video, what if the moon fell down?",
+                      "a cartoon about toast", "make a video about when I burned the toast and mom came home", "In this town, everybody asks: who took the milk?"):
+            self.assertEqual(real(asked), "", asked)
+        self.box.asked = "make a video How did people get hold of a griffin egg?"
+        with mock.patch.object(self.box, "make_short", return_value="facts") as short, mock.patch.object(cartoon.Cartoon, "make") as made:
+            self.assertEqual(self.box.make_cartoon("You steal an egg at school"), "facts")
+        self.assertEqual(short.call_args[0][0], "How did people get hold of a griffin egg?")
+        made.assert_not_called()
+
+    def test_the_style_the_user_names_is_never_lost(self):
+        """Whichever maker, look or style the model picks, the film is in the style that the user named."""
+        again, before = "Make the same type of video, but instead in the medieval style.", "make a video How did people get hold of a griffin egg?"
+        question = before[13:]
+        for asked, earlier, tool, args, topic in (
+                ("Make the same type of video with how did people get hold of a griffin egg, but instead in the medieval style.", "", "make_cartoon", {"idea": "a school egg"}, question[0].lower() + question[1:]),
+                (again, before, "make_cartoon", {"idea": "a school egg"}, question),
+                ("make a video about burnt toast in the medieval style", before, "make_cartoon", {"idea": "burnt toast"}, "burnt toast"),
+                ("make a funny cartoon about toast in the medieval style", "", "make_cartoon", {"idea": "burnt toast"}, "burnt toast"),
+                (again, before, "make_short", {"topic": "griffin eggs", "style": "Super toon"}, "griffin eggs"),
+                (again, before, "make_short", {"topic": "griffin eggs", "style": "Clay"}, "griffin eggs"),
+                (again, before, "make_short", {"topic": "griffin eggs", "look": "icons"}, "griffin eggs")):
+            self.box.asked, self.box.earlier, films = asked, earlier, []
+            with mock.patch.object(explain.Film, "make", autospec=True, side_effect=lambda film, *a, **k: films.append((film, a[0])) or (self.root, {"title": "T", "lines": []}, 30)), \
+                    mock.patch.object(cartoon.Cartoon, "make") as made:
+                getattr(self.box, tool)(**args)
+            made.assert_not_called()
+            self.assertEqual((films[0][0].style["title"], films[0][1]), ("Medieval book", topic), (asked, args))
+
+    def test_the_last_question_is_kept_for_the_same_video_once_more(self):
+        self.assertEqual(explain.same_again("do it again in the medieval style", "make a video: why do cats purr?"), "why do cats purr?")
+        for asked in ("make a video about a goat", "make it again as a funny cartoon"):
+            self.assertEqual(explain.same_again(asked, "make a video: why do cats purr?"), "")
 
     def test_without_a_wish_the_styles_take_turns(self):
         with tempfile.TemporaryDirectory() as home:

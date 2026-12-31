@@ -31,14 +31,21 @@ def find(text):
                         key=lambda s: max(len(n) for n in names(s) if re.search(rf"\b{re.escape(n)}\b", said)))
 
 
+SLIPS = [(re.compile(r"\b(midevil|mid-?evil|medival|mideval|midieval|medeival|mediaeval|medevil|medievil)\b"), "medieval"), (re.compile(r"\bwater ?colou?r(s|ed)?\b"), "watercolor")]
+
+
 def wanted(text):
     """The style that the user asks for in a whole message, or None. A film about paper is no film made of paper."""
     said, found = plain(text), []
+    for slip, right in SLIPS:  # As people write it, and as his ears write it down.
+        said = slip.sub(right, said)
+    own = r"(?:(?:an?|the|my|your|old|real) )*"
     for style in ALL[1:]:
         for name in names(style):
             n = re.escape(name)
-            if re.search(rf"\b{n} (art )?(style|look|version|animation)\b|\b(in|made (out )?of|made (from|with)|drawn (as|like|in|with)|looks? like|style of|styled? (like|as)) "
-                         rf"((an?|the|my|your|old|real) )*{n}\b", said):
+            if (re.search(rf"\b{n} (?:art )?(?:style|look|version|animation|format|theme)\b|\b(?:in|made (?:out )?of|made (?:from|with)|drawn (?:as|like|in|with)|looks? like|style of|styled? (?:like|as)) {own}{n}\b", said)
+                    or re.search(rf"\b(?:make|do|try|draw|film|have) (?:it|this|that|one) (?:again |look |all |more )*{own}{n}$|\b(?:use|try|pick|choose) {own}{n}(?: one| book| please)?$|\b(?:make|do|try|use|want|pick|choose) {own}{n} (?:one|book)\b|^{n}(?: one| please)?$", said)
+                    or style["id"] == "manuscript" and re.search(rf"\b{n} (?:short|video|film|clip)\b", said)):  # "A paper video" may be about paper.
                 found.append((len(name), style["id"], style))
     return max(found, key=lambda f: f[:2])[2] if found else None
 
