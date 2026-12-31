@@ -49,6 +49,12 @@ class FormTests(unittest.TestCase):
         self.assertEqual((got[1]["weight"], got[2]["bend"], got[2]["ground"], got[2]["form"], len(got[2]["palette"])), (0, 1, "#ABCDEF", "tall", 7))
         self.assertEqual(self.run_js("FORM.take(undefined);FORM.take(null);return [FORM.of('x'),FORM.of(undefined),FORM.of('toString')]"), [None] * 3)
 
+    def test_a_line_that_turns_back_on_itself_stays_where_it_is(self):
+        far = self.run_js("""const far=[],P=CanvasRenderingContext2D.prototype,was=P.arcTo;FORM.take({r:{form:'round',bend:.3}});let made;P.arcTo=function(x,y,X,Y,r){const p=made[made.findIndex(q=>q[0]==x&&q[1]==y)-1]||made.at(-1),A=Math.hypot(p[0]-x,p[1]-y),E=Math.hypot(X-x,Y-y),t=Math.acos(Math.max(-1,Math.min(1,((p[0]-x)*(X-x)+(p[1]-y)*(Y-y))/(A*E||1))));if(r)far.push(r/Math.tan(t/2)/Math.min(A,E));return was.call(this,x,y,X,Y,r)};
+          return (()=>{const f=(l)=>{made=l;FORM.use('r',1);c.beginPath();l.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.fill();FORM.use()};for(const e of [0,1e-4,.01,.3,4,60])f([[0,0],[100,0],[20,e],[-40,50]]);return far.concat(far.length)})()""")
+        self.assertGreater(far[-1], 6)
+        self.assertTrue(all(v < .5 for v in far[:-1]), far)  # The rounding begins on the line itself, and not somewhere outside of the picture.
+
     def test_without_a_design_nothing_changes(self):
         got = self.run_js("""const p=CanvasRenderingContext2D.prototype,was=NAMES.map(n=>p[n]),look={},d={pic:1},g={S:9},v={lean:.1};FORM.use('crayon',1);FORM.use('',2);const shots=[{},{cut:'fade',look:'crayon'},{cut:'wipe'}];FORM.plan(shots);
           FORM.over(shots[1],0,1,2);FORM.before(shots[1],0,2,()=>{throw Error('drawn')});const f=()=>1;

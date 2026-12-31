@@ -79,7 +79,7 @@ class StudioTests(unittest.TestCase):
                 own[f"own-{v}-{n}"] = {**PLAIN, "mark": mark, "surface": words("surface")[n % 10], "line": words("line")[n % 8], "light": words("light")[(n + v) % 6], **dict.fromkeys(("size", "turn", "weight", "depth", "wear", "hold_to"), v)}
         own |= {"own-none": None, "own-empty": {}, "own-list": [1], "own-black": {**PLAIN, "palette": ["#000000"] * 3, "ground": "#000000", "line_color": "#000000"},
                 "own-wrong": {"surface": "constructor", "mark": "__proto__", "line": "toString", "light": 5, "size": "1);", "turn": None, "depth": -5, "wear": 9e99, "palette": ["red", "#12"], "ground": "x"}}
-        files = "".join(f'<script src="{(STAGE / name).as_uri()}.js"></script>' for name in ("people", "stage", "hair", "face", "body", "puppet", "rooms", "animals", "paints", "studio", "brush"))
+        files = "".join(f'<script src="{(STAGE / name).as_uri()}.js"></script>' for name in ("people", "form", "stage", "hair", "face", "body", "puppet", "rooms", "animals", "paints", "studio", "brush"))
         page = f"""<!doctype html><meta charset="utf-8"><body>{files}<pre id="said"></pre><script>const own={json.dumps(own)},wrong=[];cv.width=108;cv.height=192;try{{STUDIO.take({{...own,watercolor:{{}}}});brush.must=true;area(0,0,108,192,'#ccaa88');brush.behind();
 for(const id in own)try{{brush.over(id,1,'x')}}catch(e){{wrong.push(id+' '+e)}}}}catch(e){{wrong.push(String(e))}}document.getElementById('said').textContent='@@'+JSON.stringify([Object.keys(PAINTS).filter(n=>n.startsWith('own-')).length,wrong,'help' in PAINTS.watercolor])+'@@'</script>"""
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:

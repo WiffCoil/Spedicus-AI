@@ -371,6 +371,19 @@ class ArtistTests(Base):
         self.assertEqual([p.name for p in one], [f"still-{n}.jpg" for n in jobs[1]["stills"]])
         self.assertNotEqual(plain[0], one[0])
 
+    def test_he_borrows_from_his_other_tries_what_the_idea_leaves_open(self):
+        one = artist.defaults({"mark": "scales", "light": "flat", "line": "seam", "border": "none", "surface": "stone", "palette": ["#101820", "#7a1fa2", "#18c0a0", "#ffd0e8"], "ground": "#d8f0c0"})  # Like nothing that he knows.
+        two = artist.defaults({**one, "mark": "dots", "light": "relief", "depth": .8, "border": "arch", "line": "none"})
+        him = artist.Artist(self.box, None, None, None, random.Random(1), None)
+        him.others, him.fixed = [(3, (two, None, {"legible": .8, "color": .8, "calm": .8, "faults": []}))], {"mark"}
+        found = him.loans(one, [])
+        self.assertEqual({w for w, _ in found}, {"borrowed the light of try 3", "borrowed the frame of try 3"})  # The marks are what the idea is about, and that there is no line is nothing to borrow.
+        lit = dict(found)["borrowed the light of try 3"]
+        self.assertEqual((lit["light"], lit["mark"], lit["line"]), ("relief", "scales", "seam"))
+        self.assertEqual([w for w, _ in him.loans(one, ["borrowed the light of try 3"])], ["borrowed the frame of try 3"])
+        him.others[0][1][2]["faults"] = ["busy: Too much is going on."]
+        self.assertEqual(him.loans(one, []), [])
+
 
 if __name__ == "__main__":
     unittest.main()

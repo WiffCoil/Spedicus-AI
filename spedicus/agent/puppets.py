@@ -16,7 +16,7 @@ from . import addons, paint
 STAGE = Path(__file__).with_name("stage")
 READY = STAGE / "folk"
 SIDE = 1024
-DRAW = """<!doctype html><meta charset="utf-8"><body><script src="people.js"></script><script src="stage.js"></script><script src="hair.js"></script><script src="face.js"></script>
+DRAW = """<!doctype html><meta charset="utf-8"><body><script src="people.js"></script><script src="form.js"></script><script src="stage.js"></script><script src="hair.js"></script><script src="face.js"></script>
 <script src="body.js"></script><script>{
 const look=LOOK,back='BACK',SIDE=1024,calm={eyes:'open',mouth:'flat',look:[0,0],t:0};cv.width=cv.height=SIDE;
 c.fillText=c.strokeText=()=>{}; // Numbers on clothes would be painted wrong.

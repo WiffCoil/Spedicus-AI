@@ -10,7 +10,7 @@ from pathlib import Path
 from spedicus.agent import cartoon
 
 STAGE = Path(cartoon.__file__).with_name("stage")
-PARTS = ("people", "stage", "hair", "face", "body", "puppet", "rooms", "play")
+PARTS = ("people", "form", "stage", "hair", "face", "body", "puppet", "rooms", "animals", "paints", "studio", "brush", "play")
 SHOT = {"place": "park", "night": False, "who": "mom", "does": "stands", "feels": "happy", "thing": "", "thing_does": "sits", "thing_feels": "calm", "size": "big", "camera": "push in", "when": "", "shout": "", "alive": False,
         "speaker": "narrator", "also": ""}
 EMPTY = {"with": "", "with_does": "", "with_feels": "", "enters": "", "leaves": "", "cut": "", "caption": ""}

@@ -333,6 +333,8 @@ CURES = {
 # When nothing is wrong, he goes further, one step after another, until a step costs too much.
 BOLD = [("held everything more strictly to its few colors", lambda d: _by(d, hold_to=.35)), ("made the light and the shadows much stronger", lambda d: _by(d, depth=.45)), ("made the marks larger", lambda d: _by(d, size=.3)), ("bent the shapes more", lambda d: {"form": "wavy" if d["form"] == "true" else d["form"], "bend": d["bend"] + .35}),
         ("made the lines heavier", lambda d: {"weight": d["weight"] + (.3 if d["line"] != "none" else 0)}), _STRONG, ("let the marks lie more wildly", lambda d: _by(d, turn=.3))]
+# What can go over from one try into another: what belongs together goes together.
+LOANS = {"light": ("light", "depth"), "lines": ("line", "weight", "line_color"), "marks": ("mark", "size", "turn"), "way to build people": ("form", "bend"), "ground": ("surface", "ground", "wear"), "frame": ("border", "change")}
 SAY = {"face": "eyes and mouths are not clear enough", "actors": "the people do not stand out", "text": "the words would be hard to read on it", "muddy": "light and dark are too close together", "dark": "it is too dark", "pale": "it is too pale", "busy": "it is too restless", "flicker": "it flickers", "clash": "the colors fight each other",
        "dull": "the colors are dull", "weak": "one hardly sees that it is a style", "copy": "it looks too much like something that I know"}
 WISHES = {"clearer outlines": "actors", "lighter": "dark", "darker": ("made everything darker", lambda d: {"palette": [shift(c, -.07) for c in d["palette"]], "ground": shift(d["ground"], -.08)}), "stronger colors": "dull", "quieter colors": "clash", "calmer": "busy", "bolder": "weak",
@@ -854,9 +856,14 @@ class Artist:
             elif not (wish == "nothing" and used):
                 self.write("So I go further with it, as far as it can bear.")
                 bold = [(words, new) for words, change in BOLD if words not in used and (new := readable({**best[0], **change(best[0])})) != best[0] and self.fresh(new) >= NEAR * .8]
-                plans = self.dice.sample(bold, min(len(bold), 2))
-                if len(plans) < 2 or self.dice.random() < .3:
-                    plans[1:] = [("changed a few smaller things by dice", self.renew(self.corner(best[0])))]
+                self.dice.shuffle(bold)
+                plans = self.loans(best[0], used)[:2]  # One small step is hardly seen. What worked in another try changes the whole picture.
+                if len(bold) > 1:
+                    (one, first), (two, _) = bold[:2]
+                    both = readable({**first, **dict(BOLD)[two](first)})
+                    plans.append((f"{one} and {two}", both if self.fresh(both) >= NEAR * .8 else first))
+                if len(plans) < 2:
+                    plans.append(("changed a few smaller things by dice", self.renew(self.corner(best[0]))))
         for kind in 2 * [*bad, *([wish] if WISHES.get(wish) else [])]:  # For a single fault he tries two remedies side by side.
             if len(plans) < 2 and (plan := self.cure(kind, best[0], [*used, *(w for w, _ in plans)])):
                 plans.append(plan)
@@ -874,7 +881,24 @@ class Artist:
                        + (f" ({_points(new)}; before it was {_points(best)})." if abs(gain) > .01 else "."))
             if better:
                 best = new
+                if words.startswith("borrowed"):
+                    self.goal = new[0]  # The idea has grown, and what comes next is held against this one.
         return best
+
+    def loans(self, design, used):
+        """What he can borrow from his other rough tries, the most telling first: [(what he did in words, the changed design)]. What the idea is about stays."""
+        found = []
+        for number, (other, _, report) in self.others:
+            for name, fields in LOANS.items():
+                words = f"borrowed the {name} of try {number}"
+                if words in used or {*fields} & self.fixed or other[fields[0]] == design[fields[0]] or other[fields[0]] in ("none", "flat", "true") or faults(report):
+                    continue
+                new = readable({**design, **{k: other[k] for k in fields}})
+                if self.fresh(new) >= NEAR * .8:
+                    found.append((character(new) + .5 * apart(new, design) + self.dice.uniform(0, .1), words, new))
+        found.sort(key=lambda f: -f[0])
+        first = found[:1]
+        return [f[1:] for f in first + [f for f in found[1:] if f[1].split(" of ")[0] != first[0][1].split(" of ")[0]]]
 
     def value(self, trial):
         """How good a try is, how near to the idea, how much character it has and how new it is. Without eyes he knows that only from the words: bricks may be easier to see than bus tickets, but bus tickets were the idea."""
@@ -949,6 +973,7 @@ class Artist:
             first = second
         best = trials[first]
         self.write(f"Number {first + 1} is the one to go on with" + (", because it is nearest to the idea. What is wrong with it can be mended." if best[0] == self.goal and best is not max(trials, key=lambda t: score(t[2])) else "."))
+        self.others = [(n + 1, t) for n, t in enumerate(trials) if n != first]
         used, spent = [], time.monotonic() - self.started
         for n in range(1, ROUNDS + 1):
             if self.late(spent * .5):
