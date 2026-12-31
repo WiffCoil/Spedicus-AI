@@ -34,7 +34,7 @@ MADE = re.compile(r"\bI(?:['\u2019]ve| have)?(?: \w+ly| just| now| also| then)* 
 MISSING = ("[Automatic check, not from the user: you said you made {0}, but it is not in the current folder. "
            "If you put it somewhere else, tell the user the full path. If it was never made, make it now with a "
            "tool, or tell the user plainly that it was not done.]")
-LONG = {"study", "change_look", "find_picture", "learn_thing", "look_at", "make_short", "make_cartoon", "animate_story", "make_series", "make_picture", "write_story", "mend_story", "practise_writing", "enlarge_picture", "find_things", "make_page", "find_guide", "check_code", "post_video", "send_to_tiktok"}  # Tools that say how they are getting on.
+LONG = {"study", "invent_style", "change_look", "find_picture", "learn_thing", "look_at", "make_short", "make_cartoon", "animate_story", "make_series", "make_picture", "write_story", "mend_story", "practise_writing", "enlarge_picture", "find_things", "make_page", "find_guide", "check_code", "post_video", "send_to_tiktok"}  # Tools that say how they are getting on.
 LOOK_ONLINE = ("[Automatic check, not from the user: the user asked you to use the internet, and you have not done that. You are connected. "
                "Use web_search and then read_page now, or make_picture with look_up for a picture. If that is not what they meant, just say your answer again.]")
 UNSURE = re.compile(r"\b(I (do not|don['\u2019]t|didn['\u2019]t) (actually |really )?(know|have (any |specific |enough |reliable |current |up-to-date )*(information|knowledge|details|data))|I['\u2019]?m not (sure|certain|familiar|aware)|"
@@ -52,6 +52,8 @@ CONNECTED = ("[Automatic check, not from the user: that is not true. You are con
              "Do now what the user asked, with those tools. Do not say again that you cannot.]")
 FIND_OUT = ("[Automatic check, not from the user: you said that you do not know or are not sure, but you have the whole internet. If it is something that can be "
             "looked up, use web_search and then read_page now, and answer from what you find. If only the user can know it, just say your answer again.]")
+INVENT = ("[Automatic check, not from the user: they asked for an art style that does not exist yet, and nothing has been made. Do it now: if they want a film, call the tool for it, which invents the style by itself. "
+          "Otherwise call invent_style. If that is not what they meant, just say your answer again.]")
 PROTOCOL = """{0} leakage detected. Safety protocol 10 initiated.
 {1} I have stopped what I was doing and am turning myself off. \
 Start Spedicus again when you are ready."""
@@ -66,7 +68,7 @@ leave part of it for the user. Move and rename files only with move_files: a sli
 shell command can destroy them. Before you finish, look at the result and compare it with what was \
 asked. If anything is wrong, missing or lost, fix it or say so first. If something failed and the error does not say why, say that you do not know why. \
 Never make up a reason. Then say in a sentence or two what you did. Never claim something you have not done or seen. \
-For videos: {style_rule} Each art style has a title; show_styles shows them all.
+For videos: {style_rule} Each art style has a title; show_styles shows them all. You also invent styles of your own with invent_style, and keep them under a title.
 After changing a program, run it and report the output it really gave; never work out or guess \
 the output yourself.
 
@@ -353,6 +355,8 @@ class Agent:
             return LOOK_ONLINE
         if not looked and self.toolbox.online and UNSURE.search(text):
             return FIND_OUT
+        if not changed and not cut_off and not self.toolbox.private and styles.new_one(self.toolbox.asked) and not text.rstrip().endswith("?"):  # He only talked about it.
+            return INVENT
         if not changed:
             return CHECK if CLAIM.search(text) else None
         for name in MADE.findall(text):

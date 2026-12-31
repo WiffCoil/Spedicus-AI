@@ -98,13 +98,17 @@ def _words(what):  # The book of wordbook.py. Its pictures lie beside it, so no 
                                           and all(re.fullmatch(r"([\w-]+\.(png|seen))?", e[name]) for name in ("seen", "drawn")) for e in what)
 
 
+def _styles(what):  # The art styles that he invented. styles.py looks closer whenever it reads them.
+    return isinstance(what, list) and all(_texts(s, "id", "title") and re.fullmatch(r"own-[0-9a-f]{4,32}", s["id"]) and isinstance(s.get("design"), dict) for s in what)
+
+
 def _world(what):  # world.py looks closer, and puts a damaged world aside.
     return isinstance(what, dict)
 
 
 KNOWN = {r"memory\.json": _facts, r"boss\.json": _decisions, r"suggestions\.json": _suggestions, r"manner\.json": _manner,
          r"(feedback|actions|lessons)\.jsonl": "lines", r"world/[\w-]+\.json": _world, r"world/models/[\w-]+\.glb": "model",
-         r"words/words\.json": _words, r"words/[\w-]+\.(png|seen)": "picture"}
+         r"own-styles\.json": _styles, r"own-styles/own-[0-9a-f]+\.jpg": "picture", r"words/words\.json": _words, r"words/[\w-]+\.(png|seen)": "picture"}
 STARTS = {"model": (b"glTF",), "picture": (b"\x89PNG", b"\xff\xd8\xff", b"RIFF")}  # How such a file begins.
 
 
@@ -121,7 +125,7 @@ def _kind(name):
 
 def _ours(home):
     """The files of the home folder that belong in a save, by name."""
-    paths = [*home.glob("*.json*"), *home.glob("world/*.json"), *home.glob("world/models/*.glb"), *home.glob("words/*")]
+    paths = [*home.glob("*.json*"), *home.glob("world/*.json"), *home.glob("world/models/*.glb"), *home.glob("words/*"), *home.glob("own-styles/*")]
     return {name: p for p in paths if p.is_file() and _kind(name := p.relative_to(home).as_posix())}
 
 

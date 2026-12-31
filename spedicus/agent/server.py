@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import live, personality, transfers
+from . import live, personality, styles, transfers
 from .boss import Boss
 from .ear import Ear, EarError
 from .mouth import VOICES, Mouth
@@ -184,6 +184,12 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                                 f"max-width:34em;padding:0 20px'>{html.escape(text)}</p>".encode(), "text/html")
             elif url.path == "/api/schedule":
                 self._send(200, schedule.view())
+            elif url.path == "/api/styles":
+                self._send(200, self._styles_now())
+            elif url.path == "/api/styles/picture":
+                which = parse_qs(url.query).get("id", [""])[0]
+                file = next((styles.picture(agent.toolbox.home, s) for s in styles.own(agent.toolbox.home) if s["id"] == which), None)
+                self._send_file(file, Cache_Control="no-store") if file else self._send(404, {"error": "Not found"})
             elif url.path == "/file":
                 # Only files that Spedicus made and showed in a chat, or made for the schedule.
                 path = parse_qs(url.query).get("path", [""])[0]
@@ -285,6 +291,8 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                     return self._send(200, {})
                 except PostError as exc:
                     return self._send(400, {"error": str(exc)})
+            if self.path == "/api/styles":
+                return self._styles(data)
             if self.path in ("/api/facts", "/api/manner"):
                 try:
                     if self.path == "/api/manner":
@@ -379,6 +387,32 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
                     schedule.answer(data.get("id"), data["yes"])
                 self._send(200, schedule.view())
             except ValueError as exc:
+                self._send(400, {"error": str(exc)})
+
+        def _styles_now(self):
+            home = agent.toolbox.home
+            return {"invent": styles.habits(home)["invent"], "styles": [{**{k: s[k] for k in ("id", "title", "note", "idea", "liked")}, "made": str(s.get("made") or "")[:10], "picture": bool(styles.picture(home, s))} for s in reversed(styles.own(home))]}
+
+        def _styles(self, data):
+            """What the owner thinks of the art styles that he invented, and whether he may invent one by himself."""
+            if not self.headers.get("Origin"):
+                return self._send(403, {"error": "Only the owner can do this, on Spedicus's own page."})
+            from . import artist
+            try:
+                home, shelf = agent.toolbox.home, artist.Shelf(agent.toolbox.home)
+                if isinstance(data.get("invent"), bool):
+                    styles.set_habits(home, invent=data["invent"])
+                if "id" in data:
+                    style = next((s for s in styles.own(home) if s["id"] == data["id"]), None)
+                    if not style:
+                        raise ValueError("That art style is no longer there.")
+                    if data.get("forget") is True:
+                        shelf.remove(style["title"])
+                        (home / styles.PICTURES / f"{style['id']}.jpg").unlink(missing_ok=True)
+                    elif "liked" in data and (data["liked"] is None or isinstance(data["liked"], bool)):
+                        shelf.rate(style["title"], data["liked"])
+                self._send(200, self._styles_now())
+            except (ValueError, OSError) as exc:
                 self._send(400, {"error": str(exc)})
 
         def _update(self, data):

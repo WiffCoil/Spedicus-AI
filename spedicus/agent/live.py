@@ -44,7 +44,7 @@ class Reel:
         self.film, self.id, self.version = film, secrets.token_hex(16), 0
         self.state = "making"  # Then "whole" once all scenes are there and only the video is still made; at the end "done", "stopped" or "failed".
         self.lines, self.shots, self.spoken, self.scenes = [], [], {}, []
-        self.parts, self.things, self.puppets, self.people = [], {}, {}, {}  # A part is a voice, a thing or a person, and is fetched once by its number.
+        self.parts, self.things, self.puppets, self.people, self.own = [], {}, {}, {}, {}  # A part is a voice, a thing or a person, and is fetched once by its number.
         self.news, self.broken = threading.Condition(), False
 
     def _part(self, data, kind):
@@ -65,6 +65,7 @@ class Reel:
         for name, puppet in puppets.items():
             self._pack(self.puppets, name, puppet)
         self.people = {**self.film.crew_too, **(self.film.folk.own if self.film.folk else {})}
+        self.own = self.film.own_styles(self.shots)
         self._splice()
 
     @spared
@@ -108,7 +109,7 @@ class Reel:
         with self.news:
             if self.state == "making" and self.version == have:
                 self.news.wait(WAIT)
-            return {"version": self.version, "state": self.state, "scenes": self.scenes, "people": self.people,
+            return {"version": self.version, "state": self.state, "scenes": self.scenes, "people": self.people, "own": self.own,
                     "things": {name: number for name, (_, number) in self.things.items()}, "puppets": {name: number for name, (_, number) in self.puppets.items()}}
 
     def brief(self):

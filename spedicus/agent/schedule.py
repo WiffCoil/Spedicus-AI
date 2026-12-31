@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import explain, inspiration, series, shorts
+from . import explain, inspiration, series, shorts, styles
 from .youtube import WHO, PostError, read_post
 
 KINDS, SITES = ("short", "cartoon", "story", "series"), {"tiktok": "TikTok", "youtube": "YouTube"}
@@ -26,7 +26,7 @@ KEPT, TOPICS = 12, 40  # Finished videos shown in Settings, and old topics that 
 STATES = ("making", "waiting", "yes", "posting", "posted", "held", "failed")
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 USUAL = {"on": False, "days": [], "time": "18:00", "what": "", "kind": "short", "where": "tiktok", "who": "private", "first": FIRST,
-         "approved": 0, "failed": 0, "last": "", "note": "", "topics": [], "videos": []}
+         "fresh": False, "approved": 0, "failed": 0, "last": "", "note": "", "topics": [], "videos": []}
 IDEA = ("You choose what the next video of somebody's channel is about.", "The channel is about: {what}\nThese videos exist already:\n{had}\n\nChoose one new {kind}. "
         "It has to fit the channel and be about something else than the ones above. Write it in one plain sentence of at most 15 words.")
 CHOICE = {"type": "object", "properties": {"topic": {"type": "string"}}, "required": ["topic"]}
@@ -74,6 +74,8 @@ class Schedule:
         self.saved = copy.deepcopy(USUAL)
         try:
             found = json.loads(self.path.read_text(encoding="utf-8"))
+            if isinstance(found, dict):
+                found.setdefault("fresh", False)  # From before there were styles of his own.
             if not _sound(found):
                 raise ValueError
             self.saved = found
@@ -109,7 +111,7 @@ class Schedule:
                     except (PostError, OSError, ValueError):
                         pass
                 videos.append({**video, "title": title, "text": text, "site": SITES[video["where"]]})
-            return {**{k: saved[k] for k in ("on", "days", "time", "what", "kind", "where", "who", "first", "approved", "note")}, "videos": videos, "doing": self.doing,
+            return {**{k: saved[k] for k in ("on", "days", "time", "what", "kind", "where", "who", "first", "fresh", "approved", "note")}, "videos": videos, "doing": self.doing,
                     "next": self._next(), "series": self._titles(), "ready": {site: self._account(site).connected for site in SITES}, "online": self.agent.toolbox.online}
 
     def _titles(self):
@@ -143,7 +145,7 @@ class Schedule:
         if not isinstance(wish, dict):
             raise ValueError("Bad request")
         with self.lock:
-            new = {**self.saved, **{k: wish[k] for k in ("on", "days", "time", "what", "kind", "where", "who", "first") if k in wish}}
+            new = {**self.saved, **{k: wish[k] for k in ("on", "days", "time", "what", "kind", "where", "who", "first", "fresh") if k in wish}}
             if any(type(new[k]) is not type(USUAL[k]) for k in USUAL) or not _fits(new):
                 raise ValueError("Something in the schedule is not filled in right. Look at the days, the time and the number.")
             new["days"], new["what"] = sorted(set(new["days"])), " ".join(new["what"].split())[:300]
@@ -274,6 +276,7 @@ class Schedule:
         box = copy.copy(self.agent.toolbox)
         box.live, box.scheduled = None, True  # Nobody waits for these films in the chat.
         box.made, box.said, box.refused, box.wished, box.asked, box.turn, box.chat, box.tell = [], [], {}, {}, "", 0, None, self._tell
+        box.fresh = None
         return box
 
     def _tell(self, text):
@@ -329,9 +332,13 @@ class Schedule:
             finished = [v for v in saved["videos"] if v["state"] in ("posted", "held", "failed")]
             saved["videos"] = [v for v in saved["videos"] if v not in finished[:max(0, len(finished) - KEPT)]] + [video]
             what, kind, had = saved["what"], saved["kind"], saved["topics"][-TOPICS:]
+            fresh = saved["fresh"] or styles.new_one(what)  # "Sea animals, in a new art style each time" is about sea animals.
+            what = styles.without(what) if what else ""
+            what = "" if styles.new_one(what) else what
             self._save()
         self._tell("Choosing what it is about.")
         box = self._box()
+        box.new_style = fresh
         if not self._account(video["where"]).connected:  # Better now than after half an hour of work.
             return self._failed(video, f"{SITES[video['where']]} is not connected any more. Connect it again in Settings.")
         try:
