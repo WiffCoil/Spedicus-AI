@@ -491,6 +491,10 @@ Your choice is kept in the browser. To add a theme, add a line to `COLORS` in
 Click **Talk** and speak. After a short pause Spedicus writes down what you said, answers aloud and
 listens again. Click the same button to end, or stay quiet and it ends by itself.
 
+**Stop speaking** (or Esc) ends only his voice. He goes on with what he is doing, the whole answer is on the screen, and he
+listens again at once: what you say then he takes into account while he works. **Stop** ends the work itself. If you end the
+talk in the middle of a sentence, what you said so far is still sent.
+
 Above the message box a bar moves with the sound of your microphone. If it does not move, choose
 another microphone next to it. The page also says so if nothing at all comes in.
 

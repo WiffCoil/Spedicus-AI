@@ -156,6 +156,15 @@ class PageTests(ServerTests):
         self.assertEqual((self.agent.shown, self.agent.messages, self.agent.chats.list()), ([], [], []))
         self.assertRaises(ValueError, self.agent.back)
 
+    def test_his_voice_ends_without_his_work(self):
+        page = self.request("GET", "/")[1]
+        part = lambda start: next(line for line in page.splitlines() if line.startswith(start))
+        self.assertIn("$('quiet').onclick=quiet;", page)
+        self.assertNotIn("/api/stop", part("function quiet()"))  # Only the Stop button ends the work.
+        self.assertIn("/api/stop", part("$('stop').onclick"))
+        self.assertIn("hushed", part("function speak("))
+        self.assertIn("close_mic(true)", part("function end_talk()"))  # Half a sentence is sent, not lost.
+
     def test_things_he_made(self):
         kept, gone = self.root / "a.png", self.root / "b.png"
         kept.write_bytes(b"x")

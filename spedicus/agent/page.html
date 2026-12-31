@@ -124,7 +124,7 @@ body.private .box{border-style:dashed;border-color:var(--leaf)}body.narrow aside
 .meter{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--panel);border:1px solid var(--line);margin:12px 0 10px}.meter i{display:block}
 .key{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.88rem;color:var(--dim)}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
 i.ours{background:var(--leaf)}i.others{background:var(--dim)}i.may{background:var(--deep)}i.kept{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)}
-#hearing{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 6px 8px;font-size:.9rem;color:var(--dim)}#hearing.bad #heard{color:var(--bad)}.ear{flex:1;min-width:90px;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}.ear i{display:block;height:100%;width:0;background:var(--leaf);transition:width .06s}#mics{max-width:240px;font-size:.85rem;padding:4px 8px}
+#hearing{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 6px 8px;font-size:.9rem;color:var(--dim)}#hearing.bad #heard{color:var(--bad)}.ear{flex:1;min-width:90px;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}.ear i{display:block;height:100%;width:0;background:var(--leaf);transition:width .06s}#quiet{min-height:44px;padding:0 18px;font-weight:600}#mics{max-width:240px;font-size:.85rem;padding:4px 8px}
 #meet{width:min(520px,92vw)}</style>
 <script>
 // Runs before the page is drawn, so that it never flashes in the wrong colours.
@@ -148,11 +148,11 @@ paint();day.onchange=paint;
 <div id="talk"><header><button id="menu" class="quiet" type="button" aria-label="Show the chats"><svg class="i"><use href="#side"/></svg></button><h1 id="name"></h1><button id="newer" type="button" title="Get the newest Spedicus. Your chats and everything else stay." hidden>Update</button><div id="places" role="group" aria-label="Where to be"><button type="button" aria-pressed="true">Chat</button><button type="button" aria-pressed="false">World</button></div><button id="more" class="quiet" type="button" aria-label="More for this chat"><svg class="i"><use href="#dots"/></svg></button></header>
 <div id="moremenu" class="pop" popover><button id="rename" type="button">Name and folder</button><button id="export" type="button">Save this chat as a file</button><button id="bin" type="button">Delete chat</button><hr><button id="help" type="button">Keyboard shortcuts</button></div>
 <iframe id="world" title="Spedicus's world" hidden></iframe><main id="log" aria-live="polite"></main><button id="down" type="button" aria-label="Go to the newest message" hidden><svg class="i"><use href="#down1"/></svg></button>
-<form id="form"><div id="next" hidden><b>Next</b><span></span><button type="button">Change</button><button type="button">Remove</button></div><div id="hearing" hidden><span id="heard" role="status"></span><span class="ear"><i id="level_now"></i></span><select id="mics" aria-label="Microphone"></select></div>
+<form id="form"><div id="next" hidden><b>Next</b><span></span><button type="button">Change</button><button type="button">Remove</button></div><div id="hearing" hidden><span id="heard" role="status"></span><button id="quiet" type="button" title="He stops talking and goes on working (Esc)" hidden>Stop speaking</button><span class="ear"><i id="level_now"></i></span><select id="mics" aria-label="Microphone"></select></div>
 <div class="box"><textarea id="prompt" aria-label="Message" placeholder="Ask, or tell him what to make" autofocus></textarea>
 <div class="bar"><button id="plusb" type="button" title="Add a file or make something" aria-label="Add a file or make something"><svg class="i"><use href="#plus"/></svg></button><input id="files" type="file" multiple hidden>
 <select id="think" aria-label="Thinking" title="Thinking first gives better answers and takes longer"><option value="auto">Thinks when stuck</option><option value="always">Always thinks (slower)</option><option value="never">Never thinks (fastest)</option></select>
-<span class="gap"></span><button id="traffic" type="button" title="Downloads and uploads">Downloads</button><button id="talkto" type="button" aria-pressed="false" title="Talk with your voice"><svg class="i"><use href="#mic"/></svg> <span class="word">Talk</span></button><button id="stop" type="button" title="Stop (Esc)" hidden><svg class="i"><use href="#sq"/></svg> Stop</button><button id="send" title="Send (Enter)" aria-label="Send"><svg class="i"><use href="#up"/></svg></button></div></div><div id="info"></div></form>
+<span class="gap"></span><button id="traffic" type="button" title="Downloads and uploads">Downloads</button><button id="talkto" type="button" aria-pressed="false" title="Talk with your voice"><svg class="i"><use href="#mic"/></svg> <span class="word">Talk</span></button><button id="stop" type="button" title="Stop his work (Esc)" hidden><svg class="i"><use href="#sq"/></svg> Stop</button><button id="send" title="Send (Enter)" aria-label="Send"><svg class="i"><use href="#up"/></svg></button></div></div><div id="info"></div></form>
 <div id="makes" class="pop" popover><button id="addfile" type="button">Add a file or picture</button><hr></div></div>
 <div id="drop" hidden></div>
 <dialog id="made" aria-labelledby="mdt"><div class="top"><h2 id="mdt">Things he made</h2><button type="button" data-shut>Close</button></div><div id="shelf"></div></dialog>
@@ -301,21 +301,21 @@ async function back(change){if(locked)return;const last=shown_now.findLast(m=>m.
 function line_up(text){const low=near();requestAnimationFrame(()=>low&&end());queued=text;$('next').hidden=!text;$('next').children[1].textContent=text}
 $('next').children[2].onclick=()=>{$('prompt').value=queued;line_up('');grow();$('prompt').focus()};$('next').children[3].onclick=()=>line_up('');
 // Something said while he works. He answers at once, and what is to be done he takes up at the next step.
-async function aside(text){const later=()=>line_up(queued?queued+'\n'+text:text);let b=null,all='',r;
-  try{r=await post('/api/aside',{message:text,private:secret})}catch(e){later();if(!answering)send();return}
+async function aside(text,aloud){const later=()=>line_up(queued?queued+'\n'+text:text);let b=null,all='',r;
+  try{r=await post('/api/aside',{message:text,private:secret})}catch(e){later();if(!answering){$('prompt').value=queued;line_up('');return send(aloud)}return}
   user(text,true);const wait=add('div','live');wait.innerHTML=octo('busy');wait.append(el('span','','Listening'));end();
   try{const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let rest='';
     for(;;){const{value,done}=await reader.read();if(done)break;const lines=(rest+value).split('\n');rest=lines.pop();
       for(const l of lines){const e=JSON.parse(l);if(e.type=='text'){wait.remove();b??=add('div','say');all+=e.text;show(b,all);end()}else if(e.type=='error'){wait.remove();add('div','note bad',e.text)}else if(e.type=='idle')later()}}
-    if(b)sign(b,all)}catch{}wait.remove();group=null;if(queued&&!answering){$('prompt').value=queued;line_up('');send()}}
-async function send(){const text=$('prompt').value.trim();if(!text)return;if(answering&&!talking){$('prompt').value='';grow();return aside(text)}if(locked)return;$('rate')?.remove();
+    if(b)sign(b,all);if(aloud&&talking)all.split(/(?<=[.!?:])\s|\n/).forEach(utter)}catch{}wait.remove();group=null;if(queued&&!answering){$('prompt').value=queued;line_up('');await send(aloud)}}
+async function send(aloud){const text=$('prompt').value.trim();if(!text)return;if(answering){$('prompt').value='';grow();return aside(text,aloud)}if(locked)return;hushed=talking&&!aloud;$('rate')?.remove();
   $('prompt').value='';grow();user(text);working(true);bubble=thought=tool=null;finished=false;wait=busy();
   try{const r=await post('/api/chat',{message:text,think:$('think').value,private:secret,aloud:talking});
     const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let rest='';
     for(;;){const{value,done}=await reader.read();if(done)break;const lines=(rest+value).split('\n');rest=lines.pop();lines.forEach(l=>handle(JSON.parse(l)))}
   }catch(err){handle({type:'error',text:err.message})}
   wait?.remove();wait=null;seal();settle();finish(false);if(finished&&!secret)rate();working(false);$('prompt').focus();if(document.hidden)tell_owner(said||'He is done.');await state().catch(()=>{});
-  if(queued&&finished&&!talking){$('prompt').value=queued;line_up('');send()}}
+  if(queued&&finished){$('prompt').value=queued;line_up('');send()}}
 $('form').onsubmit=e=>{e.preventDefault();send()};
 function grow(){const p=$('prompt');p.style.height='44px';p.style.height=Math.max(44,p.scrollHeight)+'px';try{sessionStorage.draft=secret?'':p.value}catch{}}
 $('prompt').oninput=grow;
@@ -351,7 +351,7 @@ let watching=false;async function watch(){if(watching)return;watching=true;
 $('traffic').onclick=()=>{$('moves').showModal();watch()};$('moveshut').onclick=()=>$('moves').close();
 $('addfile').onclick=()=>$('files').click();$('files').onchange=()=>{upload([...$('files').files]).then(()=>$('files').value='')};
 addEventListener('dragover',e=>{e.preventDefault();$('drop').hidden=!e.dataTransfer.types.includes('Files')||locked});addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true});addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;upload([...e.dataTransfer.files])});
-$('stop').onclick=()=>{hush();line_up('');post('/api/stop').catch(()=>{})};
+$('stop').onclick=()=>{quiet();line_up('');post('/api/stop').catch(()=>{})};
 const oops=e=>handle({type:'error',text:e.message});
 async function go(path,body){try{show_all(await(await post(path,body)).json());document.body.classList.remove('menu')}catch(e){oops(e)}}
 const fresh=folder=>go('/api/new',{folder}).then(()=>$('prompt').focus());
@@ -455,7 +455,7 @@ function narrow(on){document.body.classList.toggle('narrow',on);localStorage.nar
 $('fold').onclick=()=>{narrow(innerWidth>760);document.body.classList.remove('menu')};
 $('talk').onclick=()=>document.body.classList.remove('menu');
 onkeydown=e=>{const typing=/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName),open=document.querySelector('dialog[open],:popover-open');
-  if(e.key=='Escape'&&!open){if(document.body.classList.contains('menu'))document.body.classList.remove('menu');else if(answering)$('stop').click()}
+  if(e.key=='Escape'&&!open){if(document.body.classList.contains('menu'))document.body.classList.remove('menu');else if(!$('quiet').hidden)quiet();else if(answering)$('stop').click()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){e.preventDefault();narrow(false);if(innerWidth<=760)document.body.classList.add('menu');$('search').select();$('search').focus()}
   else if(e.altKey&&e.key.toLowerCase()=='n'){e.preventDefault();if(!locked)fresh('')}
   else if(e.key=='/'&&!typing&&!open){e.preventDefault();$('prompt').focus()}};
@@ -513,32 +513,36 @@ function status(s){shown_now=s.messages;voices(s.voices);tube(s.youtube);const c
 async function state(){const s=await(await fetch('/api/state')).json();status(s);return s}
 // Voice. "Talk" starts a spoken conversation: listen, answer aloud, listen again. His ears are on this PC; see ear.py.
 const mouth=window.speechSynthesis,lang=navigator.language||'en-US';
-let talking=false,mic=null,unsaid='',saying=0,quietly=()=>{},mute=false;
+let talking=false,mic=null,unsaid='',saying=0,quietly=()=>{},mute=false,hushed=false,cut=()=>{},talk=0;
 function talk_label(text){$('talkto').innerHTML=icon('mic')+' ';$('talkto').append(el('span',talking?'':'word',text));$('talkto').setAttribute('aria-pressed',talking)}
 function hearing(text,bad){$('hearing').hidden=!text;$('heard').textContent=text||'';$('hearing').classList.toggle('bad',!!bad)}
-function hush(){unsaid='';saying=0;turn++;playing?.pause();playing?.over?.();mouth?.cancel();quietly()}
+function loud(n){saying=n;$('quiet').hidden=!(n&&talking)}
+// Only his voice ends. He goes on working, the answer goes on on the screen, and he listens again at once.
+function quiet(){hushed=true;hush();cut()}
+$('quiet').onclick=quiet;
+function hush(){unsaid='';loud(0);turn++;playing?.pause();playing?.over?.();mouth?.cancel();quietly()}
 // His own voices are made on this PC, sentence by sentence; see mouth.py. The browser's voice is there if they do not work.
 let own=false,turn=0,line=Promise.resolve(),playing=null,choices={};const chosen=()=>localStorage.voice=='browser'||choices[localStorage.voice]?localStorage.voice:'willow';
 async function voiced(text,voice){const r=await post('/api/say',{text,voice});return r.headers.get('Content-Type').startsWith('audio')?r.blob():null}
 const play=sound=>new Promise((done,fail)=>{const a=playing=new Audio(URL.createObjectURL(sound));a.over=()=>{URL.revokeObjectURL(a.src);if(playing==a)playing=null;done()};a.onended=a.over;a.onerror=()=>fail(Error('The sound could not be played.'));a.play().catch(e=>e.name=='AbortError'?a.over():fail(e))});
-function say(text){const mine=turn,sound=voiced(text,chosen());sound.catch(()=>{});saying++;
+function say(text){const mine=turn,sound=voiced(text,chosen());sound.catch(()=>{});loud(saying+1);
   line=line.then(async()=>{if(mine!=turn)return;try{const s=await sound;if(mine!=turn)return;talk_label('Speaking… (end)');hearing('Speaking. He listens again when he is done.');if(s)await play(s)}
     catch(e){if(mine!=turn)return;if(own){own=false;add('div','note','His own voice did not work, so the browser speaks for him now. '+e.message)}utter(text)}
-    if(mine==turn&&saying&&!--saying)quietly()})}
+    if(mine==turn&&saying){loud(saying-1);if(!saying)quietly()}})}
 function voices(all){if(!all||$('voices').childElementCount>1)return;choices=all;
   for(const [name,[title,about]] of [...Object.entries(all),['browser',['Browser','The voice of this browser. Needs no download.']]]){const l=el('label'),i=el('input'),s=el('span');i.type='radio';i.name='voice';i.value=name;i.checked=name==chosen();i.onchange=()=>{localStorage.voice=name;own=talking&&name!='browser'};
     s.append(el('b','',title),about);l.append(i,s);if(name!='browser'){const b=button('Hear it',async()=>{b.disabled=true;b.textContent='One moment…';watch();try{hush();await play(await voiced('Hmm, okay. So this is me. I could talk to you like this all day... if you let me.',name))}catch(e){oops(e)}b.disabled=false;b.textContent='Hear it'});l.append(b)}$('voices').append(l)}}
 function utter(text){text=text.replace(/```[\s\S]*?(```|$)/g,' (code, shown on screen) ').replace(/https?:\/\/\S+/g,'a link').replace(/[*`#|_]+/g,' ').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();if(own&&/[\p{L}\p{N}]/u.test(text))return say(text);
   if(!mouth||mute||!/[\p{L}\p{N}]/u.test(text))return;const u=new SpeechSynthesisUtterance(text);u.lang=lang;
   const voices=mouth.getVoices().filter(v=>v.lang.slice(0,2)==lang.slice(0,2));u.voice=voices.find(v=>v.localService&&v.default)||voices.find(v=>v.localService)||voices[0]||null;
-  let begun=false;const over=()=>{if(u.over)return;u.over=true;if(saying&&!--saying)quietly()};saying++;u.onstart=()=>{begun=true};u.onend=over;
+  let begun=false;const mine=turn,over=()=>{if(u.over)return;u.over=true;if(mine==turn&&saying){loud(saying-1);if(!saying)quietly()}};loud(saying+1);u.onstart=()=>{begun=true};u.onend=over;
   // Some browsers have no voice and never say so. Then the answer is only on the screen, and the talk goes on.
   const dumb=()=>{if(!mute&&talking){mute=true;add('div','note','This browser has no voice to speak with, so his answers are on the screen. Chrome and Edge have one.')}over()};
   u.onerror=e=>/interrupted|canceled/.test(e.error)?over():dumb();
   const look=()=>setTimeout(()=>{if(begun||u.over)return;mouth.speaking&&saying>1?look():dumb()},6000);look();
   talk_label('Speaking… (end)');hearing('Speaking. He listens again when he is done.');mouth.resume();mouth.speak(u)}
 // Speak whole sentences as they arrive, but never the middle of a block of code.
-function speak(text,last){if(!talking||replaying)return;unsaid+=text;
+function speak(text,last){if(!talking||replaying||hushed)return;unsaid+=text;
   if(!last&&unsaid.split('```').length%2==0)return;
   const end=last?unsaid.length:Math.max(...[...unsaid.matchAll(/[.!?:]\s|\n/g)].map(m=>m.index+1),0);
   if(end){const now=unsaid.slice(0,end);unsaid=unsaid.slice(end);utter(now)}}
@@ -552,36 +556,38 @@ async function open_mic(id){close_mic();const how={echoCancellation:true,noiseSu
     $('level_now').style.width=mic?.take?Math.min(100,Math.max(0,100+20*Math.log10(loud+1e-6)*1.7))+'%':0;mic?.take?.(new Float32Array(s),loud)};
   const now=stream.getAudioTracks()[0],all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.deviceId!='communications');
   $('mics').replaceChildren(...all.map(d=>{const o=el('option','',d.label||'Microphone');o.value=d.deviceId;o.selected=d.deviceId==now.getSettings().deviceId;return o}))}
-function close_mic(){if(!mic)return;const m=mic;mic=null;m.node.onaudioprocess=null;m.stream.getTracks().forEach(t=>t.stop());m.sound.close();m.end?.()}
+function close_mic(keep){if(!mic)return;const m=mic;mic=null;m.node.onaudioprocess=null;m.stream.getTracks().forEach(t=>t.stop());m.sound.close();m.end?.(keep)}
 let swap=null;$('mics').onchange=()=>{localStorage.mic=$('mics').value;swap=open_mic(localStorage.mic).catch(no_mic)};
 function no_mic(e){end_talk();add('div','note bad',NOMIC[e.name]||'The microphone did not work: '+e.message)}
 // One turn of speaking: from the first loud moment until a pause. '' if nothing was said.
-function record(){return new Promise(done=>{const kept=[],step=2048/mic.sound.sampleRate;let time=0,quiet=0,run=0,on=false,floor=.01,top=0;
-  const end=sound=>{if(mic){mic.take=null;mic.end=null}done(sound)};mic.end=()=>done(null);
+function record(){return new Promise(done=>{const kept=[],rate=mic.sound.sampleRate,step=2048/rate;let time=0,quiet=0,run=0,on=false,floor=.01,top=0;
+  const end=sound=>{if(mic){mic.take=null;mic.end=null}done(sound)};mic.end=keep=>done(keep&&on?wav(kept,rate):null);
   mic.take=(s,loud)=>{time+=step;kept.push(s);top=Math.max(top,loud);floor=loud<floor?loud*.3+floor*.7:floor*1.002;
     const voice=loud>Math.max(.006,floor*(on?2:3));run=voice?run+1:0;
     if(!on){while(kept.length*step>.7)kept.shift();if(run*step>=.12){on=true;quiet=0;hearing('I hear you.')}
       else if(time>3&&top<.0008)hearing('Nothing at all comes from this microphone. Choose another one here:',true);
       else if(time>8&&top<.006)hearing('It is very quiet. Speak up, or choose another microphone:',true);
       if(time>25)end(null);return}
-    quiet=voice?0:quiet+step;if(quiet>1.1||time>90)end(wav(kept,mic.sound.sampleRate))}})}
+    quiet=voice?0:quiet+step;if(quiet>1.1||time>90)end(wav(kept,rate))}})}
 // 16000 samples a second is what the listening model was made for.
 function wav(parts,rate){const all=new Float32Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){all.set(p,at);at+=p.length}
   const n=Math.floor(all.length*16000/rate),v=new DataView(new ArrayBuffer(44+n*2)),put=(i,t)=>[...t].forEach((c,k)=>v.setUint8(i+k,c.charCodeAt(0)));
   put(0,'RIFF');v.setUint32(4,36+n*2,true);put(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);put(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const a=Math.floor(i*rate/16000),b=Math.max(a+1,Math.floor((i+1)*rate/16000));let sum=0;for(let k=a;k<b;k++)sum+=all[k];v.setInt16(44+i*2,Math.max(-1,Math.min(1,sum/(b-a)))*32767,true)}return v.buffer}
 async function hear(sound){const r=await fetch('/api/hear',{method:'POST',headers:{'Content-Type':'audio/wav'},body:sound}),s=await r.json();if(!r.ok)throw Error(s.error);return s.text}
-function end_talk(){talking=false;close_mic();hush();hearing('');talk_label('Talk')}
+// What was being said when the talk ends is not lost: it is still written down and sent.
+function end_talk(){talking=false;close_mic(true);hush();cut();hearing('');talk_label('Talk')}
 async function start_talk(){if(locked)return;if(!navigator.mediaDevices)return add('div','note bad','This browser gives no microphone to this page. Open it in Chrome, Edge or Firefox at the address in the black window.');
-  talking=true;mute=false;talk_label('One moment… (end)');
+  talking=true;mute=false;const mine=++talk,on=()=>talking&&mine==talk;talk_label('One moment… (end)');
   try{await open_mic(localStorage.mic)}catch(e){return no_mic(e)}
   hearing('Getting his ears ready. The first time this is a download of 670 MB: see Downloads.');watch();
   await hear(new ArrayBuffer(0));let silent=0;
   own=chosen()!='browser';if(own&&talking){hearing('Getting his voice ready. The first time this is a download of 170 MB: see Downloads.');await voiced('',chosen()).catch(e=>{own=false;add('div','note','His own voice is not ready, so the browser speaks for him. '+e.message)})}
-  while(talking){if(swap){await swap;swap=null;silent=0;if(!talking)break}talk_label('Listening… (end)');hearing('Listening. Say something.');const sound=await record();if(!talking)break;
-    let words='';if(sound){hearing('Writing it down…');words=await hear(sound)}if(!talking)break;
-    if(!words){if(++silent==3){end_talk();add('div','note','I did not hear any words, so I stopped listening. Click Talk to try again. The bar above the message box moves when a microphone hears you, and next to it you can choose another one.')}continue}
-    silent=0;$('prompt').value=words;talk_label('Working… (end)');hearing('Thinking.');unsaid='';await send();speak('',true);await spoken()}}
+  while(on()){if(swap){await swap;swap=null;silent=0;if(!on())break}talk_label('Listening… (end)');hearing(answering?'Listening. He goes on working meanwhile.':'Listening. Say something.');const sound=await record();if(!on()&&!sound)break;
+    let words='';if(sound){hearing('Writing it down…');words=await hear(sound);if(!talking)hearing('')}
+    if(!words){if(!on())break;if(++silent==3){end_talk();add('div','note','I did not hear any words, so I stopped listening. Click Talk to try again. The bar above the message box moves when a microphone hears you, and next to it you can choose another one.')}continue}
+    silent=0;$('prompt').value=words;if(!on()){send();break}
+    talk_label('Working… (end)');hearing('Thinking.');unsaid='';const stopped=new Promise(r=>cut=r);await Promise.race([send(true),stopped]);speak('',true);await spoken()}}
 $('talkto').onclick=()=>talking?end_talk():start_talk().catch(e=>{end_talk();oops(e)});
 // The first thing to see: him, and what he can do.
 function home(){const h=new Date().getHours(),d=el('div');d.id='home';d.innerHTML=octo();
