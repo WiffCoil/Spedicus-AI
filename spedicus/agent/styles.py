@@ -20,7 +20,7 @@ RULE = ("An art style is a scheme, not a filter: it has its own scenes, people, 
 
 
 def plain(text):
-    return " ".join(re.findall(r"[\w'-]+", str(text).lower()))
+    return " ".join(re.findall(r"[\w'-]+", str(text).lower().replace("\u2019", "'")))
 
 
 def names(style):
@@ -35,7 +35,7 @@ TAKEN = {n for s in ALL for n in names(s)}
 def fit(entry):
     """One of his own styles as everybody may use it, or None if it is damaged or bears the name of another one. The file may come from a save file of somebody else, and what is in it reaches the page, the stage and the subtitles."""
     try:
-        title, color = " ".join(re.sub(r"[^\w' ,&-]", " ", entry["title"]).split())[:60], lambda c: re.fullmatch(r"#[0-9a-fA-F]{6}", c)
+        title, color = " ".join(re.sub(r"[^\w'\u2019 ,&-]", " ", entry["title"]).split())[:60], lambda c: re.fullmatch(r"#[0-9a-fA-F]{6}", c)
         if (not ID.fullmatch(entry["id"]) or not plain(title) or plain(title) in TAKEN or not isinstance(entry["design"], dict) or not re.fullmatch(r"[\w .-]+\.ttf", entry["font"]) or not (FONTS / entry["font"]).is_file()
                 or not re.fullmatch(r"[\w -]{1,60}", entry["family"]) or not color(entry["fill"]) or not color(entry["line"]) or not 20 <= entry["size"] <= 400):
             return None
@@ -89,7 +89,7 @@ LATEST = re.compile(r"\b(?:last|latest|newest|just|the style)\b")
 
 def new_one(text):
     """Whether the user asks for a style that does not exist yet: "in a new art style", "a style of your own", "invent a style"."""
-    said = plain(str(text).replace("\u2019", "'"))
+    said = plain(text)
     return bool(NEW.search(said)) and not NOT_NEW.search(said) and not HIS.search(said)
 
 

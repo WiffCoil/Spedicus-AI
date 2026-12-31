@@ -564,9 +564,13 @@ class Toolbox:
     def _no_picture(self, style):
         (self.home / styles.PICTURES / f"{style['id']}.jpg").unlink(missing_ok=True)
 
+    def _sketches(self, style):
+        """The page of his sketchbook about how he came to this style; see artist.py."""
+        return self.folder / "own styles" / re.sub(r"[^\w' -]", "", style["title"]).strip()
+
     def _shown(self, style):
         """A copy of the picture of one of his own styles in the current folder, to be shown in the chat, or None."""
-        source = styles.picture(self.home, style)
+        source = styles.picture(self.home, style) or max(self._sketches(style).glob("*.jpg"), key=lambda f: f.name, default=None)  # A private chat only has the page in its own folder.
         if not source:
             return None
         target = self.folder / f"art style {style['title']}.jpg"
@@ -594,6 +598,7 @@ class Toolbox:
         tries = style.get("tries")
         return (f"Invented a new art style: {style['title']}\nHow it looks: {style['note']}\n" + (f"The idea: {style['idea']}\n" if style["idea"] else "") + (f"It took {tries} tries.\n" if type(tries) is int and tries > 1 else "")
                 + ("The user sees a picture of it. " if styles.picture(self.home, style) or self.private else "There is no picture of it. ") + ("It is kept only for this film, because this chat is private." if self.private else "It is kept for later films.")
+                + (f"\nYour tries and what you thought of them are in {self._sketches(style)}." if self._sketches(style).is_dir() else "")
                 + f'\nTell the user in one or two sentences what your idea was, in everyday words, and ask whether they like it. If they asked for a film, make it now, with style="{style["title"]}".')
 
     def _own(self, title):

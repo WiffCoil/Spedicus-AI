@@ -449,7 +449,7 @@ Spedicus does not only know art styles, he invents new ones. Ask *"Invent an art
 
 1. He has an idea, chooses what the style is made of (the surface, the colors, how color is laid down, the lines, the light, how things move), tries it out and looks at the result.
 2. If something is wrong with it, he changes it and tries again. What is good gets a title of its own, never one that another style has.
-3. You see a picture of it. Tell him whether you like it, or say it in **Settings, Art styles**: *I like it*, *Not for me* or *Forget*.
+3. You see a picture of it. His tries, and what he thought of each, are in the folder `own styles` in your current folder. Tell him whether you like it, or say it in **Settings, Art styles**: *I like it*, *Not for me* or *Forget*.
 
 - **He keeps them.** Name one later: *"Make a video about whales in the Midnight Quilt style"*. *"In one of your own art styles"* and *"in the style you invented last"* work too. *"Show me your art styles"* also shows his own.
 - **Where they work:** in videos with facts, cartoons, animated stories and series, for the whole film. In a story he may also give a dream, a nightmare, a legend, something imagined or a spell one of his own styles, if
