@@ -389,7 +389,7 @@ return(t,T,p,w,co)=>{NOW=s;if(s.end){goodbye(s,t,T,p,book);if(s.look)brush.over(
   cam(mix(540,fx,.5),mix(800,fy,z>1.2?.5:0),watch||duo&&does=='falls'?1+(z-1)*.15:wide||more?1+(z-1)*.45:z,shake*(.25+k)+({explodes:60,falls:22,hits:46,breaks:40}[td]||0)*k+({falls:34,jumps:14}[does]||0)*k,T);
   // Behind the actors everything has a softer line, and light air in front of it.
   PEN=s.night?'#120f2c':'#6b5470';DARK=s.night&&s.place!='space'&&s.place!='nowhere'&&s.place!='sea'?1:0;(PLACES[s.place]||PLACES.nowhere)(T,s.night,k);c.globalAlpha=1;PEN=INK;DARK=0;
-  c.fillStyle=s.night?'rgba(30,24,80,.10)':'rgba(255,250,235,.16)';c.fillRect(-300,-300,1700,2500);if(s.look||s.turns_back)brush.behind()}
+  c.fillStyle=s.night?'rgba(30,24,80,.10)':'rgba(255,250,235,.16)';c.fillRect(-300,-300,1700,2500);if(s.look||s.turns_back||typeof brush=='object'&&brush.keep)brush.behind()}
   const plain=c.getTransform();if(flip){MIR=1;c.save();c.translate(1080,0);c.scale(-1,1)}
   if(watch){c.save();c.translate(watch.ox,FLOOR*(1-watch.F));c.scale(watch.F,watch.F)}
   if(near){person_();if(front)front();if(d)thing(d,925,1050,.62,{T,around,alive:s.alive,feels:s.alive?s.thing_feels||'calm':'',r:.08*wob(T,.7),squash:.6*k,talk})}
