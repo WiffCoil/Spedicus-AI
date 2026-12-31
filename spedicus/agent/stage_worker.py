@@ -4,7 +4,9 @@ The drawing is done by stage/play.js in a small browser without a window, which 
 this program and nothing from the internet. The job is JSON: {"book": {name: shapes}, "shots": [...],
 "timeline": [{"start", "end", "words"}], "rate"} and either "stills": [frame numbers], which makes
 still-NUMBER.jpg, or "parts": how many browsers draw at once, which makes part0.mp4 and so on. With
-{"sheets": [shapes]} it draws those things alone: sheet-NUMBER.jpg.
+{"sheets": [shapes]} it draws those things alone: sheet-NUMBER.jpg. Beside each still of the drawn stage, still-NUMBER.json says where
+the heads are and what the place looks like without the actors. With {"critic": {"styled": [pictures], "plain": [pictures]}} nothing
+is drawn: critic.json has what stage/critic.js measured in those pictures, see critic.py.
 """
 import json
 import os
@@ -19,7 +21,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 STAGE = Path(__file__).with_name("stage")
-FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "form.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "animals.js", "play.js", "three.js", "paints.js", "studio.js", "brush.js", "looks.js", "solid.js", "things.js", "world.js", "build.js", "act.js",
+FILES = {"index.html": "text/html", **dict.fromkeys(("people.js", "form.js", "stage.js", "hair.js", "face.js", "body.js", "puppet.js", "rooms.js", "animals.js", "play.js", "three.js", "paints.js", "studio.js", "brush.js", "critic.js", "looks.js", "solid.js", "things.js", "world.js", "build.js", "act.js",
                                                       "scheme.js", "tale.js", *(f.name for f in STAGE.glob("scheme_*.js"))), "text/javascript")}
 # How the browser reaches the graphics card for solid films. Where that fails, it draws them without one, which takes longer.
 CARD = {"win32": ["--enable-gpu", "--use-angle=d3d11"], "darwin": ["--enable-gpu", "--use-angle=metal"]}.get(sys.platform)
@@ -93,6 +95,9 @@ def main(addon, job, ffmpeg, out):
                 self.reply(json.dumps({**job, **left, "unpainted": not ways[0]}).encode(), "application/json")
             elif name.endswith(".ttf") and (STAGE / "fonts" / Path(name).name).is_file():  # The lettering of an art style.
                 self.reply((STAGE / "fonts" / Path(name).name).read_bytes(), "font/ttf")
+            elif name.startswith("critic/") and "critic" in job:  # Only the pictures that the job names.
+                _, kind, number = name.split("/")
+                self.reply(Path(job["critic"][kind][int(number)]).read_bytes(), "image/jpeg")
             elif name in FILES:
                 self.reply((STAGE / name).read_bytes(), FILES[name])
             else:
@@ -120,6 +125,8 @@ def main(addon, job, ffmpeg, out):
                             return self.reply(broken[0].encode(), code=500)
                         kept[part].add(number)
                         came.append(number)
+            elif name in ("note", "critic"):
+                (out / ("critic.json" if name == "critic" else f"still-{int(asked['n'][0])}.json")).write_bytes(body)
             elif name in ("done", "failed"):
                 with once:
                     if name == "failed":

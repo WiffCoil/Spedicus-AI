@@ -60,8 +60,10 @@ void main(){ vec2 u = u0, at = u / px; vec3 col = vec3(0.); vec4 col4 = vec4(0.)
   me.can = id => !me.off && Object.hasOwn(PAINTS, id);
   // Fewer pictures a second belong to most of the styles: paper and clay are moved by hand, and a drawn film has 15 of them.
   me.hold = id => me.can(id) ? Math.min(3, PAINTS[id].hold || 2) : 1;
-  me.behind = () => { me.heads = []; const w = true_.call(cv), h = Math.round(w * H / W); if (place.width != w) place.width = w, place.height = h; const p = place.getContext('2d'); p.globalCompositeOperation = 'copy'; p.drawImage(cv, 0, 0, W, H, 0, 0, w, h); };
+  const copy = to => { const w = true_.call(cv), h = Math.round(w * H / W); if (to.width != w) to.width = w, to.height = h; const p = to.getContext('2d'); p.globalCompositeOperation = 'copy'; p.drawImage(cv, 0, 0, W, H, 0, 0, w, h); };
+  me.behind = () => { me.heads = []; copy(me.place = place); };
   me.over = (id, t, key, k = 1) => {
+    if (me.keep) copy(me.plain = document.createElement('canvas')); // For critic.js: the picture as it was before.
     if (!me.can(id) || k <= 0) return;
     const w = true_.call(cv); key = [id, key, w].join();
     try {

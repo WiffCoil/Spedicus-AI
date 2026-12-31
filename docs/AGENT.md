@@ -855,6 +855,7 @@ Matching words like this catches accidents, not every way to delete a file.
 | `spedicus/agent/stage/` | The stage for films: people, places and things, drawn with [Three.js](https://threejs.org) (MIT) |
 | `spedicus/agent/inspiration.py`, `bookshelf.json` | Where a story gets its idea: old books, what the user names, quarrels as on Reddit |
 | `spedicus/agent/elements.py`, `stage/brush.js` | Dreams, memories and legends in a story: where they begin and end, and the art style of each, painted over the drawn stage |
+| `spedicus/agent/critic.py`, `stage/critic.js`, `stage/prints.json` | What he sees in his own pictures without a model that has eyes: can faces, people and words be made out, do the colors go together, is it calm, and which style is it like. `scripts/style_prints.py` makes the last file anew after a painted style was changed; `scripts/style_sheet.py` draws a contact sheet of any designs |
 | `spedicus/agent/styles.py`, `stage/styles.json`, `stage/looks.js`, `stage/paints.js` | The art styles: their titles, and how each is drawn. Their lettering is in `stage/fonts`, with its licenses |
 | `spedicus/agent/artist.py`, `materials.py`, `critic.py` | The art styles that he invents himself: working one out and looking at it |
 | `spedicus/agent/stage/form.js` | What makes an art style of his own more than paint: how people and things are built, how they move, how one scene turns into the next, and the border |
