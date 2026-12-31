@@ -207,9 +207,16 @@ function actCamera(a, t, T, E) {
 
 function actText(text, x, y, size, fill, line = '#111', width = 940) { const look = LOOK.now; if (look && line == '#111') [fill, line] = look.text; pen.save(); pen.font = look && look.family ? `${size}px "${look.family}", "Arial Black", sans-serif` : `900 ${size}px "Arial Black", "Archivo Black", Arial, sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle'; const w = pen.measureText(text).width, k = Math.min(1, width / w); pen.translate(x, y); pen.scale(k, k); pen.lineJoin = 'round'; pen.lineWidth = size * .2; pen.strokeStyle = line; pen.strokeText(text, 0, 0); pen.fillStyle = fill; pen.fillText(text, 0, 0); pen.restore(); }
 
+// How a style of his own moves: whoever is put down anew for each picture is never in exactly the same place, and whoever swings overdoes it. See form.js.
+function actStyle({p, g, home, by, s}, own, T, E) {
+  const q = FORM.of(own); if (!q) return; const u = T, m = FORM.step(own, u, s.who), n = FORM.step(own, u, s.thing), still = by || ['sleeps', 'digs', 'falls'].includes(s.does);
+  if (p) { p.position.x += m.x * .0016; p.rotation.y += m.r * 1.5; p.head.rotation.z += m.r; } if (g && home) { g.position.x += n.x * .0016; g.rotation.y += n.r * 1.5; }
+  if (q.motion != 'swing') return; const a = wob(u, .62), b = wob(u, .62, -.9), e = wob(u, 1.24, .4); if (p) { if (!still && !g) p.chest.rotation.z += .1 * a; p.head.rotation.z -= .13 * b; } if (g && home) { g.scale.y *= 1 + .06 * e; g.scale.x *= 1 - .04 * e; g.scale.z *= 1 - .04 * e; if (!still) g.rotation.z += .05 * a; }
+}
+
 let actNow = null;
 function actFrame(n) {
-  const i = Math.max(0, actJob.timeline.findIndex(q => n / actJob.rate < q.end - 1e-6)), at_ = actJob.timeline[i], hold = LOOK.now && LOOK.now.hold || 1, T = Math.max(at_.start, (n - n % hold) / actJob.rate), s = actShots[i], t = T - at_.start, long = at_.end - at_.start;
+  const i = Math.max(0, actJob.timeline.findIndex(q => n / actJob.rate < q.end - 1e-6)), at_ = actJob.timeline[i], own = LOOK.now && LOOK.now.id, hold = FORM.hold(own, LOOK.now && LOOK.now.hold || 1), T = Math.max(at_.start, (n - n % hold) / actJob.rate), s = actShots[i], t = T - at_.start, long = at_.end - at_.start;
   if (!actNow || actNow.n != i) { actNow = actBuild(s); actNow.n = i; actNow.long = long; }
   const a = actNow, word = (s.when && at_.words.find(([w]) => w.toLowerCase().replace(/[^\w ']/g, '').startsWith(s.when)) || [0, at_.start + long * .35])[1] - at_.start, E = i ? Math.max(.12, Math.min(word, long * .75)) : .12, {p, g} = a;
   if (a.r.tick) a.r.tick(T);
@@ -234,7 +241,7 @@ function actFrame(n) {
     for (const m of [a.burst, a.fire, a.rays]) m.position.copy(g.position); a.rays.position.z -= .3; if (s.many > 1 && deed != 'multiplies') DEEDS.multiplies(g, t, T, -.6, o); (DEEDS[deed] || DEEDS.sits)(g, t, T, E, o); g.live(T, ['runs', 'flies in', 'jumps'].includes(deed)); (a.more || []).forEach(m => m.live(T, false));
   }
   if (a.also) a.also.live(T, false);
-  actCamera(a, t, T, E); TOON.time = T; TOON.draw(); pen.imageSmoothingQuality = 'high'; pen.drawImage(actGL, 0, 0, 1080, 1920); LOOKS.over(pen); if (a.dark) { pen.fillStyle = `rgba(6,7,24,${.66 * a.dark})`; pen.fillRect(0, 0, 1080, 1920); }
+  actStyle(a, own, T, E); actCamera(a, t, T, E); TOON.time = T; TOON.draw(); pen.imageSmoothingQuality = 'high'; pen.drawImage(actGL, 0, 0, 1080, 1920); LOOKS.over(pen); FORM.frame(own, T, pen); if (a.dark) { pen.fillStyle = `rgba(6,7,24,${.66 * a.dark})`; pen.fillRect(0, 0, 1080, 1920); }
   if (s.end) { const k = later(t, .1, .3), y = 470; if (s.im) { pen.save(); pen.beginPath(); pen.arc(540, y - 90, 170 * k, 0, TAU_); pen.lineWidth = 22; pen.strokeStyle = '#111'; pen.stroke(); pen.clip(); pen.drawImage(s.im, 540 - 170 * k, y - 90 - 170 * k, 340 * k, 340 * k); pen.restore(); } actText(s.end.toUpperCase(), 540, y + 160, 92 * k + 1, '#ffffff'); pen.save(); pen.translate(540, y + 310); pen.scale(k, k); const q = 1 - .08 * hop((t - .9) / .3); pen.scale(q, q); pen.fillStyle = '#e02f2f'; pen.strokeStyle = '#111'; pen.lineWidth = 12; pen.beginPath(); pen.roundRect(-260, -62, 520, 124, 62); pen.stroke(); pen.fill(); pen.restore(); actText('SUBSCRIBE', 540, y + 314, 58 * k + 1, '#ffffff', '#e02f2f'); return; }
   if (s.cover && t < 1.7) { const k = Math.min(later(t, -.3, .3), 1 - later(t, 1.45, .25)); if (k > .02) { actText(s.cover[0], 540, 430, 118 * k, '#ffffff'); if (s.cover[1]) actText(s.cover[1], 540, 570, 118 * k, '#ffc62e'); } }
   else { const text = s.shout || s.label; if (text && t > E - .05 && t < long - .08) { const k = later(t, E - .05, .16); let x = 540, y = 400; if (!s.shout && g) { const v = g.position.clone().add(new THREE.Vector3(0, g.high * g.big, 0)).project(TOON.cam); x = clamp((v.x + 1) * 540, 260, 820); y = clamp((1 - v.y) * 960 - 80, 240, 1150); }  // A name stands above its thing.
@@ -246,4 +253,4 @@ async function actOpen(job) {
   for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || !(typeof solidThing == 'function' && solidThing(grownUp(name))))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
   for (const s of job.shots) if (s.picture) { const im = new Image(); await new Promise(k => { im.onload = im.onerror = k; im.src = s.picture; }); if (im.width) s.im = im; }
 }
-window.open_ = async job => { actSets = job.sets || {}; return actOpen(job); }; window.frame = actFrame;
+window.open_ = async job => { actSets = job.sets || {}; FORM.take(job.own); window.frame = FORM.solid(actFrame, () => actJob, job.style && job.style.id, pen); return actOpen(job); }; window.frame = actFrame;
