@@ -63,6 +63,7 @@ DEEDS = {
     "shakes": (r"shak(?:es?|ing)|shook|trembl(?:es?|ing)|wobbl(?:es?|ing)|shiver(?:s|ing)?|vibrat(?:es?|ing)|rattl(?:es?|ing)|bump(?:s|ed|ing)? (?:into|against)|jiggl(?:es?|ing)", True),
     "falls": (r"fall(?:s|ing)?|fell|drop(?:s|ped|ping)?|sink(?:s|ing)?|sank|lands? (?:on|in)|crash(?:es|ed)? down", False),
     "floats away": (r"float(?:s|ed|ing)?|ris(?:es?|ing)|rose|drift(?:s|ed|ing)?|goes up|lifts? off|blows? away|carried (?:away|off|up)", False),
+    "hangs": (r"(?:hang(?:s|ing)?|hung|dangl(?:es?|ed|ing))(?! (?:out|on|onto|together|around|up)\b)|over (?:your|their|our|his|her) heads?", False),
     "jumps": (r"jump(?:s|ed|ing)?|hop(?:s|ped|ping)?|leap(?:s|ed)?|bounc(?:es?|ed|ing)", False),
     "flies in": (r"fl(?:y|ies|ew|ying)", False),
     "splashes": (r"splash(?:es|ed|ing)?|spill(?:s|ed|ing)?|leak(?:s|ed|ing)?|drip(?:s|ped|ping)?|pour(?:s|ed|ing)?|squirt(?:s|ed|ing)?|gush(?:es|ed)?|flood(?:s|ed|ing)?", True),
@@ -75,8 +76,8 @@ OBJECT = re.compile(r"\W*(?:(?:open|up|down|out|apart|off|on|away|against|into) 
 PASSIVE = re.compile(r"\b(?:is|are|was|were|gets?|got|been|being|be)(?: \w+)? $", re.I)
 IT = {"it", "they", "them", "this", "that", "he", "she", "one"}
 WHOLE = {name: re.compile(rf"\b(?:{words})\b", re.I) for name, (words, _) in DEEDS.items()} | {"goes in": re.compile(rf"\b{INTO}\b", re.I), "comes out": re.compile(rf"\b{OUT}\b", re.I)}
-NEW = ["cracks open", "rolls", "heats up", "freezes", "goes dark", "is built", "slides", "goes in", "comes out"]  # What a film that explains can show and a cartoon could not.
-SOUNDS = {"cracks open": "snap", "rolls": "whoosh", "heats up": "whoosh", "freezes": "stop", "goes dark": "stop", "is built": "pop", "slides": "whoosh", "goes in": "pop", "comes out": "pop"}
+NEW = ["hangs", "cracks open", "rolls", "heats up", "freezes", "goes dark", "is built", "slides", "goes in", "comes out"]  # What a film that explains can show and a cartoon could not.
+SOUNDS = {"hangs": "creak", "cracks open": "snap", "rolls": "whoosh", "heats up": "whoosh", "freezes": "stop", "goes dark": "stop", "is built": "pop", "slides": "whoosh", "goes in": "pop", "comes out": "pop"}
 HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")
 HANDY = ("cracks open", "goes dark", "glows", "heats up", "freezes", "shakes", "melts", "grows", "shrinks", "breaks")  # What can happen to a thing in a hand.
 
