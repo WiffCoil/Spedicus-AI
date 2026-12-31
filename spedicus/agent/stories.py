@@ -8,7 +8,7 @@ import json
 import random
 import re
 
-from . import cartoon, chain, elements, shorts, web
+from . import cartoon, chain, elements, ending, shorts, web
 
 NOTHING = "NOTHING USEFUL"  # What the reader of a web page says; see tools.py.
 
@@ -593,6 +593,7 @@ class Teller:
     def __init__(self, box, ask):
         self.box, self.ask, self.notes, self.tip, self.past = box, ask, [], "", ""
         self.hooked = False  # Whether it is for a film that needs a hook.
+        self.turned = None  # The end that he found instead of the one that everybody expects; see ending.py.
         self.chain = None  # How the last story hangs together; see chain.py.
         self.where = {}  # For a fault whose place a program knows: the first and last paragraph it can be, and how one sees that it is put right.
         # The past is the story so far, if this is a next chapter.
@@ -641,9 +642,14 @@ class Teller:
             raise StoryError(f"The model kept writing about something else and not about {' or '.join(missing[:4])}, so nothing was saved. Try again, or say in one or two sentences who is in the story and what happens to them.")
         return text
 
-    def hang(self, told, idea, most, before=""):
+    def hang(self, told, idea, most, before="", wishes=""):
         """The telling, with everything thought up anew that only comes "and then"."""
         told, self.chain = chain.tighten(self, told, f"{idea} {before}", most, lambda new: not self.astray(new, idea, before))
+        self.turned = None
+        if not before and not GENTLE.search(f"{idea} {wishes}"):  # A chapter in the middle does not end the story.
+            better, turned = ending.turn(self, told, f"{idea}. {wishes}" if wishes else idea)
+            if turned and not self.astray(better, idea):
+                told, self.turned = better, turned
         return told
 
     def tell_once(self, idea, words=500, before="", fault="", example=EXAMPLE, hook=False):
@@ -694,7 +700,7 @@ class Teller:
             last = rename(last, known, [tale])
             told = last if not told or elsewhere(idea, told) else told
             if not (wrong := self.astray(last, idea)):
-                told = self.hang(last, idea, 2)  # Somebody waits for the film, so only the worst.
+                told = self.hang(last, idea, 2, wishes=wishes)  # Somebody waits for the film, so only the worst.
                 break
             fault = f"\nYour last one was not good: {wrong}"
         best, fault = "", ""
@@ -706,7 +712,7 @@ class Teller:
             raw = self.reads(self.role(self.tip, hook), f"You write a story that is filmed as an animated film at once. The story of {tale['of']} was filmed like this:\n\n{tale['filmed']}\n\nNow another one. Take no names, things or jokes from that one. The idea: {idea}\n"
                            f"What happens in it:\n{told}\n{wishes}\nWrite it the same way:\n- About {words} words, not more. Every sentence has at most 14 words, and one can see what happens in it.\n- At most 4 people or animals, each with a "
                            "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
-                           "- What counts in the end is seen at the beginning.\n- One sees or hears why the next thing happens: because of what somebody did, or against what somebody wants. Do not begin sentences with Then.\n" + elements.HINT + "- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
+                           "- What counts in the end is seen at the beginning.\n- One sees or hears why the next thing happens: because of what somebody did, or against what somebody wants. Do not begin sentences with Then.\n" + elements.HINT + "- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\n" + (f"- It ends with this, and nobody says a word before that gives it away: {self.turned['new']}\n" if self.turned else "") + "Write only the story, without a title." + fault, None, steady=False) or ""
             text = rename(unborrowed(unpreached(clean(raw), idea), [tale]), known, [tale])
             wrong = "It copies the example." if copied(raw, [tale], known) else f"It says nothing about {' and '.join(off[:4])}. That is what it has to be about." if (off := lost(idea, told, text)) else self.unfilmable(raw, text, words, idea, told)
             if not wrong:

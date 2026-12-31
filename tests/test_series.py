@@ -67,7 +67,9 @@ class Told(Base):
     def ask(self, role, request, shape=None, **how):
         if shape and "rows" in shape["properties"]:  # What leads to what.
             self.linked = getattr(self, "linked", 0) + 1
-            return self.links.pop(0) if getattr(self, "links", None) else {}
+            return self.links.pop(0) if getattr(self, "links", None) and shape["properties"]["rows"]["minItems"] == 2 else {}  # 2: the three parts, and not the telling.
+        if shape and "ends" in shape["properties"]:  # See test_ending.py.
+            return {}
         self.asked.append(request)
         if shape and "e_parts" in shape["properties"]:
             plan = self.plan.pop(0) if isinstance(self.plan, list) else self.plan

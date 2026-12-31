@@ -69,6 +69,7 @@ Story films and the live player were tested with the real voices, music and pict
 - **How long it takes** until the first scene plays, and whether the voices slow the chat model down while both work
 - **How good his own stories are** as films: who is in them, where they happen, and what is seen during each line
 - **But or therefore**: whether he finds the right weak spots in his stories, whether what he puts there is better, and how much longer one waits for it
+- **Ends**: whether one really does not see them coming, and still understands them at once
 - **Ideas from books**: whether he makes something new of an old plot, and whether his Reddit stories sound like somebody who was there
 - **Art styles in a story**: whether he chooses them well, how long they take to draw on a real graphics card, and whether they play smoothly in the chat
 - **Art styles of his own**: whether they are beautiful and new, how long he takes to invent one on a small model, and whether "at most one a day" is right

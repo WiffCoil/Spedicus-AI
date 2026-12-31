@@ -169,7 +169,7 @@ class Writer:
             last = stories.rename(last, known, [tale])
             best = best or last
             if not (wrong := self.teller.astray(last, idea)):
-                return last
+                return self.teller.hang(last, idea, 2)
             fault = f"\nYour last one was not good: {wrong}"
         if len(best.split()) < 40:
             raise SeriesError("The model did not come up with a story that is long enough for several parts. Try again, or say more about who it is about and what happens.")

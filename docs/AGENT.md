@@ -437,6 +437,10 @@ Trey Parker and Matt Stone, who make South Park, look through their stories like
 whether the two have anything to do with each other. What only comes "and then" he thinks up anew, or leaves out if nobody would miss it. A stretch where everything goes as planned
 gets a "but". He does it before he writes a story, a film or a series; a good telling stays word for word. In the folder of a film, `how-it-was-written.txt` shows the chain and what he changed.
 
+**An end that one does not see coming.** He reads his own story without its end and guesses how it ends, as somebody would who has seen many films. Then he thinks up four other
+ends, each around something from the beginning that was different from what one believed. A program takes the one with the most of the beginning and the least of what was expected, and
+only if it is clearly better than the end he had. If you say how it ends, or want a gentle story, he leaves the end alone.
+
 **He keeps to the topic.** If he writes about something else than you asked for, he tries again, and if that does not help either, he says so instead of handing over the wrong story.
 
 But and therefore work for a story that is there already, too, his or yours: *"Make this story make more sense"*, *"It's boring, fix it"* or *"Use but and therefore on Cake.txt"*. He writes only the

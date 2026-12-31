@@ -449,9 +449,9 @@ class PlayTests(Base):
         film = self.play("", [person("Ada", "girl", "girl"), person("goat", "animal", "goat", "white")], more=lambda kind, request: (told if "tell a friend" in request else story) if kind == "text" else None)
         lines, shots = self.through(film, "a girl brings her goat to the fair")
         self.sound(film, lines, shots)
-        self.assertEqual([k for k, _ in self.asked][:5], ["text", "", "text", "who", "scenes"])  # The second one asks what leads to what.
-        self.assertIn("filmed like this", self.asked[2][1])
-        self.assertLessEqual(film.calls, 13)
+        self.assertEqual([k for k, _ in self.asked][:6], ["text", "", "", "text", "who", "scenes"])  # What leads to what, and what everybody expects.
+        self.assertIn("filmed like this", self.asked[3][1])
+        self.assertLessEqual(film.calls, 14)
 
     def test_a_written_story_that_cannot_be_filmed_is_written_again(self):
         tries = ["Ada went. " * 3, "Mara the baker fed her grandmother's old jar of dough, as she did every night. " + "Ada walked. " * 40]

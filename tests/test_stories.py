@@ -135,8 +135,8 @@ class Base(unittest.TestCase):
             if shape and "rows" in shape["properties"]:  # Whether one thing leads to the next. Here it always does; see test_chain.py.
                 self.looked = getattr(self, "looked", 0) + 1
                 return {"rows": [{"a_from": n, "b_why": "", "c_link": "BUT"} for n in range(1, shape["properties"]["rows"]["minItems"] + 1)]} if self.sound else {"rows": []}
-            if shape and "steps" in shape["properties"]:
-                return {"steps": []}
+            if shape and {"steps", "ends"} & {*shape["properties"]}:  # See test_chain.py and test_ending.py.
+                return {key: [] for key in shape["properties"]}
             self.asked.append(request)
             self.roles.append(role)
             made = json.loads(json.dumps(answer(request, shape)))
@@ -469,7 +469,7 @@ class StoryTests(Base):
             ask = teller.ask
             teller.ask = lambda role, *more, **how: (seen.append(role), ask(role, *more, **how))[1]
             teller.film(idea, 90)
-            return [stories.HOOK[0] in role for role in seen if "editor" not in role]
+            return [stories.HOOK[0] in role for role in seen if "editor" not in role and "guess right" not in role]
         self.assertEqual(film("a mail carrier with a letter"), [True, True])
         self.assertEqual(film("a bedtime story about a mail carrier with a letter"), [False, False])
         self.assertNotIn(stories.HOOK[0], self.teller(lambda request, shape: "").role())  # Long stories to read are told as before.
