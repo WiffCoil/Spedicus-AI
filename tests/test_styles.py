@@ -66,6 +66,21 @@ class StyleTests(Base):
                 self.box.run("make_cartoon", {"idea": "burnt toast", **args})
             self.assertEqual(films[0].toon, toon, (asked, args))
 
+    def test_a_real_question_gets_a_video_with_facts(self):
+        real = explain.real_question
+        for asked in ("make a video How did people get hold of a griffin egg?", "Make me a video about how did people get hold of a griffin egg", "how did people get hold of a griffin egg? Make a video.",
+                      "Make the same type of video with how did people get hold of a griffin egg, but instead in the medieval style.", "make a video about how did people get hold of a griffin egg in the medieval book style"):
+            self.assertEqual(real(asked).lower(), "how did people get hold of a griffin egg?", asked)
+        self.assertEqual(real("Make a video: why was the Great Wall of China built?"), "why was the Great Wall of China built?")
+        for asked in ("make a funny cartoon: why does my cat hate me?", "make a video about a goat who eats the homework", "how about a video with a duck?", "make a video, what if the moon fell down?",
+                      "a cartoon about toast", "make a video about when I burned the toast and mom came home", "In this town, everybody asks: who took the milk?"):
+            self.assertEqual(real(asked), "", asked)
+        self.box.asked = "make a video How did people get hold of a griffin egg?"
+        with mock.patch.object(self.box, "make_short", return_value="facts") as short, mock.patch.object(cartoon.Cartoon, "make") as made:
+            self.assertEqual(self.box.make_cartoon("You steal an egg at school"), "facts")
+        self.assertEqual(short.call_args[0][0], "How did people get hold of a griffin egg?")
+        made.assert_not_called()
+
     def test_without_a_wish_the_styles_take_turns(self):
         with tempfile.TemporaryDirectory() as home:
             count = 1 + sum(map(styles.has_scheme, styles.ALL))

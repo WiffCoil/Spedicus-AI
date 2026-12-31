@@ -434,6 +434,10 @@ class Toolbox:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             film = (town.Town if town.is_town(idea) else cartoon.Cartoon)(self, self.asker, self.judge, temp)
             chosen = styles.find(people) or styles.wanted(self.asked)
+            question = explain.real_question(self.asked)
+            if question and (not chosen or chosen["tool"] == "make_short"):  # A griffin sounds made up, but how people got its egg is a real question.
+                self.tell(f"A real question, so this gets a video with facts: {question}")
+                return self.make_short(question, seconds, voice="heart" if voice == "puck" else voice, music=music)
             film.toon = not chosen or chosen["id"] != "film"
             folder, made, length = film.make(idea.strip(), min(80, max(20, int(seconds))), voice, music.strip() or "auto", channel.strip())
         self.made.append(folder / "video.mp4")

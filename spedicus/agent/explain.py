@@ -488,6 +488,19 @@ def left_to_him(asked):
     return bool(CHOICE.search(asked)) and not {w for w in stories.telling(CHOICE.sub(" ", asked)) if not w.isdigit()} - VAGUE
 
 
+ASKS = (r"(?:how(?! about)|why(?! not| don'?t (?:you|we))|when|where|who|what(?! (?:if|about))|which)\b")
+QUESTION = re.compile(rf"\b({ASKS}[^.!?\n]{{8,200}}\?)", re.I)
+UNMARKED = re.compile(rf"\bvideo\b(?: about| on| of| with| for me| that (?:tells|explains|shows)| explaining| telling| showing| called|[\s:,.\"-])*\b({ASKS} (?:[\w'-]+ ){{0,3}}?(?:did|do|does|is|are|was|were|can|could|has|have|had|would|will)\b[^.!?\n]{{4,200}})", re.I)
+BESIDES = re.compile(r",? (?:but|instead|please|and make|(?:in|with) (?:the|an?|your|my) (?:[\w-]+ ){1,4}(?:style|look|version)|in \d+ seconds)\b.*", re.I | re.S)  # How it should be made is no part of the question.
+INVENTED = re.compile(r"\b(cartoons?|funny|fun|joke|silly|story|stories|tale|made[- ]?up|make up|invent\w*|imagin\w*|pretend|skit|act(?:s|ed|ing)? (?:it )?out|in this town)\b", re.I)
+
+
+def real_question(asked):
+    """The question about the world that the user wants a video on, or "". Not if they ask for a cartoon or a story."""
+    found = not INVENTED.search(asked) and (QUESTION.search(asked) or UNMARKED.search(asked))
+    return BESIDES.split(found[1].strip().rstrip("?"))[0].strip() + "?" if found else ""
+
+
 UP_TO_YOU = re.compile(r"\W*(?:(?:your|my|own|an?|any|some|new|good) )*(?:ideas?|choice|anything|whatever|surprise(?: me)?|something|random|topic)?(?: (?:you|of|own|your|like|want|choice|interesting|cool|fun|good))*\W*", re.I)
 
 
