@@ -501,6 +501,14 @@ def real_question(asked):
     return BESIDES.split(found[1].strip().rstrip("?"))[0].strip() + "?" if found else ""
 
 
+AGAIN = re.compile(r"\b(again|same|instead|re-?do|re-?make|another (?:one|try|version)|(?:make|do|try|film) (?:it|that|this)|this time|but (?:in|with))\b", re.I)
+
+
+def same_again(asked, earlier):
+    """The question of the video before, when the user wants that one once more, such as in another style. Otherwise ""."""
+    return real_question(earlier) if AGAIN.search(asked) and not INVENTED.search(asked) else ""
+
+
 UP_TO_YOU = re.compile(r"\W*(?:(?:your|my|own|an?|any|some|new|good) )*(?:ideas?|choice|anything|whatever|surprise(?: me)?|something|random|topic)?(?: (?:you|of|own|your|like|want|choice|interesting|cool|fun|good))*\W*", re.I)
 
 
