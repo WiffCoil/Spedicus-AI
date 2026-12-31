@@ -1,7 +1,7 @@
 // The body of a person on the drawn stage: hands, clothes and how it stands. Every look of people.js can be drawn; only its words count, never who it is.
 // For the others: TALL(q) how tall a look is (guy does not apply it), hand(), guy(), bust(q,b) = body and clothes without arms, legs and head, CLOTHES.
 let {TALL,CLOTHES,bust,hand,guy}=(()=>{
-const TALL=q=>q.tall||(q.age=='kid'?.74:1);
+const TALL=q=>(q.tall||(q.age=='kid'?.74:1))*FORM.high();
 // ---- colors and round shapes: the light comes from the top left, and a line is a dark tone of what it goes around ----
 const HEX=/^#[0-9a-f]{6}$/i,TONES=new Map(),rgb=q=>[1,3,5].map(i=>parseInt(q.substr(i,2),16));
 const tone=(q,k)=>{const key=q+k;let v=TONES.get(key);if(!v){if(TONES.size>4000)TONES.clear();const to=k<0?[38,18,66]:[255,248,228],m=Math.abs(k);v='#'+rgb(q).map((n,i)=>Math.round(mix(n,to[i],m)).toString(16).padStart(2,'0')).join('');TONES.set(key,v)}return v};
@@ -17,7 +17,7 @@ const ribbon=(p,k,o,g,flat)=>{const n=p.length-1,A=[],B=[];p.forEach(([x,y,r],i)
 const edge=(ps,col,flat,g=5)=>{c.fillStyle=ink(col);mass(ps,1,0,g,flat)};
 const tube=(ps,col,flat,g=5,deep=1)=>{if(g)edge(ps,col,flat,g);for(const[k,o,m]of[[1,0,-.3],[.95,.04,-.22],[.89,.08,-.14],[.81,.12,-.06],[.71,.17,0],[.54,.24,.05],[.38,.31,.1],[.22,.38,.15]]){c.fillStyle=tone(col,m*deep);mass(ps,k,o,0,flat)}};
 // An arm or a leg: two bones with a rounded joint.
-const bone=(x1,y1,x,y,x2,y2,a,b,d)=>{const p=[[x1,y1,a]],n=6,ax=mix(x,x1,.42),ay=mix(y,y1,.42),bx=mix(x,x2,.42),by=mix(y,y2,.42);for(let i=0;i<=n;i++){const k=i/n,m=1-k;p.push([m*m*ax+2*m*k*x+k*k*bx,m*m*ay+2*m*k*y+k*k*by,k<.5?mix(a,b,.58+.84*k):mix(b,d,(k-.5)*.84)])}p.push([x2,y2,d]);return p};
+const bone=(x1,y1,x,y,x2,y2,a,b,d)=>{const p=[[x1,y1,a]],n=6,j=FORM.joint(),ax=mix(x,x1,j),ay=mix(y,y1,j),bx=mix(x,x2,j),by=mix(y,y2,j);for(let i=0;i<=n;i++){const k=i/n,m=1-k;p.push([m*m*ax+2*m*k*x+k*k*bx,m*m*ay+2*m*k*y+k*k*by,k<.5?mix(a,b,.58+.84*k):mix(b,d,(k-.5)*.84)])}p.push([x2,y2,d]);return p};
 const cut=(p,a,b,g=0)=>{const n=p.length-1,at_=k=>{const i=Math.min(n-1,Math.floor(k*n)),f=k*n-i;return p[i].map((v,j)=>mix(v,p[i+1][j],f)+(j==2?g:0))},q=[at_(a)];for(let i=0;i<=n;i++)if(i/n>a+.001&&i/n<b-.001)q.push([p[i][0],p[i][1],p[i][2]+g]);q.push(at_(b));return q};
 const D=(col,f,w=4)=>{c.beginPath();f();c.fillStyle=col;c.fill();if(w){c.lineWidth=w;c.strokeStyle=ink(col);c.lineJoin=c.lineCap='round';c.stroke()}};
 const dot=(x,y,r,col,w=3)=>{D(col,()=>c.arc(x,y,r,0,TAU),w);c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.arc(x-r*.3,y-r*.35,r*.32,0,TAU);c.fill()};
@@ -55,7 +55,7 @@ const whole=q=>{const y=WHO.you,o={...q};for(const k of['top','top2','legs','sho
   o.hero=o.wear=='sport'&&has(o,'cape');o.skirt=LEGGY.includes(o.wear)||o.wear=='cardigan'&&has(o,'lash');o.shorts=!o.hero&&(o.wear=='sport'||o.age=='kid'&&o.wear=='tee');return o};
 function shape_(q,b=0,o={}){const g={...BUILD[q.build]},kid=q.age=='kid',old=q.age=='old',ch=o.chest||0,sh=o.shrug||0,tw=cl(o.twist??(o.walk?.35:0),-1,1),puff=(o.breathe??1)*wob(o.t||0,.6);
   if(kid){for(const k in g)g[k]*=.9;g.W+=8;g.H+=4}if(q.age=='teen'){g.C*=.95;g.W*=.93}if(old){g.S-=6;g.W+=6}if(q.wear=='space'){for(const k of['C','W','H'])g[k]+=14;g.ar+=8;g.lr+=8}if(q.wear=='dress'){g.W*=.88}if(q.wear=='suit'||q.wear=='armor')g.S+=4;
-  g.S+=ch*11-2*sh;g.C+=ch*11+1.5*puff;g.W+=-ch*9+puff;g.sy=-450+b+(old?10:0)-ch*(ch<0?20:10)-sh*36;g.ny=-508+b+(old?8:0)-ch*(ch<0?14:5)-sh*14;g.hip=(kid&&!o.sit?-240:-250)+(o.sink||0);g.b=b;g.tw=tw;g.puff=puff;g.head=(old?14:0)-ch*(ch<0?22:9)+6*sh;return g}
+  g.S+=ch*11-2*sh;g.C+=ch*11+1.5*puff;g.W+=-ch*9+puff;g.sy=-450+b+(old?10:0)-ch*(ch<0?20:10)-sh*36;g.ny=-508+b+(old?8:0)-ch*(ch<0?14:5)-sh*14;g.hip=(kid&&!o.sit?-240:-250)+(o.sink||0);g.b=b;g.tw=tw;g.puff=puff;g.head=(old?14:0)-ch*(ch<0?22:9)+6*sh;return FORM.build(g,o.sit)}
 const torso=g=>{const{S,C,W,H,sy,ny,hip,tw}=g,s=tw*15,e=1-.1*Math.abs(tw),m=(sy+hip)/2+20;round([...[[44,ny-10],[S*.72,ny+8],[S+16,sy-26],[C+4,sy+34],[W+2,m],[H+5,hip+2],[H*.8,hip+34],[H*.3,hip+38]].map(([x,y],i)=>[x*e+s*(i<5?1:.3),y]),...[[-H*.3,hip+38],[-H*.8,hip+34],[-H-5,hip+2],[-W-2,m],[-C-4,sy+34],[-S-16,sy-26],[-S*.72,ny+8],[-44,ny-10]].map(([x,y],i)=>[x*e+s*(i>2?1:.3),y])])};
 const collar=(q,g,x,y,col,w=10)=>{D(tone(q.skin,-.2),()=>c.ellipse(0,g.ny-4,x,y,0,0,TAU),0);line(w+6,()=>c.ellipse(0,g.ny-4,x,y,0,.1,Math.PI-.1),ink(col));line(w,()=>c.ellipse(0,g.ny-4,x,y,0,.1,Math.PI-.1),col)};
 const placket=(g,col,n,y0,x=0)=>{for(let i=0;i<n;i++)dot(x,y0+i*(g.hip-y0-10)/n,5.5,col)};
@@ -110,7 +110,7 @@ const leg=(q,g,d,x,y,fx,fy,fr,dir,e,sit)=>{const Y=fy-26,lr=g.lr,L=(-22-g.hip)*.
   if(!bare&&!q.hero&&!['space','armor','robe'].includes(q.wear))tube([cut(p,.93,1,3)],tone(q.legs,-.12),2);
   if(!bare&&!sit&&n*Math.abs(dir)>34){const z=p[4];fold(q.legs,.5,[z[0]-z[2]*.7*dir,z[1]-4],[z[0]-z[2]*.2*dir,z[1]+2,z[0]+z[2]*.1*dir,z[1]-5]);fold(q.legs,.4,[z[0]-z[2]*.75*dir,z[1]+10],[z[0]-z[2]*.3*dir,z[1]+13,z[0],z[1]+7])}
   if(q.wear=='armor'||q.wear=='space'){const z=sit?p[1]:p[4];q.wear=='armor'?tube([[[z[0]-3,z[1],lr*.9],[z[0]+3,z[1],lr*.9]]],tone(q.legs,.2)):tube([cut(p,.62,.72,2)],q.top2,2)}
-  shoe(q,fx,fy,fr,e);return kx};
+  shoe(q,fx,fy,fr,e);FORM.pin(kx,ky);return kx};
 // Cloth that hangs from the waist: to y, as wide as w, and always around the feet.
 const drape=(q,g,col,y,w,f,t,on,open)=>{const h=g.hip,H=g.H+3,K=g.knees||[0],kl=Math.min(-H-14,...K.map(v=>v*1.12-g.lr-10)),kr=Math.max(H+14,...K.map(v=>v*1.12+g.lr+10)),s=7*wob(t,.45),l=Math.min(-w,...f.map(v=>v-40))+s,r=Math.max(w,...f.map(v=>v+40))+s,m=(h+y)/2;const path=line_=>{c.moveTo(-H,h-14);c.quadraticCurveTo(kl,m-20,l,y-8);if(open){c.quadraticCurveTo(l*.5,y+14,-5,y+7);c.lineTo(4,mix(m,y,.35));c.lineTo(12,y+7);c.quadraticCurveTo(r*.5,y+14,r,y-8)}else for(let i=0;i<4;i++){const a=mix(l,r,i/4),b=mix(l,r,(i+1)/4);c.quadraticCurveTo((a+b)/2,y+(i%3?24:16),b,y+(i==1?6:i==3?-8:3))}c.quadraticCurveTo(kr,m-20,H,h-14);if(!open||!line_)c.quadraticCurveTo(0,h+8,-H,h-14)};
   cloth(col,path,[l,h-20,r,y+20],()=>{if(on)on(l,r,m);for(const k of[-.55,-.16,.3,.66]){const x=k*(k<0?-l:r);fold(col,.4,[x*.55,h+26],[x*.72,m,x,y+12])}},open?.8:1)};
@@ -141,7 +141,7 @@ const arm=(q,g,d,[hx,hy,z=0],b,o,pass)=>{const s=d*(1-.1*Math.abs(g.tw)),X=s*g.S
     if(q.wear=='robe'){tube([cut(sl,.88,1,2)],q.top2,2);G(wx,wy,1,r,()=>D(tone(q.top,-.55),()=>c.ellipse(3,0,11,a*.84+20,0,0,TAU),4))}
     else if(q.wear=='armor'){tube([cut(p,.6,1,5)],tone(col,-.06),2);tube([cut(p,.92,1,9)],tone(col,.15),2);tube([[[J[0]-2,J[1],a*.98],[J[0]+2,J[1],a*.98]]],tone(col,.12));for(const[m,u]of[[20,-.12],[4,.12]])G(X+d*3,Y-8,1,d*.25,()=>cloth(tone(col,u),()=>{c.moveTo(-a-13,m);c.bezierCurveTo(-a-12,m-54,a+12,m-54,a+13,m);c.quadraticCurveTo(0,m+17,-a-13,m);c.closePath()},[-40,-50,40,30],0,1.2))}
     else if(cuff){const C=cuff(q),h=q.wear=='suit'?.95:q.hero?.72:.89;tube([cut(p,h,1,w+(q.wear=='suit'?-1:3))],C,2);if(q.wear=='shirt'||q.wear=='coat')dot(...cut(p,.94,1)[0].slice(0,2),4,'#fffaf0',2)}}
-  return r};
+  FORM.pin(X,Y,10);FORM.pin(jx,jy);return r};
 // A body standing with its feet at (x,y). arms: left and right as [hand x, hand y, bend, kind of hand or a drawing (x,y,r) that it holds]; bend 0 = straight, more = more; the elbow itself goes out and down. Without arms they hang, or swing with the steps.
 // feet: the same as [x,y,turn]; sit: the knees come forward; under: arms that go behind the body; squash > 0 = pressed flat, < 0 = stretched; walk 1, from about 1.3 it is running
 // dir: -1 = walks to the left; step: which place of the walk it is (see stride()), walk is then 0..1, from standing to walking

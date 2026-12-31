@@ -19,8 +19,8 @@ function shrink(q,k){const p=q.getContext('2d'),first=!SMALL.has(q);SMALL.set(q,
 // places are kept instead of four, so that a story which goes home and back again never paints its places anew.
 const PLACES_=new Map(),blur_=true_(PEN_,'filter');let fine=1;
 if(blur_)Object.defineProperty(PEN_,'filter',{configurable:true,get(){return blur_.get.call(this)},set(v){const k=this.canvas.width==Math.round(WIDE*1.2*fine)?fine:1;blur_.set.call(this,k==1?v:String(v).replace(/([\d.]+)px/g,(_,n)=>n*k+'px'))}}); // Its softness counts in dots.
-still=function(name,d,f){const key=name+(d?1:0);let q=PLACES_.get(key);if(q)PLACES_.delete(key);else{if(PLACES_.size>11)PLACES_.delete(PLACES_.keys().next().value);
-    q=document.createElement('canvas');q.width=Math.round(WIDE*1.2*fine);q.height=Math.round(HIGH*1.2*fine);const was=c;c=q.getContext('2d');c.scale(1.2*fine,1.2*fine);c.translate(LEFT,LEFT);try{f()}finally{c=was}}
+still=function(name,d,f){const key=name+(d?1:0)+FORM.tag();let q=PLACES_.get(key);if(q)PLACES_.delete(key);else{if(PLACES_.size>11)PLACES_.delete(PLACES_.keys().next().value);
+    q=document.createElement('canvas');q.width=Math.round(WIDE*1.2*fine);q.height=Math.round(HIGH*1.2*fine);const was=c;c=q.getContext('2d');c.scale(1.2*fine,1.2*fine);c.translate(LEFT,LEFT);try{FORM.fixed(f)}finally{c=was}}
   PLACES_.set(key,q);c.drawImage(q,-LEFT,-LEFT,WIDE,HIGH)};
 const SIZES=[720,540,405,300];let size=0;
 function resize(n){size=n;const k=fine=SIZES[n]/W;view.width=SIZES[n];view.height=Math.round(H*k);shrink(cv,k);HELD=null}
@@ -32,12 +32,12 @@ const part=n=>get('part/'+n);let sound=null;const player=()=>sound||=new AudioCo
 async function follow(){try{for(;;){const f=await(await get('film?have='+version)).json();await take(f);version=f.version;state=f.state;news();if(state!='making')return}}
   catch(e){if(state=='making')state='failed';news()}}
 // What is new is fetched and made ready while the scenes before it play. Only then does it count.
-async function take(f){Object.assign(WHO,f.people);
+async function take(f){Object.assign(WHO,f.people);FORM.take(f.own);
   await Promise.all(f.scenes.map(async s=>{if(!sounds.has(s.voice)){sounds.set(s.voice,null);const raw=await(await part(s.voice)).arrayBuffer();try{sounds.set(s.voice,await player().decodeAudioData(raw))}catch(e){console.error(e)}}})); // Better a silent scene than no film.
   await Promise.all([...Object.entries(f.things).map(async([n,k])=>{if(had.get('thing '+n)!=k){had.set('thing '+n,k);things[n]=await(await part(k)).json()}}),
     ...Object.entries(f.puppets).map(async([n,k])=>{if(had.get('puppet '+n)!=k){had.set('puppet '+n,k);fresh[n]=await(await part(k)).json()}})]);
   if(JSON.stringify(f.scenes)==JSON.stringify(scenes))return;
-  opening=true;try{if(Object.keys(fresh).length){const all=fresh;fresh={};await puppets_(all)}await open_({book:things,shots:f.scenes.map(s=>({...s.shot})),timeline:f.scenes});
+  opening=true;try{if(Object.keys(fresh).length){const all=fresh;fresh={};await puppets_(all)}await open_({own:f.own,book:things,shots:f.scenes.map(s=>({...s.shot})),timeline:f.scenes});
     for(const d of Object.values(things))if(d.pic)delete d.art; // It is a picture now, and need not be read again with every scene.
     scenes=f.scenes;while((!playing||waiting)&&ready<scenes.length){ahead();if(playing)break;await new Promise(k=>setTimeout(k))} // Somebody who waits sees the next scene as soon as it can be drawn.
   }catch(e){failed(e)}finally{opening=false;count=0}

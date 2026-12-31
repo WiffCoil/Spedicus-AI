@@ -13,8 +13,8 @@ const lit=f=>{const k=DARK;DARK=0;f();DARK=k}; // lamps, screens and windows do 
 const area=(x,y,w,h,q)=>{c.fillStyle=shade(q);c.fillRect(x,y,w,h)};
 // What never moves in a place is painted once and kept: a rich backdrop costs no more time than a bare one.
 const KEPT=new Map(),LEFT=140,WIDE=1360,HIGH=2200;
-function still(name,d,f){const key=name+(d?1:0);let q=KEPT.get(key);if(!q){if(KEPT.size>3)KEPT.delete(KEPT.keys().next().value);
-    q=document.createElement('canvas');q.width=WIDE*1.2;q.height=HIGH*1.2;const was=c;c=q.getContext('2d');c.scale(1.2,1.2);c.translate(LEFT,LEFT);f();c=was;KEPT.set(key,q)}
+function still(name,d,f){const key=name+(d?1:0)+FORM.tag();let q=KEPT.get(key);if(!q){if(KEPT.size>3)KEPT.delete(KEPT.keys().next().value);
+    q=document.createElement('canvas');q.width=WIDE*1.2;q.height=HIGH*1.2;const was=c;c=q.getContext('2d');c.scale(1.2,1.2);c.translate(LEFT,LEFT);FORM.fixed(f);c=was;KEPT.set(key,q)}
   c.drawImage(q,-LEFT,-LEFT,WIDE,HIGH)}
 function P(fill,line=9,f){c.beginPath();f();if(fill){c.fillStyle=shade(fill);c.fill()}if(line){c.lineWidth=line;c.strokeStyle=PEN;c.lineJoin=c.lineCap='round';c.stroke()}}
 const rr=(x,y,w,h,r,fill,l=9)=>P(fill,l,()=>c.roundRect(x,y,w,h,r));
@@ -62,7 +62,7 @@ const SHOTS=[];let TL,HELD=null;
 window.start=tl=>{TL=tl;HELD=null};
 window.frame=(n,quiet)=>{const T=n/30;let i=TL.findIndex(l=>T<l.end);if(i<0)i=TL.length-1;const l=TL[i];let k=i,t=T-l.start;if(i>=SHOTS.length){k=SHOTS.length-1;t=T-TL[k].start}
   const L=TL[k],word=(w,d=0)=>{const q=L.words.find(z=>z[0].toLowerCase().replace(/[^a-z']/g,'').startsWith(w));return q?q[1]-L.start:d};
-  const still_=SHOTS[k].hold>1?t%(SHOTS[k].hold/30):0;t-=still_; // Paper and clay are moved by hand, a few times a second. In between, the picture is there already.
+  const still_=SHOTS[k].even?FORM.rest(t,SHOTS[k].hold):SHOTS[k].hold>1?t%(SHOTS[k].hold/30):0;t-=still_; // Paper and clay are moved by hand, a few times a second. In between, the picture is there already.
   const held=SHOTS[k].hold>1&&SHOTS[k];if(held&&HELD&&HELD[0]==held&&Math.abs(HELD[1]-t)<1e-4)return quiet||cv.toDataURL('image/jpeg',.9);HELD=null;
   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle='#000';c.fillRect(0,0,W,H);
   c.save();SHOTS[k](t,T-still_,cl(t/(L.end-L.start)),word);c.restore();if(held)HELD=[held,t];return quiet||cv.toDataURL('image/jpeg',.9)};
