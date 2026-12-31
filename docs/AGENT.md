@@ -437,7 +437,9 @@ Trey Parker and Matt Stone, who make South Park, look through their stories like
 whether the two have anything to do with each other. What only comes "and then" he thinks up anew, or leaves out if nobody would miss it. A stretch where everything goes as planned
 gets a "but". He does it before he writes a story, a film or a series; a good telling stays word for word. In the folder of a film, `how-it-was-written.txt` shows the chain and what he changed.
 
-It works for a story that is there already, too, his or yours: *"Make this story make more sense"*, *"It's boring, fix it"* or *"Use but and therefore on Cake.txt"*. He writes only the
+**He keeps to the topic.** If he writes about something else than you asked for, he tries again, and if that does not help either, he says so instead of handing over the wrong story.
+
+But and therefore work for a story that is there already, too, his or yours: *"Make this story make more sense"*, *"It's boring, fix it"* or *"Use but and therefore on Cake.txt"*. He writes only the
 weak parts again and saves the better story in a new file next to the old one.
 
 **If a film comes out wrong**, look into `how-it-was-written.txt` in its folder: it holds every line with what is seen, who speaks with which voice, every answer of the

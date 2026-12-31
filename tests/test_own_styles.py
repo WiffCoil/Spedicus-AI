@@ -344,7 +344,7 @@ class SeriesTests(Told):
             seen.append((film.overall["id"], film.own_styles([])))
             return Told.filmed(film, *a[:3])
         with studio() as artist, mock.patch.object(screenplay.Play, "make", autospec=True, side_effect=make):
-            self.box.asked = "Make a series about a lamp in a new art style"
+            self.box.asked = "Make a series about a button that lies in a new art style"
             worked, text = self.box.run("make_series", {"idea": IDEA, "parts": 3})
             self.assertTrue(worked, text)
             title = Parts(self.box.home).last()["title"]

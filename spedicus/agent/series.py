@@ -173,6 +173,8 @@ class Writer:
             fault = f"\nYour last one was not good: {wrong}"
         if len(best.split()) < 40:
             raise SeriesError("The model did not come up with a story that is long enough for several parts. Try again, or say more about who it is about and what happens.")
+        if missing := stories.elsewhere(idea, best):
+            raise SeriesError(f"The model kept telling of something else and not of {' and '.join(missing[:4])}, so there is no series. Try again, or say more about who it is about and what happens.")
         return best
 
     def cut(self, about, told, count, idea, first=1, people=()):

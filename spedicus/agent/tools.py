@@ -642,6 +642,9 @@ class Toolbox:
 
     def _inspired(self, idea, ideas_from):
         """(idea, where it comes from) for a new story: from an old book, a quarrel, or what the user named."""
+        user = stories.named_by_user(self.asked)
+        if user and not ideas_from and stories.elsewhere(user, f"{idea}"):  # The model wrote down another idea than the one that the user has just named.
+            idea = user
         idea, source = inspiration.find(self, self.asker, idea, ideas_from, self.asked, not self.private)
         if source and source.startswith("I made it up"):
             self.tell(f"1. The idea: {shorts.split_script(idea)[0]}")

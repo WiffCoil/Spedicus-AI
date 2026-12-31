@@ -218,7 +218,7 @@ class StoryTests(Base):
         self.assertEqual(teller.astray(TOLD, "Chapter 2: a mail carrier walks to a locked house with her key and is surprised by thunder, wolves and pirates"), "")
         self.assertIn("Bruno comes out of nowhere", teller.astray(TOLD + " And then came Bruno.", "a mail carrier"))
         self.assertEqual(teller.astray(TOLD + " And then came Bruno.", "a mail carrier", "People: Bruno, her dog"), "")
-        self.writer(told="Too short.").outline("a mail carrier", 300)
+        self.assertRaises(stories.StoryError, self.writer(told="Too short.").outline, "a mail carrier", 300)  # Five times, and then no story is better than that one.
         self.assertIn("Tell all of it", self.asked[-1])
 
     def test_of_three_tellings_the_one_that_hangs_together_is_taken(self):

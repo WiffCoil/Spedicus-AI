@@ -3,8 +3,9 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from spedicus.agent import chain, shorts, stories, tools
+from spedicus.agent import chain, series, shorts, stories, tools
 
 STEPS = ["Otto promised the mayor a cake for noon.", "He put the cake on the balcony so that it would cool.", "But a gull ate the cake.", "Otto bought a new hat.",
          "So he stuffed the gull into the cake box.", "The mayor opened the box, and the gull took his wig.", "But everybody clapped, because they had always wondered about that wig."]
@@ -137,6 +138,68 @@ class ChainTests(unittest.TestCase):
         self.box.stopping = threading.Event()
         self.box.stopping.set()
         self.assertRaises(RuntimeError, chain.tighten, teller, " ".join(STEPS))
+
+
+DIOGENES = ("Diogenes lived in a barrel in the market, because he wanted nothing from anybody. Every day he carried a lamp through the town and looked for an honest man. But the baker laughed at his lamp. So Diogenes blew it out and sat "
+            "down on the bread. Because of that the baker called the king. The king asked what he wanted. But Diogenes only asked him to step out of the sun. So the king moved, and the baker had to sell flat bread.")
+GRIFFIN = ("Otto had sold a griffin egg to the church, because he needed a new roof. But the egg was only from an ostrich. So he climbed the mountain at night to steal a real one from the griffin. The griffin woke up and sat on his coat. "
+           "So Otto gave it the ostrich egg to calm it down. But the griffin liked that egg better than its own. So it carried Otto home and sat down on his new roof.")
+
+
+class TopicTests(unittest.TestCase):
+    """Asked for griffin eggs, he wrote about Diogenes."""
+    setUp = ChainTests.setUp
+
+    def teller(self, told, written):
+        told, written = list(told), list(written)
+
+        def ask(role, request, shape, **more):
+            if shape is not None:
+                raise RuntimeError("The model did not give a usable answer.")
+            self.asked.append(request)
+            row = told if "tell a friend" in request else written
+            return row.pop(0) if len(row) > 1 else row[0]
+        self.box.asker = ask
+        return stories.Teller(self.box, ask)
+
+    @staticmethod
+    def spoken(told):
+        return "\n".join(shorts.split_script(told)) + '\n"Whose is that?" asked the king.\n"Mine," said the baker.'
+
+    def test_a_story_about_something_else_is_never_handed_over(self):
+        for idea in ("griffin eggs", "a story about griffin eggs", "a funny tale of gryphon eggs"):
+            for write in (lambda t: t.make(idea, 200), lambda t: t.film(idea, 90)):
+                with self.assertRaisesRegex(ValueError, "something else"):
+                    write(self.teller([DIOGENES], [self.spoken(DIOGENES)]))
+        self.box.asked = "write a story about griffin eggs"
+        worked, said = self.box.run("write_story", {"idea": "griffin eggs"})
+        self.assertFalse(worked)
+        self.assertIn("griffin", said)
+        self.assertEqual(self.box.said, [])
+        self.assertRaisesRegex(series.SeriesError, "something else", series.Writer(self.box, self.box.asker).tell, "griffin eggs", 3)
+
+    def test_one_that_gets_lost_while_he_writes_is_written_again(self):
+        self.assertIn("griffin", self.teller([GRIFFIN], [self.spoken(DIOGENES), self.spoken(GRIFFIN)]).film("griffin eggs", 90))
+        self.assertIn("griffin", self.teller([DIOGENES, GRIFFIN], [self.spoken(DIOGENES)]).film("griffin eggs", 90))
+        self.assertIn("griffin", self.teller([DIOGENES, GRIFFIN], [self.spoken(DIOGENES), self.spoken(GRIFFIN)]).make("griffin eggs", 100)[1])
+
+    def test_the_words_of_the_user_count_and_not_what_the_model_made_of_them(self):
+        for asked, idea, right in (("write me a story about griffin eggs", "Diogenes and his lamp", "griffin eggs"), ("write me a story about griffin eggs", "a thief steals an egg", "a thief steals an egg"),
+                                   ("now a story about that", "Diogenes and his lamp", "Diogenes and his lamp"), ("write a story about courage", "a small mouse", "a small mouse"), ("yes, do it", "a small mouse", "a small mouse"), ("Make a series about a lamp in a new art style in 3 parts", "a small mouse", "a lamp"), ("a 60 second film about two ducks with calm music", "a small mouse", "two ducks")):
+            self.box.asked = asked
+            self.assertEqual(self.box._inspired(idea, "")[0], right, asked)
+
+    def test_what_one_need_not_say_is_not_missed(self):
+        for idea in ("a story about courage", "a funny story", "loneliness", "a story about friendship and growing up", "gryphons", "a griffin and a violin"):
+            self.assertEqual(stories.elsewhere(idea, GRIFFIN), [], idea)
+        self.assertEqual(stories.elsewhere("a story about griffin eggs", DIOGENES), ["griffin", "eggs"])
+
+    def test_strangers_do_not_come_in_with_the_details(self):
+        self.assertIn("an ostrich had laid them", self.teller([GRIFFIN], [""]).details("a story about griffin eggs"))  # From the storybook, without the internet.
+        self.box.online = True
+        with patch.object(chain.stories.web, "search", return_value=("", [("t", "http://x", "s")])), patch.object(self.box, "_ask_page", return_value=("", "", "- Old bread smells sour.\n- In the market, Diogenes sat in a barrel.")):
+            teller = stories.Teller(self.box, lambda *a, **k: {"search": "old bakery"})
+            self.assertEqual(teller.details("a baker in the snow"), "- Old bread smells sour.")
 
 
 if __name__ == "__main__":

@@ -300,7 +300,7 @@ VAGUE = set("idea plan courage bravery love hope help hand hands voice luck trut
             "himself herself themselves told something someone everyone".split())
 
 
-class StoryError(Exception):
+class StoryError(ValueError):
     """Something the user should know about."""
 
 
@@ -415,6 +415,43 @@ def drive(told):
 
 SENSE = telling("make makes making made it the this story tale more much really please better improve fix coherent coherence coherently sense logic logical confusing confused together hang hangs work works flow flows boring dull "
                 "interesting exciting use rule therefore but and then change adjust so that less very little parts everything put right")
+
+
+ABOUT = re.compile(r"\b(?:story|stories|tale|chapter|write|film|movie|cartoon|animate|animation|video|series)\b[^.!?\n]{0,60}?\b(?:about|of|on)\b\s+([^.!?\n]{3,200})", re.I)
+NO_THING = re.compile(r"(?:ness|ship|ity|tion|sion|ment|ence|ance|ing|ism|ful|less|ous|ive|ly)$")  # Loneliness, friendship: a story can be about that without saying so.
+
+
+HOW_MADE = re.compile(r"[,;]?\s+(?:and\s+)?(?:in|with|using|as|about)\s+(?:[\w-]+\s+){0,6}?(?:styles?|looks?|parts?|episodes?|seconds?|minutes?|words?|voices?|music)\b.*", re.I | re.S)  # How it is made is not what it is about.
+
+
+def concrete(idea):
+    """What a wish names that one would see in the story: "griffin" and "eggs" of "a sad story about griffin eggs", and nothing of "a story about courage"."""
+    plain = OPEN | FLAVOR | VAGUE | set("how why what when where who get gets got have did make made write tell find happen people person kid child children word words chapter next ending mood tone people about idea scene hero growing old young big day night life death world family time first last".split())
+    return [w for w in dict.fromkeys(shorts.bare(idea).split()) if w not in plain and not NO_THING.search(w) and telling(w) - LITTLE - telling(" ".join(plain))]
+
+
+def elsewhere(idea, text):
+    """What the wish names, if not one thing of it is in the text. Asked for griffin eggs, he told of Diogenes in his barrel five times, and the fifth one was handed over."""
+    wanted = concrete(idea)
+    if not wanted or telling(" ".join(wanted)) & telling(text):
+        return []
+    from . import explain  # It needs this module itself. It knows the other names of things: a gryphon is a griffin.
+    same = lambda t: {name for _, _, name in explain.standing(t)}
+    return [] if same(" ".join(wanted)) & same(text) else wanted
+
+
+def lost(idea, told, text):
+    """What the wish names, if a written story has left it. A mail carrier who is called Ada all the time is still one: so it is enough if the story is the one that he had
+    planned, and that one is about the wish."""
+    missing = elsewhere(idea, text)
+    mine, plan = telling(text) - LITTLE, telling(told) - LITTLE
+    return [] if missing and not elsewhere(idea, told) and len(mine & plan) >= .3 * min(len(mine), len(plan)) else missing
+
+
+def named_by_user(asked):
+    """What the user themselves said that the story is about, or ""."""
+    found = ABOUT.search(asked)
+    return HOW_MADE.split(found[1])[0].strip(" ,;:") if found else ""
 
 
 def rename(text, known="", shown=()):
@@ -593,7 +630,16 @@ class Teller:
             if len(good) == TRIES:
                 break
         told = rename(max(good, key=lambda t: soundness(t) + .3 * drive(t), default=told), f"{idea} {before} {self.past} {' '.join(self.box.facts())}")
+        if not good and not before:
+            told = self.keep_to(told, idea)
         return self.hang(told, idea, 4, before) if good else told
+
+    @staticmethod
+    def keep_to(text, idea, told=""):
+        """The text, if it is about what was asked for at all. A wrong story is worse than none: the user reads it to the end before they see it."""
+        if text and (missing := lost(idea, told, text)):
+            raise StoryError(f"The model kept writing about something else and not about {' or '.join(missing[:4])}, so nothing was saved. Try again, or say in one or two sentences who is in the story and what happens to them.")
+        return text
 
     def hang(self, told, idea, most, before=""):
         """The telling, with everything thought up anew that only comes "and then"."""
@@ -646,7 +692,7 @@ class Teller:
                 tales.append(tales.pop(0))  # Another example, or he copies it again.
                 continue
             last = rename(last, known, [tale])
-            told = told or last
+            told = last if not told or elsewhere(idea, told) else told
             if not (wrong := self.astray(last, idea)):
                 told = self.hang(last, idea, 2)  # Somebody waits for the film, so only the worst.
                 break
@@ -662,12 +708,12 @@ class Teller:
                            "short name or one plain word. Two to four places. Say where they are when they go somewhere.\n- They talk to each other: 6 to 10 spoken sentences of at most 10 words, in quotation marks, and always with who says it.\n"
                            "- What counts in the end is seen at the beginning.\n- One sees or hears why the next thing happens: because of what somebody did, or against what somebody wants. Do not begin sentences with Then.\n" + elements.HINT + "- The first sentence is in the middle of the trouble. The last one is the surprise: it can be seen or is said by somebody, and nothing comes after it.\nWrite only the story, without a title." + fault, None, steady=False) or ""
             text = rename(unborrowed(unpreached(clean(raw), idea), [tale]), known, [tale])
-            wrong = "It copies the example." if copied(raw, [tale], known) else self.unfilmable(raw, text, words, idea, told)
+            wrong = "It copies the example." if copied(raw, [tale], known) else f"It says nothing about {' and '.join(off[:4])}. That is what it has to be about." if (off := lost(idea, told, text)) else self.unfilmable(raw, text, words, idea, told)
             if not wrong:
                 return self.sharpen(text, words, idea, told)
             best = max(best, text, key=lambda t: (min(len(t.split()), words), '"' in t))
             fault = f"\nYour last try was not good: {wrong}"
-        return best if len(best.split()) >= 40 else told
+        return self.keep_to(best if len(best.split()) >= 40 and not lost(idea, told, best) else told, idea, told)
 
     @staticmethod
     def unfilmable(raw, text, words, idea, told):
@@ -687,7 +733,7 @@ class Teller:
                          "Write only the story, without a title.", None, steady=False) or ""
         new = rename(unpreached(clean(raw), idea), f"{idea} {told} {text}")
         same = telling(text) - LITTLE
-        better = len(weak(new, idea)) < len(faults) and len(same & telling(new)) >= .4 * len(same) and not self.unfilmable(raw, new, words, idea, told)
+        better = len(weak(new, idea)) < len(faults) and len(same & telling(new)) >= .4 * len(same) and not lost(idea, told, new) and not self.unfilmable(raw, new, words, idea, told)
         return new if better else text
 
     def voices(self, outline, before=""):
@@ -759,7 +805,10 @@ class Teller:
     # What is true about it
 
     def details(self, idea):
-        """A few true things from the internet, so that the story takes place somewhere real. A story does without them if that fails."""
+        """A few true things, so that the story takes place somewhere real. A story does without them if that fails."""
+        from . import explain
+        if card := explain.CARDS.get(explain.card_of(" ".join(concrete(idea)))):  # Checked before, and about nothing else.
+            return "\n".join(f"- {s}" for s in [*card["steps"], card["surprise"]])
         if not self.box.online or self.box.private:
             return ""
         self.box.tell("1. Finding out what is true about it.")
@@ -773,7 +822,10 @@ class Teller:
                 except web.WebError:
                     continue
                 if answer.strip() and NOTHING not in answer.upper():
-                    return answer.strip()[:900]
+                    known = capitals(f"{idea} {what}")  # Who is named on a strange page has no business in the story: he takes them for its hero.
+                    kept = [line for line in answer.strip()[:900].splitlines() if not names(line) - known]
+                    if any(re.search(r"\w", line) for line in kept):
+                        return "\n".join(kept).strip()
         except (web.WebError, KeyError):
             pass
         return ""
@@ -860,7 +912,10 @@ class Teller:
         facts = self.details(idea)
         self.box.tell("2. Planning it.")
         told = self.outline(idea, words, known)
-        story = self.write(idea, told, words, facts, known, self.voices(told, known))
+        talk = self.voices(told, known)
+        story = self.write(idea, told, words, facts, known, talk)
+        if not before and lost(idea, told, story):  # The plan was right, and he lost it while he wrote. The details from the internet are what mostly leads him away.
+            story = self.keep_to(self.write(idea, told, words, "", known, talk), idea, told)
         story = rename(unpreached(story, idea), f"{idea} {before} {told} {' '.join(self.box.facts())}")
         self.box.tell("4. Reading it through.")
         if faults := [*self.gaps(story)[:2], *self.late(story)[:1], *self.stale(story, idea)][:3]:
