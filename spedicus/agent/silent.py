@@ -17,7 +17,7 @@ SMALL = "mouse rat hamster hedgehog squirrel frog chick bird duck rabbit cat sna
 MIDDLE = "octopus dog fox pig sheep goat monkey koala sloth capybara beaver badger goose rooster owl swan flamingo seal turkey boar wolf panda robot snowman kangaroo eagle parrot".split()
 LARGE = "elephant giraffe bear lion tiger cow horse camel dinosaur dragon crocodile shark whale zebra deer ox griffin gorilla ostrich leopard".split()
 ACTORS = [n for n in [*SMALL, *MIDDLE, *LARGE] if (realistic.READY / f"{n}.webp").is_file()]
-LEFT = "crab crocodile dolphin fish goldfish tropical_fish blowfish whale shark snail kangaroo turtle lobster honeybee lady_beetle ant".replace("_", " ").split()  # They look to the left in their pictures.
+LEFT = "crab crocodile dolphin fish goldfish tropical_fish blowfish whale shark snail turtle lobster honeybee lady_beetle ant".replace("_", " ").split()  # They look to the left in their pictures.
 BABIES = ["chick", "duck", "turtle", "penguin", "crocodile", "dinosaur", "dragon", "owl", "snail", "ostrich"]
 SCARY = ["ghost", "dragon", "monster", "robot", "dinosaur", "wolf", "slime", "bear", "shark"]
 TREATS = ["cookie", "birthday cake", "honey pot", "slice of pizza", "doughnut", "ice cream", "banana", "red apple", "cheese wedge", "strawberry", "watermelon", "hamburger", "pear", "cherries", "pineapple", "peach", "hot dog", "carrot", "chocolate bar"]
@@ -45,6 +45,7 @@ ACTS = {
 }
 MADE_BY = cartoon.MADE_BY
 EYES = json.loads((Path(__file__).with_name("stage") / "eyes.json").read_text(encoding="utf-8"))  # {who: [[x, y, how large] of each eye]}, as parts of the picture.
+EYES |= json.loads((Path(__file__).with_name("stage") / "wild_eyes.json").read_text(encoding="utf-8"))  # Those that scripts/draw_wild.py has painted, which knows where it put them.
 
 
 def bare(idea):
