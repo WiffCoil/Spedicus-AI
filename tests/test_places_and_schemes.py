@@ -50,6 +50,23 @@ class PlacesTest(unittest.TestCase):
             self.assertEqual(places.plan("desert", seed, None, (), ())["season"], "summer")
             self.assertEqual(places.plan("polar ice", seed, None, (), ())["season"], "winter")
 
+    def test_the_sea_and_space_are_furnished_and_keep_their_own_picture(self):
+        """They were nearly empty in most art styles, and a car had no seats."""
+        for place in ("sea", "space", "car", "bus"):
+            for seed in range(4):
+                plan = places.plan(place, seed, None, (), ())
+                self.assertEqual(plan["own"], 1, place)
+                self.assertGreater(len(plan["pieces"]), 2, place)
+        self.assertEqual(places.plan("beach", 1, None, (), ())["own"], 0)
+        self.assertTrue({"car window", "car seats"} <= {p["part"] for p in places.plan("car", 1, None, (), ())["pieces"]})
+        self.assertIn("!set.own", (STAGE / "act.js").read_text(encoding="utf-8"))  # The 3D stage has a sea of its own.
+        for name in ("scheme_watercolor.js", "scheme_stitch.js", "scheme_woodblock.js", "scheme_manuscript.js", "scheme_noir.js"):
+            self.assertNotRegex((STAGE / name).read_text(encoding="utf-8"), r"if \(f\) return f\(", name)
+
+    def test_a_line_finds_a_cave_a_swamp_and_lava(self):
+        for say, place in (("You walk into a dark cave.", "cave"), ("The swamp is full of frogs.", "swamp"), ("The lava flows down.", "lava field"), ("The house is haunted.", "haunted house"), ("You dive into the sea.", "sea")):
+            self.assertEqual(explain.where(say), place, say)
+
     def test_films_choose_from_all_places(self):
         self.assertLessEqual(set(places.PLACES), set(explain.PLACES))
 

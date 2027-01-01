@@ -90,8 +90,8 @@ function actThing(name) {
 }
 // A place that was designed for this film comes first, then the fixed one of that name.
 let actSets = {};
-const actPlace = (s) => { const set = s.set || actSets[s.place]; if (set) return buildPlace(set, {night: !!s.night});
-  const make = typeof WORLD == 'object' && (WORLD[s.place] || WORLD.nowhere); if (make) return make({night: !!s.night});
+const actPlace = (s) => { const set = s.set || actSets[s.place]; if (set && !set.own) return buildPlace(set, {night: !!s.night});
+  const make = typeof WORLD == 'object' && (WORLD[s.place] || WORLD.nowhere); if (make) return make({night: !!s.night, set: set && set.outside ? set : null});  // In the sea and in space the plan only says what is there.
   const w = TOON.scene({night: s.night}); w.add(mesh(new THREE.BoxGeometry(30, .2, 30), meadow('#8ccb5e', '#5e9c3c', [12, 12]), {at: [0, -.1, 0]})); return {tick: null, stand: [-.5, 0], thing: [.55, 0, .1], cam: {at: [0, 1.5, 6], look: [0, 1.05, 0]}}; };
 
 // What nobody can carry stands on the floor, in front of the furniture, as high as it really is. People are about 1.9 high here.
