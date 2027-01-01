@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from spedicus.agent import places, schemes, stage_worker, styles  # noqa: E402
+from spedicus.agent import places, realistic, schemes, stage_worker, styles  # noqa: E402
 
 LONG, RATE, MOMENTS = 3.0, 30, (.5, 1.4, 2.7)
 SHOT = {"place": "kitchen", "night": False, "who": "nobody", "does": "points", "feels": "happy", "thing": "egg", "also": "nest", "thing_does": "sits", "thing_feels": "calm",
@@ -66,6 +66,7 @@ def main():
         if not told.only or "end" in told.only.split(","):
             rows.append(("end", {"end": "See you soon!"}))
     shots = [{**SHOT, "place": told.place, "thing": told.thing, "also": told.also.replace("nothing", ""), **own} for _, own in rows]
+    drawn = {name: realistic.art(file) for shot in shots for name in (shot["thing"], shot["also"]) if name and (file := realistic.find(name, loose=False))}  # As the films have them.
     sets = {told.place: places.plan(told.place, 3, None, (), ())} if told.place in places.PLACES else {}
     timeline = [{"start": n * LONG, "end": (n + 1) * LONG, "words": [[w, n * LONG + 1 + k * .3, n * LONG + 1.25 + k * .3] for k, w in enumerate(name.split())]} for n, (name, _) in enumerate(rows)]
     at = [round((n * LONG + m) * RATE) for n in range(len(rows)) for m in MOMENTS]
@@ -79,7 +80,7 @@ def main():
         except OSError:  # Windows does not let everybody make links.
             shutil.rmtree(folder / "addon/chrome-headless-shell-x")
             shutil.copytree(real.parent, folder / "addon/chrome-headless-shell-x")
-        (folder / "job.json").write_text(json.dumps({"book": {}, "shots": shots, "timeline": timeline, "rate": RATE, "solid": True, "people": {}, "sets": sets, "puppets": {},
+        (folder / "job.json").write_text(json.dumps({"book": drawn, "shots": shots, "timeline": timeline, "rate": RATE, "solid": True, "people": {}, "sets": sets, "puppets": {},
                                                      "stills": at, "style": styles.job(style)}), encoding="utf-8")
         stage_worker.main(folder / "addon", folder / "job.json", told.ffmpeg, folder)
         half = -(-len(rows) // 2)  # Two scenes beside each other, or the sheet gets too long.
