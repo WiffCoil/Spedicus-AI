@@ -105,6 +105,14 @@ hands, arrows, signs or symbols.
 - "a_things": for each line, the 1 to 3 things in it that one could take a photo of, each in 1 or 2 words copied from the line, such as "nest", "glass tube" or "ostrich". \
 Every animal, plant, tool, food and place that the line talks about, so that one sees what is told. Nothing that nobody can see: no question, joke, reason, heat or time.
 - "lines": the emoji for each line."""
+for place, plan in places.PLACES.items():  # A place whose blueprint says by which words it is known needs nothing else here.
+    if "words" in plan:
+        DESIGNED.append(place)
+        PLACES.append(place)
+        HINTS[place] = plan["words"]
+        if "phrases" in plan:
+            THERE.append((place, re.compile(rf"\b(?:{plan['phrases']})\b", re.I)))
+del place, plan
 INNER = ("inside the body", "inside a machine", "under the ground")
 HOME = """Think of {thing}, in a film that answers: {topic}
 - "a_who": who uses it or has it, and what for, in a few words.

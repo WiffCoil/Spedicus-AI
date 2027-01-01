@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from spedicus.agent import cartoon, explain, places, schemes, styles
+from spedicus.agent import cartoon, explain, places, realistic, schemes, styles
 
 STAGE = styles.STAGE
 SHOT = {"place": "kitchen", "night": False, "who": "you", "does": "points", "feels": "happy", "thing": "refrigerator", "thing_does": "sits", "size": "big", "alive": False,
@@ -23,8 +23,32 @@ class PlacesTest(unittest.TestCase):
 
     def test_the_stage_can_build_every_part(self):
         build = (STAGE / "build.js").read_text(encoding="utf-8")
-        used = {p["part"] for place in places.PLACES for seed in range(6) for p in places.plan(place, seed, None, (), ())["pieces"] if p.get("part") and not p.get("thing") and not p.get("beast")}
+        used = {p["part"] for place in places.PLACES for seed in range(6) for p in places.plan(place, seed, None, (), ())["pieces"] if p.get("part") and not {"thing", "beast", "picture"} & set(p)}
         self.assertEqual([part for part in sorted(used) if not re.search(rf"""(^|[\s,{{'"]){re.escape(part)}['"]?\s*[(:]""", build)], [])
+
+    def test_every_picture_that_stands_in_a_place_is_there(self):
+        known = {part for part in places.PARTS}
+        for place, book in places.PLACES.items():
+            self.assertLessEqual({n for k in ("must", "usual", "sometimes", "on") for name in book.get(k, []) for n in name.split("|")}, known, place)
+        models = json.loads((STAGE / "things.json").read_text(encoding="utf-8"))
+        for name, part in places.PARTS.items():
+            if look := part.get("picture") or part.get("beast"):
+                self.assertTrue(realistic.find(look, loose=False), name)
+            if part.get("thing"):
+                self.assertIn(part["thing"], models, name)
+        zoo = places.plan("zoo", 1, None, (), ())
+        self.assertIn("fence", [p["part"] for p in zoo["pieces"]])
+        self.assertTrue(places.pictures({"zoo": zoo}))
+
+    def test_a_line_finds_the_new_places(self):
+        for say, place in (("You cross the desert.", "desert"), ("You are stranded on a desert island.", "treasure island"), ("You ride the roller coaster.", "amusement park"), ("Dinosaurs roamed the earth.", "dinosaur age"),
+                           ("The soldiers march into battle.", "battlefield"), ("The witch's hut is dark.", "witch's hut"), ("The band is on stage.", "concert stage"), ("A camel stores fat.", ""), ("You are in the kitchen.", "kitchen")):
+            self.assertEqual(explain.where(say), place, say)
+
+    def test_it_stays_hot_in_the_desert(self):
+        for seed in range(8):
+            self.assertEqual(places.plan("desert", seed, None, (), ())["season"], "summer")
+            self.assertEqual(places.plan("polar ice", seed, None, (), ())["season"], "winter")
 
     def test_films_choose_from_all_places(self):
         self.assertLessEqual(set(places.PLACES), set(explain.PLACES))

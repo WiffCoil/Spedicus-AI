@@ -8,7 +8,9 @@ A blueprint says what makes a kitchen a kitchen: what has to be there, what may 
 For every film Spedicus designs a new one from it (`Film.design` in `explain.py`), or chance does if he finds nothing. Within one film
 a place stays the same. The last designs of a place are remembered, so that the next film gets another one.
 
-To add a place: write its blueprint, and build parts that are new in `build.js`. The stage has fixed versions of space, the sea, inside
+To add a place: write its blueprint, and build parts that are new in `build.js`. A part with `"picture"` or `"beast"` needs no building: it is the painted picture of that name.
+`"words"` and `"phrases"` say by which words of a line the place is known, `"seasons"` and `"times"` when it can be (no snow in the desert), and `"grass"` gives the ground another green.
+What a place `must` have is drawn first, also in the flat styles, which have room for three to six pieces. The stage has fixed versions of space, the sea, inside
 the body, under the ground, inside a machine, the car and the bus; those have no blueprint yet.
 
 ## Art styles: schemes (`stage/schemes.json`, `schemes.py`, `stage/scheme.js`, `stage/scheme_ID.js`)
@@ -50,7 +52,7 @@ To see a whole style on one picture, without a story or a model:
 python scripts/look_at_style.py neon neon.jpg
 ```
 
-`--place forest`, `--who kid` and `--thing bear` choose what is in the pictures, `--only a,b` shows two scenes larger.
+`--place forest`, `--who kid` and `--thing bear` choose what is in the pictures, `--seed 4` builds the place anew, `--only a,b` shows two scenes larger.
 With `--deeds` it shows everything that can happen to a thing instead: it cracks open, rolls, goes dark. Look at both before a style is finished.
 
 ## The storyboard (`storyboard.py`)

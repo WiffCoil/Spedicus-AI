@@ -14,7 +14,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import addons, paint, realistic, shorts, sound, styles
+from . import addons, paint, places, realistic, shorts, sound, styles
 from .library import words
 
 ENDING = "Subscribe for more."
@@ -1023,7 +1023,8 @@ class Cartoon(shorts.Line):
         self.box.tell(f"8. Filming {round(length * shorts.RATE)} pictures.")
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
-        self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
+        stand = {n: realistic.art(file) for n in places.pictures(self.sets) if n not in self.drawn and (file := realistic.find(n, loose=False))}  # What stands in the places.
+        self.stage({"book": {**stand, **self.drawn}, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
                     "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), **({"tale": self.tale} if self.tale else {})}, self.temp)
         if lettering := styles.job(self.style):
             shutil.copy(styles.FONTS / lettering["font"], self.temp)
