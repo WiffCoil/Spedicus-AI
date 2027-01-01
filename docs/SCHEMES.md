@@ -87,4 +87,4 @@ Animals are seen as their painted pictures in `stage/real`, in every style with 
 88 animals and creatures, from the alien to the zombie, are painted by `stage/wild.js` and `stage/wild_more.js`, each with a build and marks of its own. To change one or add one, paint it there and run
 `python scripts/draw_wild.py NAME`, which also writes where its eyes are into `stage/wild_eyes.json`. In a scheme such a cut-out has `cut.beast`: it runs on its own legs, so draw none under it.
 
-132 things, from the acorn to the whistle, are painted the same way by `stage/wild_things.js`. Those a line can be searched for stand in `stage/painted.json`, and other words for them in `stage/real/also.json`.
+More than 200 things, from the acorn to the x-ray, are painted the same way by `stage/wild_things.js`. Those a line can be searched for stand in `stage/painted.json`, and other words for them in `stage/real/also.json`.

@@ -51,7 +51,7 @@ class Wild(unittest.TestCase):
 
     def test_every_painted_thing_has_its_picture_and_is_found_in_a_line(self):
         things = [n.replace("_", " ") for n in re.findall(r"^    (\w+)\(\) \{", (STAGE / "wild_things.js").read_text(encoding="utf-8"), re.M)]
-        self.assertGreater(len(things), 120)
+        self.assertGreater(len(things), 200)
         for name in things:
             self.assertEqual(realistic.find(name, loose=False).stem, name.replace(" ", "_"))
         self.assertLessEqual({*explain.PAINTED}, {*things})
@@ -59,8 +59,21 @@ class Wild(unittest.TestCase):
         for name in {*explain.PAINTED} - explain.PASSING:
             self.assertEqual(explain.built(name), name)
         self.assertIn("(job.painted || []).includes(name)", (STAGE / "scheme.js").read_text(encoding="utf-8"))  # Or a pirate ship is a steamship, and a cupcake a whole cake.
-        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "glove", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": ""}.items():
+        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "glove", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": "", "A fire truck races past.": "fire truck", "Your pillow is wet.": "pillow", "You swing your foot.": "", "The iron is heavy.": "", "The fire goes out.": "fire"}.items():
             self.assertEqual(explain.built(said), name, said)
+
+    def test_the_clear_corners_of_a_picture_are_cut_off(self):
+        js = (STAGE / "scheme.js").read_text(encoding="utf-8")
+        self.assertIn("return {w: W1, h: H1, k,", js)
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("needs Pillow")
+        for name in self.eyes:  # The eyes are counted from the edge of what is painted, so there may be no clear border.
+            with Image.open(realistic.READY / f"{name.replace(' ', '_')}.webp") as im:
+                if im.mode == "RGBA":
+                    box = im.getchannel("A").point(lambda v: 255 * (v > 127)).getbbox()
+                    self.assertLessEqual(max(box[0], box[1], im.width - box[2], im.height - box[3]), 10, name)
 
 
 if __name__ == "__main__":

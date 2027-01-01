@@ -39,7 +39,12 @@ const SCHEME = (() => {
     gl.setRenderTarget(of); gl.setClearColor(oc, oa); gl.shadowMap.enabled = sh; rt.dispose(); for (const [q, mat] of old) q.material = mat; scene.traverse(q => { if (q.isMesh && q.geometry) q.geometry.dispose(); });
     const rgb = new Uint8ClampedArray(w * h * 3), al = new Uint8Array(w * h), no = new Int8Array(w * h * 3), gam = x => 255 * (x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x), j = ((h - 1 - y) * w + x) * 4, q = a[j + 3] / 255; if (q < .06) continue; al[i] = q < .45 && a[j + 3] < 110 ? 120 + q * 135 : 255; const u = Math.max(q, .06); for (let e = 0; e < 3; e++) { const col = gam(cl(a[j + e] / 255 / (q < 1 ? u : 1))); rgb[i * 3 + e] = q < .8 ? col * .45 + [226, 238, 240][e] * .55 : col; no[i * 3 + e] = n[j + e] - 128; } }
-    return {w, h, k, rgb, a: al, n: no, high: v.y, wide: v.x};
+    // The box of a picture counts its clear corners too. What nobody sees goes, or a crocodile floats above its shadow with its eyes beside its head.
+    let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (al[y * w + x] > 127) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null; x0 = Math.max(0, x0 - 12); y0 = Math.max(0, y0 - 12); x1 = Math.min(w, x1 + 13); y1 = Math.min(h, y1 + 13); const W1 = x1 - x0, H1 = y1 - y0;
+    if (w - W1 < 4 && h - H1 < 4) return {w, h, k, rgb, a: al, n: no, high: v.y, wide: v.x};
+    const part = (from, to, e) => { for (let y = 0; y < H1; y++) to.set(from.subarray(((y + y0) * w + x0) * e, ((y + y0) * w + x1) * e), y * W1 * e); return to; };
+    return {w: W1, h: H1, k, rgb: part(rgb, new Uint8ClampedArray(W1 * H1 * 3), 3), a: part(al, new Uint8Array(W1 * H1), 1), n: part(no, new Int8Array(W1 * H1 * 3), 3), high: (H1 - 24) / k, wide: (W1 - 24) / k};
   }
   // Hair, wool, leaves and the spots of a photo become a few flat patches, as a painter would lay them. Where a thing is plain, and at its borders, nothing changes.
   // Of the four squares around a point, the calmest one gives the color and the direction.
