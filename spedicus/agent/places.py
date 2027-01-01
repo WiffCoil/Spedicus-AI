@@ -148,7 +148,7 @@ def room(place, r, look, wants, avoid):
             pieces.append({**new, "x": round(x + new["w"] / 2, 3), "y": top["top"], "z": round(top["z"] - (.08 if top["at"] == "wall" else -.02), 3), "turn": round(r.uniform(-.35, .35), 2)})
             x += new["w"] + r.uniform(.03, .3)
     lie = next((p for p in pieces if PARTS[p["part"]].get("lie")), None)
-    made = {"place": place, "look": look, "wall": r.choice(b.get("walls", style["walls"])), "floor": r.choice(b.get("floors", style["floors"])), "high": round(r.uniform(2.8, 3.35), 2), "beams": "walls" not in b and r.random() < style["beams"],
+    made = {"place": place, "own": b.get("own", 0), "look": look, "wall": r.choice(b.get("walls", style["walls"])), "floor": r.choice(b.get("floors", style["floors"])), "high": round(r.uniform(2.8, 3.35), 2), "beams": "walls" not in b and r.random() < style["beams"],
             "low": r.random() < .3, "view": r.choice(["hills", "city", "hills", "wood"]), "colours": colours, "pieces": pieces, "stand": [round(r.uniform(-.56, -.44), 2), round(r.uniform(-.12, .08), 2)], "thing": thing}
     if lie:
         made["lie"] = [lie["x"], round(lie["top"] + (.0 if PARTS[lie["part"]].get("front") else .1), 2), round(WALL + 1.28, 2) if PARTS[lie["part"]].get("front") else round(lie["z"] + .15, 2), 0 if PARTS[lie["part"]].get("front") else 1.5708]
@@ -221,7 +221,7 @@ def arrange(must, more, r, row):
     up = sorted([p for p in all_ if p["at"] == "up"], key=lambda p: (not PARTS[p["part"]].get("over"), "extra" in p, -p["w"]))
     for p in up:
         under = [q["x"] for q in out if q["part"] in PARTS[p["part"]].get("over", ())]
-        spots = under + ([] if under and p["part"] in ("hood", "monitor") else [r.uniform(-1.55, 1.7) for _ in range(30)])
+        spots = under + ([] if under and p["part"] in ("hood", "monitor") else [x for x in (r.uniform(-1.55, 1.7) for _ in range(40)) if not p.get("beast") or abs(x - .1) > .95])
         if p["part"] in ("hood", "monitor") and not under:
             continue
         for x in spots:
@@ -307,7 +307,7 @@ def outside(place, r, season, hour, wants, avoid):
             break
     sky = [shift(c, r, .8) for c in TIMES[hour]]
     ground = r.choice(b["ground"])
-    return {"place": place, "outside": 1, "season": season, "time": hour, "sky": sky, "ground": ground, "tones": {"leaf": [shift(c, r, .6) for c in tones["leaf"]], "grass": [shift(c, r, .5) for c in b.get("grass", tones["grass"])]},
+    return {"place": place, "outside": 1, "own": b.get("own", 0), "season": season, "time": hour, "sky": sky, "ground": ground, "tones": {"leaf": [shift(c, r, .6) for c in tones["leaf"]], "grass": [shift(c, r, .5) for c in b.get("grass", tones["grass"])]},
             "road": b.get("road", 0), "dry": "grass" in b, "water": b.get("water", 0), "path": r.random() < b.get("path", 0) and {"x": round(r.uniform(-.9, .9), 2), "bend": round(r.uniform(-1.6, 1.6), 2), "w": round(r.uniform(.8, 1.4), 2)},
             "far": [{"kind": r.choice(b["far"]) if n else b["far"][0] if r.random() < .5 else r.choice(b["far"]), "seed": r.randrange(1, 9), "h": round(r.uniform(.8, 1.3), 2)} for n in range(2)],
             "air": r.sample(b["air"], min(len(b["air"]), r.randint(1, 2))), "colours": {"wood": shift(r.choice(["#b07a45", "#8a6a4a", "#dda866", "#6b4226"]), r), "wall": shift(r.choice(["#e9dcc0", "#d99a7a", "#a85a42", "#cfd8d2", "#e3b86a", "#8fa9b3"]), r),

@@ -531,6 +531,14 @@ const WORLD = {
     w_puffs(12, 1.0, .5, -1.5, {r: .035, up: 3.4, speed: .16, wide: .1, bubble: 1}); w_puffs(8, -1.2, .3, -1, {r: .026, up: 3, speed: .2, wide: .08, bubble: 1}); if (n) w_light(0, 2.4, 2, '#b0e4f4', 7);
     return w_done({swims: true, helmet: true, stand: [-.45, 0], thing: [.5, 0, -.1], cam: {at: [.4, 1.9, 6.2], look: [.08, 1.35, -.8]}});
   },
+  // A hollow in the rock: the walls bulge, come closer at the sides and above, and light falls in from the front.
+  cave(o) {
+    w_start(o, {sky: ['#3a302b', '#1c1613'], dark: ['#1d1a20', '#0c0a0e'], light: [2.5, 6, 7]}); const rock = (c, t) => w_stone(c, t, {key: 'cave', bump: 3, grit: 3000, dim: .3}), lump = (a, b) => .16 * Math.sin(a * 2.1 + Math.sin(b * 1.7) * 1.3) + .1 * Math.sin(b * 3.3 + a) + .05 * Math.sin(a * 7 + b * 5);
+    { const g = new THREE.PlaneGeometry(13, 9, 130, 90), v = g.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i) + 4.3; v.setZ(i, lump(x, y) * 1.5 + Math.max(0, Math.abs(x) - 1.7) ** 1.5 * .75 + Math.max(0, y - 3.0) ** 1.6 * .55); } w_put(mesh(w_smooth(g), rock('#6d5c50', [4, 3]), {at: [0, 4.3, -3.4]})); }
+    { const g = new THREE.PlaneGeometry(13, 10, 120, 90), v = g.attributes.position; g.rotateX(-1.5708); g.translate(0, 0, .8); for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i), k = clamp((Math.hypot(x, z) - 1.2) / 1.6); v.setY(i, k * lump(x * 1.3, z) * .6 - .004); } w_put(mesh(w_smooth(g), rock('#7d6c5e', [5, 4]))); }
+    if (o.set) b_pieces(o.set); else w_put(w_rock(.4, '#74655a', -1.5, -1.6), w_rock(.3, '#7d6c5e', 1.5, -1.3)); w_light(-.4, 2.4, 1.8, '#ffd2a0', o.night ? 5 : 7);
+    return w_done({stand: [-.5, 0], thing: [.55, 0, 0], cam: {at: [.3, 1.9, 6.1], look: [.08, 1.4, -.8]}});
+  },
   'inside the body'(o) {
     w_start(o, {sky: ['#5c1f28', '#a34a4a'], dark: ['#3a1424', '#6e3040'], light: [2.5, 7, 8]}); const flesh = (k, c, d, t) => w_draw('flesh' + k, c, (g, n, r) => { w_mottle(g, n, r, 70, 20, 110, d, '#ffd9cc', .05); g.lineCap = 'round'; const vein = (x, y, a, w, l) => { for (let i = 0; i < l; i++) { const q = x + Math.cos(a) * 9, p = y + Math.sin(a) * 9; g.strokeStyle = d; g.globalAlpha = .35; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(q, p); g.stroke(); x = q; y = p; a += (r() - .5) * .7; w *= .98; if (r() > .93 && w > 1.5) vein(x, y, a + (r() > .5 ? .7 : -.7), w * .7, l - i); } g.globalAlpha = 1; }; for (let i = 0; i < 9; i++) vein(r() * n, r() * n, r() * 7, 5, 34); }, t, {rough: .38, bump: 1.2});
     // Soft walls and floor.

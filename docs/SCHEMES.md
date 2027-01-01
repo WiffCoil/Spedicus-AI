@@ -10,8 +10,9 @@ a place stays the same. The last designs of a place are remembered, so that the 
 
 To add a place: write its blueprint, and build parts that are new in `build.js`. A part with `"picture"` or `"beast"` needs no building: it is the painted picture of that name.
 `"words"` and `"phrases"` say by which words of a line the place is known, `"seasons"` and `"times"` when it can be (no snow in the desert), and `"grass"` gives the ground another green.
-What a place `must` have is drawn first, also in the flat styles, which have room for three to six pieces. The stage has fixed versions of space, the sea, inside
-the body, under the ground, inside a machine, the car and the bus; those have no blueprint yet.
+What a place `must` have is drawn first, also in the flat styles, which have room for three to six pieces. `"own": 1` is for the sea, space, the car,
+the bus and the cave: every style, and the 3D stage, keeps its own picture of them, and the blueprint only says what stands in it (`S.own(set)` in `scheme.js`, `o.set` in `world.js`).
+Inside the body, under the ground and inside a machine have no blueprint yet.
 
 ## Art styles: schemes (`stage/schemes.json`, `schemes.py`, `stage/scheme.js`, `stage/scheme_ID.js`)
 
