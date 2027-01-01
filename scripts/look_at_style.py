@@ -46,6 +46,7 @@ def main():
     ask.add_argument("--who", default="mom", help="who is in the scenes that have somebody, or nobody")
     ask.add_argument("--place", default="kitchen", help="where it takes place, such as forest, or none for no place at all")
     ask.add_argument("--thing", default="egg")
+    ask.add_argument("--also", default="nest", help="the second thing, or nothing")
     ask.add_argument("--only", default="", help="the names of a few scenes with commas, to see those larger")
     ask.add_argument("--browser")
     ask.add_argument("--ffmpeg", default=shutil.which("ffmpeg"))
@@ -64,7 +65,7 @@ def main():
                 for name, s in scenes.items() if not told.only or name in told.only.split(",")]
         if not told.only or "end" in told.only.split(","):
             rows.append(("end", {"end": "See you soon!"}))
-    shots = [{**SHOT, "place": told.place, "thing": told.thing, **own} for _, own in rows]
+    shots = [{**SHOT, "place": told.place, "thing": told.thing, "also": told.also.replace("nothing", ""), **own} for _, own in rows]
     sets = {told.place: places.plan(told.place, 3, None, (), ())} if told.place in places.PLACES else {}
     timeline = [{"start": n * LONG, "end": (n + 1) * LONG, "words": [[w, n * LONG + 1 + k * .3, n * LONG + 1.25 + k * .3] for k, w in enumerate(name.split())]} for n, (name, _) in enumerate(rows)]
     at = [round((n * LONG + m) * RATE) for n in range(len(rows)) for m in MOMENTS]
