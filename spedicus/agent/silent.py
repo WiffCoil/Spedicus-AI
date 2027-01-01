@@ -13,11 +13,11 @@ from . import cartoon, explain, places, realistic, shorts, sound, styles
 
 # What the user says who wants one.
 ASKED = re.compile(r"\b(without|with no|no|not (really )?any) (any )?(words?|talking|voice ?over|voice|narrat\w+|speech|dialogue?)\b|\bword ?less|\bsilent (film|movie|story|cartoon|video|short)|\b(just|only|music[- ]only)( some| the| with)* music\b|\bmusic[- ]only\b", re.I)
-SMALL = "mouse rat hamster hedgehog squirrel frog chick bird duck rabbit cat snail turtle crab dove pigeon chicken otter penguin raccoon skunk".split()
-MIDDLE = "octopus dog fox pig sheep goat monkey koala sloth capybara beaver badger goose rooster owl swan flamingo seal turkey boar wolf panda robot snowman kangaroo eagle parrot".split()
-LARGE = "elephant giraffe bear lion tiger cow horse camel dinosaur dragon crocodile shark whale zebra deer ox griffin gorilla ostrich leopard".split()
+SMALL = "mouse rat hamster hedgehog squirrel frog chick bird duck rabbit cat snail turtle crab dove pigeon chicken otter penguin raccoon skunk bat".split()
+MIDDLE = "octopus dog fox pig sheep goat monkey koala sloth capybara beaver badger goose rooster owl swan flamingo seal turkey boar wolf panda robot snowman kangaroo eagle parrot peacock llama donkey".split()
+LARGE = "elephant giraffe bear lion tiger cow horse camel dinosaur dragon crocodile shark whale zebra deer ox griffin gorilla ostrich leopard hippopotamus rhinoceros mammoth moose unicorn".split()
 ACTORS = [n for n in [*SMALL, *MIDDLE, *LARGE] if (realistic.READY / f"{n}.webp").is_file()]
-LEFT = "crab crocodile dolphin fish goldfish tropical_fish blowfish whale shark snail turtle lobster honeybee lady_beetle ant".replace("_", " ").split()  # They look to the left in their pictures.
+LEFT = []  # Who looks to the left in the picture, and has to be turned round. Since scripts/draw_wild.py, they all look to the right.
 BABIES = ["chick", "duck", "turtle", "penguin", "crocodile", "dinosaur", "dragon", "owl", "snail", "ostrich"]
 SCARY = ["ghost", "dragon", "monster", "robot", "dinosaur", "wolf", "slime", "bear", "shark"]
 TREATS = ["cookie", "birthday cake", "honey pot", "slice of pizza", "doughnut", "ice cream", "banana", "red apple", "cheese wedge", "strawberry", "watermelon", "hamburger", "pear", "cherries", "pineapple", "peach", "hot dog", "carrot", "chocolate bar"]
