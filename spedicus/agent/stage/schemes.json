@@ -330,7 +330,7 @@
   "party": {"acts": true, "is": "balloon people do something with the thing on a bouncy castle", "needs": "", "marks": 0, "often": true, "both": true},
   "pumped": {"acts": true, "is": "a pump blows up a limp bit of rubber until it is the thing", "needs": "thing", "marks": 1},
   "strings": {"is": "the names of the parts float as balloons on strings that are tied to the thing", "needs": "thing", "marks": 4},
-  "ride": {"acts": true, "is": "the thing hangs under a hot air balloon and flies over the land. For something big, far away or old", "needs": "thing", "marks": 1},
+  "lifted": {"acts": true, "is": "so many balloons are tied to the thing that it takes off", "needs": "thing", "marks": 1},
   "parade": {"is": "balloons with numbers drift in one after the other, each with a word. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "bubbles": {"acts": true, "both": true, "becomes": true, "is": "two clear balloons with a picture in each: this above, that below", "needs": "contrast", "marks": 2},
   "dart": {"later": true, "is": "a dart bursts the balloon with what everybody believes, and the truth was behind it. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
@@ -338,6 +338,60 @@
   "drop": {"is": "balloons fall from the ceiling while the number counts up", "needs": "number", "marks": 1, "alone": true},
   "bang": {"acts": true, "both": true, "is": "a balloon swells over everything and bursts. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "faces": {"is": "three faces on strings, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "blocks": {
+  "idea": "A world that is really built from toy bricks with studs. Things rain down and build themselves, come apart in layers with names, and crash into their pieces. Words are printed on long bricks.",
+  "people": "small toy figures with round heads, printed faces, and stiff arms and legs, who are hopped about by hand",
+  "scenes": {
+  "built": {"acts": true, "is": "toy figures do something with the thing in a place built from bricks", "needs": "", "marks": 0, "often": true, "both": true},
+  "rain": {"acts": true, "is": "bricks rain down and build the thing", "needs": "thing", "marks": 1},
+  "booklet": {"is": "a page of the building booklet: step 1, step 2, and the thing grows with every step. For first this, then that", "needs": "steps", "marks": 4},
+  "layers": {"is": "the thing comes apart into its layers, and each one has a name", "needs": "thing", "marks": 4},
+  "studs": {"is": "a picture of the thing out of hundreds of round studs, which get their colors one after the other. For something famous, old or far away", "needs": "thing", "marks": 1},
+  "plates": {"acts": true, "both": true, "becomes": true, "is": "two plates slide in with a little scene on each: this above, that below", "needs": "contrast", "marks": 2},
+  "towers": {"is": "three towers of bricks, each higher than the last one, or lower. For more and more, or less and less", "needs": "change", "marks": 3},
+  "count": {"is": "a number as big as a wall counts up while bricks fall on a heap", "needs": "number", "marks": 1, "alone": true},
+  "wrecked": {"later": true, "is": "a wrecking ball swings into a wall with what everybody believes, and the truth stands behind it. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "crash": {"acts": true, "both": true, "is": "the whole picture falls into its bricks. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "wheels": {"is": "the thing rolls on wheels after somebody who runs", "needs": "chase", "marks": 0},
+  "heads": {"is": "three heads of toy figures, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "folded": {
+  "idea": "A world creased from colored paper, without a single curve. A flat sheet folds itself into the thing, it stands up out of an opened book, the truth is under the flap of a fortune teller, and when it goes wrong the page folds shut.",
+  "people": "people folded from kites and triangles, with arms and legs like paper strips, who spring a little when they move",
+  "scenes": {
+  "land": {"acts": true, "is": "folded people do something with the thing in a folded place", "needs": "", "marks": 0, "often": true, "both": true},
+  "fold": {"acts": true, "is": "a flat sheet folds itself into the thing", "needs": "thing", "marks": 1},
+  "steps": {"is": "a sheet is folded in numbered steps, each with a word. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "creases": {"is": "the corners of the page fold in and name the parts of the thing", "needs": "thing", "marks": 4},
+  "popup": {"acts": true, "both": true, "is": "a book opens and the thing stands up out of its fold with the place behind it. By the water it is a paper boat on folded waves", "needs": "thing", "marks": 1},
+  "card": {"acts": true, "both": true, "becomes": true, "is": "a card opens: this on the upper half, that on the lower half", "needs": "contrast", "marks": 2},
+  "teller": {"later": true, "is": "a folded fortune teller shows what everybody believes, and opens to the truth. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "fan": {"is": "a paper fan opens or closes and the thing grows or shrinks with it. For more and more, or less and less", "needs": "change", "marks": 3},
+  "cranes": {"is": "paper cranes fly up while the number counts", "needs": "number", "marks": 1, "alone": true},
+  "shut": {"acts": true, "both": true, "is": "the corners of the page fold in over everything. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "planes": {"is": "somebody flees on a paper plane and the thing flies right behind on another one", "needs": "chase", "marks": 0},
+  "masks": {"is": "three folded faces, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "dollhouse": {
+  "idea": "A tiny model house on a table, cut open, in which the camera goes through the walls from room to room. The roof comes off, windows light up one by one, and when it goes wrong somebody has picked up the whole house.",
+  "people": "little wooden peg dolls with painted faces, who are rocked from one foot to the other",
+  "scenes": {
+  "room": {"acts": true, "is": "peg dolls do something with the thing in a room of the cut house, or in a model landscape", "needs": "", "marks": 0, "often": true, "both": true},
+  "roof": {"acts": true, "is": "the roof of a small house comes off and the thing comes out", "needs": "thing", "marks": 1},
+  "matchbox": {"acts": true, "is": "a matchbox slides open and the thing is in it", "needs": "thing", "marks": 1},
+  "stairs": {"is": "a doll hops up the stairs, and each step has a word. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "flags": {"is": "little flags with names are stuck into the thing", "needs": "thing", "marks": 4},
+  "floors": {"acts": true, "both": true, "becomes": true, "is": "the light goes on upstairs, then downstairs: this above, that below", "needs": "contrast", "marks": 2},
+  "door": {"later": true, "is": "on a door stands what everybody believes, and behind it is the truth. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "ceiling": {"is": "the thing grows until it lifts the ceiling, or shrinks. For more and more, or less and less", "needs": "change", "marks": 3},
+  "windows": {"is": "the windows of a house light up at night while the number counts", "needs": "number", "marks": 1, "alone": true},
+  "lifted": {"acts": true, "both": true, "is": "somebody picks up the house, and everything in it slides and falls. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "neighbours": {"is": "three neighbours at their windows, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true},
+  "rooms": {"is": "the thing runs after somebody through all the rooms", "needs": "chase", "marks": 0}
   }
  }
 }
