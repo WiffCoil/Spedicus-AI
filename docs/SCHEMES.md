@@ -39,12 +39,18 @@ Styles without a `scheme_ID.js` still paint over the usual 3D film with a filter
 To add one, write its scenes into `schemes.json` and draw them in `scheme_ID.js`, with `end`, `turn`, `caption` and `cover`. If a scene would
 work just as well in another style, it is not finished. `tests/test_places_and_schemes.py` checks that nothing is missing.
 
+What a new scheme does not have to invent again is in `scheme.js`: `S.scenery` (walls, floor, hills and sky of any place as plain shapes),
+`S.cast` (where somebody, the thing and a second thing stand, and who holds what), `S.actor` with `S.joints` (every deed as the angles of arms
+and legs), `S.act` (what happens to a thing), `S.hair` (hair, beards and hats as shapes). How a person is *drawn* is never shared: clay rolls
+thick limbs, paper pins strips of card together, a hand puppet has no legs at all.
+
 To see a whole style on one picture, without a story or a model:
 
 ```bash
 python scripts/look_at_style.py neon neon.jpg
 ```
 
+`--place forest`, `--who kid` and `--thing bear` choose what is in the pictures, `--only a,b` shows two scenes larger.
 With `--deeds` it shows everything that can happen to a thing instead: it cracks open, rolls, goes dark. Look at both before a style is finished.
 
 ## The storyboard (`storyboard.py`)
