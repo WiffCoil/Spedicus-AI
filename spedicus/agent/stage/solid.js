@@ -455,6 +455,7 @@ function cutOut(g, N, l, t) {
   const im = g.getImageData(0, 0, N, N), a = im.data, at = (x, y) => (y * N + x) * 4, R = N - 1 - l, B = N - 1 - t, rim = [];
   for (let x = l; x <= R; x += 4) rim.push(at(x, t), at(x, B)); for (let y = t; y <= B; y += 4) rim.push(at(l, y), at(R, y));
   if (rim.filter(i => a[i + 3] > 200).length < rim.length * .9) return;
+  if ([[l, t], [R, t], [l, B], [R, B]].every(([x, y]) => a[at(x, y) + 3] < 60)) return;  // A circuit board fills its picture, but for the round corners. It lost all its green.
   const mid = k => rim.map(i => a[i + k]).sort((p, q) => p - q)[rim.length >> 1], c = [mid(0), mid(1), mid(2)], far = i => Math.hypot(a[i] - c[0], a[i + 1] - c[1], a[i + 2] - c[2]), hue = (r, u, b) => { const s = r + u + b + 1; return [r / s, u / s, b / s]; }, C = hue(...c);
   const back = i => { const h = hue(a[i], a[i + 1], a[i + 2]); return far(i) < 70 || a[i] + a[i + 1] + a[i + 2] > 150 && Math.hypot(h[0] - C[0], h[1] - C[1], h[2] - C[2]) < .13; };  // The second one is its shadow.
   const seen = new Uint8Array(N * N), todo = rim.filter(back).map(i => i / 4); for (const i of todo) seen[i] = 1; let gone = 0;

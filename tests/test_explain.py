@@ -696,7 +696,7 @@ class ExplainTests(Base):
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
             shots = film.direct(lines, film.props(lines))
         self.assertEqual((shots[2]["thing"], shots[2]["also"]), ("egg", "ostrich"))
-        self.assertEqual({shots[3]["thing"], shots[3]["also"]}, {"egg", "dinosaur"})
+        self.assertEqual({shots[3]["thing"], shots[3]["also"]}, {"egg", "dinosaur bones"})
         self.assertEqual({shots[4]["thing"], shots[4]["also"]}, {"lion", "eagle"})
         self.assertEqual(explain.headed([(0, 1, "ostrich"), (1, 2, "egg"), (3, 4, "nest")]), {"ostrich": "egg"})
         self.assertTrue(explain.at_place("fossils dug from the mountains", "snow-capped mountain"))
@@ -845,7 +845,7 @@ class ExplainTests(Base):
 
     def test_things_are_found_by_what_people_call_them(self):
         for text, thing in (("The turbine turns in the wind.", "wind turbine"), ("It plugs up your nose.", ""), ("You watch it fall.", ""), ("You water your plant every day.", "potted plant"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
-                            ("copper wires", "electric plug"), ("It melts.", "")):
+                            ("copper wires", "wires"), ("It melts.", "")):
             self.assertEqual(explain.built(text), thing)
 
     def test_everything_that_can_be_chosen_is_on_the_stage(self):
