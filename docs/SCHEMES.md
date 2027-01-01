@@ -86,7 +86,11 @@ A new performance needs a function in `tale.js` and a line in `ACTS`; `tests/tes
 which look at what matters, blink, cry and glare. Whoever is to act needs an entry, and the same test checks that.
 
 Animals are seen as their painted pictures in `stage/real`, in every style with a scheme: the solid ones of the 3D film all look a bit like a horse.
-88 animals and creatures, from the alien to the zombie, are painted by `stage/wild.js` and `stage/wild_more.js`, each with a build and marks of its own. To change one or add one, paint it there and run
+134 animals and creatures, from the alien to the zombie, are painted by `stage/wild.js`, `stage/wild_more.js` and `stage/wild_rare.js`, each with a build and marks of its own. To change one or add one, paint it there and run
 `python scripts/draw_wild.py NAME`, which also writes where its eyes are into `stage/wild_eyes.json`. In a scheme such a cut-out has `cut.beast`: it runs on its own legs, so draw none under it.
+
+They are alive in every art style. `S.put` bends the picture a little before it is drawn: feet step one after the other when the animal goes somewhere, wings at both sides beat, what swims or crawls waves,
+everybody breathes, and the lids close over the eyes every few seconds. Which animal moves in which way stands in `AIR`, `HOVER`, `WATER` and `CRAWL` in `scheme.js`; all others walk. A bird seen from the side must not stand in `AIR`.
+A scheme that draws lines or its own sprites instead of `S.put` asks `S.bend(cut)` how the animal is bent just now and puts each point through `S.bent(cut, b, x, y)`. Nobody moves while frozen, melting or cut open.
 
 More than 200 things, from the acorn to the x-ray, are painted the same way by `stage/wild_things.js`. Those a line can be searched for stand in `stage/painted.json`, and other words for them in `stage/real/also.json`.

@@ -85,4 +85,5 @@
   // A nostril.
   function g_(x, y) { mark(oval(x, y, 6, 8, .3), INK, .75, 0); }
   Object.assign(WILD.kinds, bones);
+  Object.assign(WILD.kit, {beak, shanks, wing, plumes, comb, fishy, scales, jointed, feelers, clear, claw, nostril: g_});  // For wild_rare.js.
 })();
