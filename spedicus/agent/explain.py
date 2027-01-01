@@ -315,6 +315,7 @@ PASSING = {"foot", "iron", "swing", "gut", "nerve", "shades", "nose", "ear", "st
 PAINTED = json.loads((Path(__file__).with_name("stage") / "painted.json").read_text(encoding="utf-8"))
 CALLED = {**{tuple(one(w) for w in shorts.bare(call).split()): name for name in PAINTED for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}, **CALLED, **{tuple(one(w) for w in shorts.bare(name).split()): name for name in PAINTED if name not in PASSING}}  # "Pillow" once brought a bed.
 # The animals of stage/wild_rare.js: most of them have no emoji that would tell what they are.
+WILD = {*json.loads((Path(__file__).with_name("stage") / "wild_eyes.json").read_text(encoding="utf-8"))}  # All that were painted.
 RARE = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", (Path(__file__).with_name("stage") / "wild_rare.js").read_text(encoding="utf-8"), re.M)}
 CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in RARE for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}
 NO_ANIMAL = re.compile(r"\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b))", re.I)  # No fairy is in a fairy tale.
@@ -1206,6 +1207,8 @@ class Film(cartoon.Cartoon):
             self._go_on()
             if name in BUILT:
                 cast[name] = {"alive": False, "looks": name}
+                if name in WILD:  # An animal is known by its painted picture, not by the solid one.
+                    self.drawn[name] = realistic.art(realistic.find(name, loose=False))
             elif name and name not in cast and (grown := young(name)):
                 if file := realistic.find(grown, self.box.home, loose=False):
                     cast[name], self.drawn[name] = {"alive": False, "looks": name}, realistic.art(file)

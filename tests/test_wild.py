@@ -62,12 +62,23 @@ class Wild(unittest.TestCase):
         code = (STAGE / "scheme.js").read_text(encoding="utf-8")
         for needed in ("S.bend = ", "S.bent = ", "S.move = ", "S.mood"):
             self.assertIn(needed, code)
+        code = (STAGE / "solid.js").read_text(encoding="utf-8")  # How they move stands where the 3D stage finds it too.
         self.assertIn('job["eyes"]', (STAGE.parent / "stage_worker.py").read_text(encoding="utf-8"))  # Where they blink.
         way = {kind: re.search(kind + r" = /\\b\(([^)]*)\)\\b/", code)[1].split("|") for kind in ("AIR", "HOVER", "WATER", "CRAWL")}
         every = sum(way.values(), [])
         self.assertEqual(len(every), len({*every}))  # Nobody flaps and swims at once.
         self.assertIn("fish", way["WATER"])
         self.assertFalse({"pigeon", "swan", "owl", "griffin"} & {*way["AIR"]})  # Seen from the side: with wings at the edges, the head would flap.
+
+    def test_on_the_3d_stage_animals_are_the_painted_ones_and_move(self):
+        self.assertEqual(explain.WILD, {*self.eyes})
+        self.assertTrue({"frog", "crab", "bat", "griffin"} <= explain.WILD & {*explain.BUILT})  # There are solid ones of these too.
+        for name in explain.WILD:
+            self.assertIsNotNone(realistic.find(name, loose=False), name)
+        self.assertIn("name in WILD", Path(explain.__file__).read_text(encoding="utf-8"))
+        self.assertIn('job["wild"]', (STAGE.parent / "stage_worker.py").read_text(encoding="utf-8"))
+        self.assertIn("job.wild", (STAGE / "act.js").read_text(encoding="utf-8"))
+        self.assertIn("ALIVE.way(name, T, going)", (STAGE / "solid.js").read_text(encoding="utf-8"))
 
     def test_every_painted_thing_has_its_picture_and_is_found_in_a_line(self):
         things = [n.replace("_", " ") for n in re.findall(r"^    (\w+)\(\) \{", (STAGE / "wild_things.js").read_text(encoding="utf-8"), re.M)]

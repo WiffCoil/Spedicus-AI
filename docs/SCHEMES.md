@@ -90,7 +90,8 @@ Animals are seen as their painted pictures in `stage/real`, in every style with 
 `python scripts/draw_wild.py NAME`, which also writes where its eyes are into `stage/wild_eyes.json`. In a scheme such a cut-out has `cut.beast`: it runs on its own legs, so draw none under it.
 
 They are alive in every art style. `S.put` bends the picture a little before it is drawn: feet step one after the other when the animal goes somewhere, wings at both sides beat, what swims or crawls waves,
-everybody breathes, and the lids close over the eyes every few seconds. Which animal moves in which way stands in `AIR`, `HOVER`, `WATER` and `CRAWL` in `scheme.js`; all others walk. A bird seen from the side must not stand in `AIR`.
+everybody breathes, and the lids close over the eyes every few seconds. Which animal moves in which way stands in `AIR`, `HOVER`, `WATER` and `CRAWL` of `ALIVE` in `solid.js`; all others walk. A bird seen from the side must not stand in `AIR`.
 A scheme that draws lines or its own sprites instead of `S.put` asks `S.bend(cut)` how the animal is bent just now and puts each point through `S.bent(cut, b, x, y)`. Nobody moves while frozen, melting or cut open.
+"Studio 3D" has no scheme. There the picture is blown up into a soft body (`cushion` in `solid.js`), which bends in the same way.
 
 More than 200 things, from the acorn to the x-ray, are painted the same way by `stage/wild_things.js`. Those a line can be searched for stand in `stage/painted.json`, and other words for them in `stage/real/also.json`.
