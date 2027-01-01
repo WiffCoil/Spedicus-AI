@@ -158,7 +158,7 @@ class SchemesTest(unittest.TestCase):
         for request, names in asked:
             self.assertTrue(all(f'"{n}"' in request for n in names))
         self.assertNotIn("number", asked[0][1])
-        self.assertIsNone(schemes.of(next(s for s in styles.ALL if s["id"] == "clay")))
+        self.assertIsNone(schemes.of(next(s for s in styles.ALL if s["id"] == "studio")))
 
     def test_a_sign_never_says_heres(self):
         """In the griffin film a chart said "here's", "strange" and "griffin"."""

@@ -220,5 +220,72 @@
   "lamps": {"becomes": true, "is": "two circles of light, a warm and a cold one. For a contrast, or what they think and what is true", "needs": "contrast", "marks": 2, "alone": true},
   "audience": {"is": "we sit behind the heads of the audience, who hold up signs with their words. For what people say or believe", "needs": "people", "marks": 3},
   "parade": {"is": "a row of the things runs past while the number is counted", "needs": "number", "marks": 1, "alone": true}
- }}
+ }},
+ "clay": {
+  "idea": "A table in a workshop under a warm lamp, filmed picture by picture. Nothing is shown, everything is made by hand: a lump is squeezed until it is the thing, a huge thumb flattens what is wrong, snakes of clay lead from step to step.",
+  "people": "round clay figures with ball heads, sausage arms, beads for eyes and mouths that are swapped between two pictures",
+  "scenes": {
+  "table": {"acts": true, "is": "clay figures act with the thing on a table with a little set built around them", "needs": "", "marks": 0, "often": true, "both": true},
+  "knead": {"is": "a lump of clay is pressed between two giant thumbs until it is the thing", "needs": "thing", "marks": 1},
+  "wheel": {"is": "the thing turns on a potter's wheel, and little flags with words are stuck into it", "needs": "thing", "marks": 4},
+  "snakes": {"is": "rolled snakes of clay lead from one word to the next. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "sheets": {"acts": true, "both": true, "becomes": true, "is": "two sheets of clay, cut apart with a wire: this on the left, that on the right", "needs": "contrast", "marks": 2},
+  "flattened": {"later": true, "is": "a giant thumb squashes what everybody believes, and the truth is pulled up out of the same clay. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "sizes": {"is": "three clay figures of the thing in three sizes stand next to each other. For more and more, or less and less", "needs": "change", "marks": 3},
+  "cutter": {"is": "a cutter stamps one after the other out of a sheet of clay while the number counts up", "needs": "number", "marks": 1, "alone": true},
+  "saggy": {"acts": true, "both": true, "is": "the lamp is too hot and everything sags and melts. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "heads": {"is": "three clay heads on a shelf talk, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "paper": {
+  "idea": "A little theatre of colored card. Every layer stands in front of the next one and throws a shadow on it. Nothing is painted: scissors cut it out, flaps are lifted, tabs are pulled, a sheet is torn in two.",
+  "people": "jumping jacks of cardboard whose arms and legs are strips with a brass pin in every joint",
+  "scenes": {
+  "layers": {"acts": true, "is": "a paper theatre in layers that slide against each other, and somebody is there with the thing", "needs": "", "marks": 0, "often": true, "both": true},
+  "scissors": {"is": "scissors cut the thing out of a colored sheet, and the sheet falls away", "needs": "thing", "marks": 1},
+  "tunnel": {"acts": true, "is": "we look through the holes of many sheets, and the thing stands at the far end. For something hidden or deep inside", "needs": "thing", "marks": 1},
+  "tags": {"is": "the thing on a round card, and little tags on threads name its parts", "needs": "thing", "marks": 4},
+  "accordion": {"is": "a folded strip falls open field by field, with a word on each. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "torn": {"acts": true, "both": true, "becomes": true, "is": "a sheet tears down the middle: this on the left, that on the right", "needs": "contrast", "marks": 2},
+  "flap": {"later": true, "is": "what everybody believes is printed on a flap. It is lifted, and the truth is under it. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "tab": {"is": "a paper tab is pulled and the thing grows or shrinks along a scale. For more and more, or less and less", "needs": "change", "marks": 3},
+  "confetti": {"is": "paper confetti rains down while the number counts up", "needs": "number", "marks": 1, "alone": true},
+  "crumpled": {"acts": true, "both": true, "is": "the whole picture is crumpled into a ball. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "dolls": {"is": "a chain of paper dolls is pulled open, and each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "felt": {
+  "idea": "A puppet theatre of felt and wool. Puppets pop up behind a ledge, things are sewn and stuffed, pulled out of pockets and hung on a washing line. When it goes wrong, a thread comes loose.",
+  "people": "hand puppets with buttons for eyes, woollen hair, a big soft mouth and rods on their hands. They have no legs and come up from below",
+  "scenes": {
+  "booth": {"acts": true, "is": "hand puppets act with the thing on the ledge of a little theatre", "needs": "", "marks": 0, "often": true, "both": true},
+  "pocket": {"is": "the thing is pulled out of a big pocket. For something that is found, hidden or new", "needs": "thing", "marks": 1},
+  "washing": {"is": "one word after the other is hung on a washing line. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "pins": {"is": "the thing lies on a pincushion, and pins with little flags name its parts", "needs": "thing", "marks": 4},
+  "seam": {"later": true, "is": "a cushion with what everybody believes is opened at the seam, and the truth was inside. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "tape": {"is": "a tape measure runs out while the thing is stretched or shrinks. For more and more, or less and less", "needs": "change", "marks": 3},
+  "blankets": {"acts": true, "both": true, "becomes": true, "is": "two blankets held together by a safety pin: this on the left, that on the right", "needs": "contrast", "marks": 2},
+  "buttons": {"is": "buttons are poured into a jar while the number counts up", "needs": "number", "marks": 1, "alone": true},
+  "unravel": {"is": "somebody pulls at a loose thread and the thing comes undone. For when it goes wrong", "needs": "trouble", "marks": 1},
+  "sofa": {"is": "three puppets on a sofa gossip, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "rubber": {
+  "idea": "A black and white cartoon from around 1930 in which everything dances to the music. Curtains open, a hook pulls the wrong one off the stage, an anvil falls, and a ball hops over the words.",
+  "people": "figures with arms and legs like rubber hoses, white gloves, big shoes and eyes with a slice cut out, who never stand still",
+  "scenes": {
+  "dance": {"acts": true, "is": "everybody bounces to the music around the thing, and even the houses swing", "needs": "", "marks": 0, "often": true, "both": true},
+  "card": {"is": "a black card with the most important word in curly letters, as in films without sound", "needs": "", "marks": 1},
+  "chase": {"is": "the thing runs after somebody on hose legs, past the same trees again and again", "needs": "chase", "marks": 0},
+  "spotlight": {"acts": true, "is": "the curtain opens and the thing stands in the light like a star", "needs": "thing", "marks": 1},
+  "lecture": {"is": "a chart is let down, and somebody points at the parts of the thing", "needs": "thing", "marks": 4},
+  "machine": {"is": "a mad machine with a belt stamps one word after the other. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "irises": {"acts": true, "both": true, "becomes": true, "is": "two round holes in the dark with a picture in each: this above, that below", "needs": "contrast", "marks": 2},
+  "hook": {"later": true, "is": "a hook pulls what everybody believes off the stage, and the truth slides in. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "pump": {"is": "somebody pumps air into the thing and it swells, or it loses its air. For more and more, or less and less", "needs": "change", "marks": 3},
+  "chorus": {"is": "a chorus line kicks its legs while the number counts up in lights", "needs": "number", "marks": 1, "alone": true},
+  "anvil": {"acts": true, "both": true, "is": "an anvil falls on everything. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "windows": {"is": "heads come out of the windows of a house and sing, each a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ }
 }

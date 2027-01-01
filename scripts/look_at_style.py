@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from spedicus.agent import schemes, stage_worker, styles  # noqa: E402
+from spedicus.agent import places, schemes, stage_worker, styles  # noqa: E402
 
 LONG, RATE, MOMENTS = 3.0, 30, (.5, 1.4, 2.7)
 SHOT = {"place": "kitchen", "night": False, "who": "nobody", "does": "points", "feels": "happy", "thing": "egg", "also": "nest", "thing_does": "sits", "thing_feels": "calm",
@@ -44,6 +44,9 @@ def main():
     ask.add_argument("picture", type=Path)
     ask.add_argument("--deeds", action="store_true")
     ask.add_argument("--who", default="mom", help="who is in the scenes that have somebody, or nobody")
+    ask.add_argument("--place", default="kitchen", help="where it takes place, such as forest, or none for no place at all")
+    ask.add_argument("--thing", default="egg")
+    ask.add_argument("--only", default="", help="the names of a few scenes with commas, to see those larger")
     ask.add_argument("--browser")
     ask.add_argument("--ffmpeg", default=shutil.which("ffmpeg"))
     told = ask.parse_args()
@@ -58,8 +61,11 @@ def main():
         rows = [(f"{thing} {deed}", {"scene": scene, "thing": thing, "also": also, "thing_does": deed}) for deed, thing, also in DEEDS]
     else:
         rows = [(name, {"scene": name, "who": told.who, "marks": MARKS[:s["marks"]] if s["needs"] != "number" else ["40"], "shout": "40" if s["needs"] == "number" else ""})
-                for name, s in scenes.items()]
-    shots = [{**SHOT, **own} for _, own in rows]
+                for name, s in scenes.items() if not told.only or name in told.only.split(",")]
+        if not told.only or "end" in told.only.split(","):
+            rows.append(("end", {"end": "See you soon!"}))
+    shots = [{**SHOT, "place": told.place, "thing": told.thing, **own} for _, own in rows]
+    sets = {told.place: places.plan(told.place, 3, None, (), ())} if told.place in places.PLACES else {}
     timeline = [{"start": n * LONG, "end": (n + 1) * LONG, "words": [[w, n * LONG + 1 + k * .3, n * LONG + 1.25 + k * .3] for k, w in enumerate(name.split())]} for n, (name, _) in enumerate(rows)]
     at = [round((n * LONG + m) * RATE) for n in range(len(rows)) for m in MOMENTS]
     with tempfile.TemporaryDirectory() as folder:
@@ -72,13 +78,13 @@ def main():
         except OSError:  # Windows does not let everybody make links.
             shutil.rmtree(folder / "addon/chrome-headless-shell-x")
             shutil.copytree(real.parent, folder / "addon/chrome-headless-shell-x")
-        (folder / "job.json").write_text(json.dumps({"book": {}, "shots": shots, "timeline": timeline, "rate": RATE, "solid": True, "people": {}, "sets": {}, "puppets": {},
+        (folder / "job.json").write_text(json.dumps({"book": {}, "shots": shots, "timeline": timeline, "rate": RATE, "solid": True, "people": {}, "sets": sets, "puppets": {},
                                                      "stills": at, "style": styles.job(style)}), encoding="utf-8")
         stage_worker.main(folder / "addon", folder / "job.json", told.ffmpeg, folder)
         half = -(-len(rows) // 2)  # Two scenes beside each other, or the sheet gets too long.
         order = [n * 3 + k for r in range(half) for n in (r, r + half) for k in range(3)]
         pictures = [(folder / f"still-{at[n]}.jpg").read_bytes() if n < len(at) else (folder / f"still-{at[0]}.jpg").read_bytes() for n in order]
-        subprocess.run([told.ffmpeg, "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-vf", f"scale=200:-1,tile=6x{half}", "-frames:v", "1", "-update", "1",
+        subprocess.run([told.ffmpeg, "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-vf", f"scale={320 if told.only else 200}:-1,tile=6x{half}", "-frames:v", "1", "-update", "1",
                         str(told.picture)], input=b"".join(pictures), check=True)
     for r in range(half):
         print(f"row {r + 1}: {rows[r][0]}" + (f" | {rows[r + half][0]}" if r + half < len(rows) else ""))
