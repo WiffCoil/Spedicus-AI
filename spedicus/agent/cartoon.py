@@ -14,7 +14,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import addons, paint, places, realistic, shorts, sound, styles
+from . import addons, paint, realistic, shorts, sound, styles
 from .library import words
 
 ENDING = "Subscribe for more."
@@ -959,7 +959,10 @@ class Cartoon(shorts.Line):
         return small
 
     def stage(self, job, out):
+        from . import places  # Here, as only this needs it.
         file = self.temp / "stage.json"
+        stand = {n: realistic.art(f) for n in places.pictures(job.get("sets") or {}) if n not in job.get("book", {}) and (f := realistic.find(n, loose=False))}  # What stands in the places.
+        job = {**job, "book": {**stand, **job["book"]}} if stand else job
         file.write_text(json.dumps(job), encoding="utf-8")
         # As long as pictures come, it may go on: a long film without a graphics card takes its time. The worker stops by itself when none come.
         pictures = round(job["timeline"][-1]["end"] * job["rate"]) if "timeline" in job else 0
@@ -1023,8 +1026,7 @@ class Cartoon(shorts.Line):
         self.box.tell(f"8. Filming {round(length * shorts.RATE)} pictures.")
         most = 2 if self.solid and os.name == "nt" else 4  # A graphics card is quick enough with two, and is not to be filled up.
         parts = max(1, min(most, (os.cpu_count() or 2) - 1))
-        stand = {n: realistic.art(file) for n in places.pictures(self.sets) if n not in self.drawn and (file := realistic.find(n, loose=False))}  # What stands in the places.
-        self.stage({"book": {**stand, **self.drawn}, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
+        self.stage({"book": self.drawn, "shots": shots, "timeline": timeline, "rate": shorts.RATE, "parts": parts, "solid": self.solid, "people": {**self.crew_too, **(self.folk.own if self.folk else {})},
                     "sets": self.sets, "puppets": self.puppets(shots), "style": styles.job(self.style), **({"tale": self.tale} if self.tale else {})}, self.temp)
         if lettering := styles.job(self.style):
             shutil.copy(styles.FONTS / lettering["font"], self.temp)
