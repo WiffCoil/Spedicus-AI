@@ -57,7 +57,7 @@ def shape(place, form, rows, used=()):
     """What he fills in to design a place. The looks he had there lately are left out."""
     more = {"b_special": rows({"type": "string", "enum": options(place)}, 2, 4)}
     if PLACES[place].get("outside"):
-        return form(a_whose={"type": "string", "maxLength": 90}, **more, c_season=list(SEASONS), d_time=list(TIMES))
+        return form(a_whose={"type": "string", "maxLength": 90}, **more, c_season=list(dict.fromkeys(PLACES[place].get("seasons", SEASONS))), d_time=PLACES[place].get("times", list(TIMES)))
     return form(a_whose={"type": "string", "maxLength": 90}, **more, c_look=[n for n in PLACES[place].get("looks", COMMON) if n not in used] or PLACES[place].get("looks", COMMON))
 
 
@@ -83,7 +83,7 @@ def without(names, avoid):
     gone = {SAME.get(n, n) for n in avoid} | set(avoid)
     out = []
     for name in names:
-        left = [n for n in name.split("|") if n not in gone and PARTS[n].get("thing") not in gone and PARTS[n].get("beast") not in gone]
+        left = [n for n in name.split("|") if n not in gone and not gone & {PARTS[n].get(k) for k in ("thing", "beast", "picture")}]
         if left:
             out.append("|".join(left))
     return out
@@ -92,7 +92,7 @@ def without(names, avoid):
 def piece(name, r):
     part = PARTS[name]
     made = {"part": name, "at": part["at"], "seed": r.randrange(1, 9999), **{k: round(r.uniform(*part[k]), 3) for k in ("w", "h", "d", "y") if k in part}}
-    return made | {k: part[k] for k in ("thing", "beast") if k in part}
+    return made | {k: part[k] for k in ("thing", "beast", "picture") if k in part}
 
 
 def chosen(b, r, wants, avoid, most):
@@ -303,12 +303,12 @@ def outside(place, r, season, hour, wants, avoid):
             if any(mine[0] < t[1] and mine[1] > t[0] and mine[2] < t[3] and mine[3] > t[2] for t in taken):
                 continue
             taken.append(mine)
-            pieces.append({**p, "x": round(x, 2), "y": 0, "z": round(z, 2), "turn": round(r.uniform(-.5, .5), 2)})
+            pieces.append({**p, "x": round(x, 2), "y": p.get("y", 0), "z": round(z, 2), "turn": round(r.uniform(-.5, .5), 2)})
             break
     sky = [shift(c, r, .8) for c in TIMES[hour]]
     ground = r.choice(b["ground"])
-    return {"place": place, "outside": 1, "season": season, "time": hour, "sky": sky, "ground": ground, "tones": {"leaf": [shift(c, r, .6) for c in tones["leaf"]], "grass": [shift(c, r, .5) for c in tones["grass"]]},
-            "road": b.get("road", 0), "water": b.get("water", 0), "path": r.random() < b.get("path", 0) and {"x": round(r.uniform(-.9, .9), 2), "bend": round(r.uniform(-1.6, 1.6), 2), "w": round(r.uniform(.8, 1.4), 2)},
+    return {"place": place, "outside": 1, "season": season, "time": hour, "sky": sky, "ground": ground, "tones": {"leaf": [shift(c, r, .6) for c in tones["leaf"]], "grass": [shift(c, r, .5) for c in b.get("grass", tones["grass"])]},
+            "road": b.get("road", 0), "dry": "grass" in b, "water": b.get("water", 0), "path": r.random() < b.get("path", 0) and {"x": round(r.uniform(-.9, .9), 2), "bend": round(r.uniform(-1.6, 1.6), 2), "w": round(r.uniform(.8, 1.4), 2)},
             "far": [{"kind": r.choice(b["far"]) if n else b["far"][0] if r.random() < .5 else r.choice(b["far"]), "seed": r.randrange(1, 9), "h": round(r.uniform(.8, 1.3), 2)} for n in range(2)],
             "air": r.sample(b["air"], min(len(b["air"]), r.randint(1, 2))), "colours": {"wood": shift(r.choice(["#b07a45", "#8a6a4a", "#dda866", "#6b4226"]), r), "wall": shift(r.choice(["#e9dcc0", "#d99a7a", "#a85a42", "#cfd8d2", "#e3b86a", "#8fa9b3"]), r),
             "wall2": shift(r.choice(["#c98f7a", "#8d9a8a", "#d9c8a0", "#7f8f9f"]), r), "front": shift(r.choice(["#b5342a", "#3f6f6a", "#38536b", "#e2a93a", "#6d2f3a"]), r), "roof": shift(r.choice(["#8f3f2f", "#5a4a44", "#4f5f68", "#a8623a"]), r),
@@ -317,12 +317,17 @@ def outside(place, r, season, hour, wants, avoid):
             "cam": {"at": [round(r.uniform(-.4, .7), 2), round(r.uniform(1.6, 2.3), 2), round(r.uniform(5.7, 6.4), 2)], "look": [.08, round(r.uniform(1.25, 1.45), 2), -.8]}}
 
 
+def pictures(sets):
+    """The painted pictures that stand in these places: the camels of a desert, the ferris wheel of an amusement park."""
+    return sorted({p.get("picture") or p["beast"] for made in sets.values() for p in made["pieces"] if p.get("picture") or p.get("beast")})
+
+
 def plan(place, seed, wish=None, avoid=(), used=()):
     """The plan of one place. seed: the same one gives the same place. wish: what he filled in. avoid: what the story brings along itself. used: the looks it had lately."""
     r, wish = random.Random(f"{seed}|{place}"), wish or {}
     wants = [w for w in wish.get("b_special", []) if w in PARTS]
     if PLACES[place].get("outside"):
-        return outside(place, r, wish.get("c_season") or r.choice(list(SEASONS)[:3] * 3 + ["winter"]), wish.get("d_time") or r.choice(list(TIMES)), wants, avoid)
+        return outside(place, r, wish.get("c_season") or r.choice(PLACES[place].get("seasons") or list(SEASONS)[:3] * 3 + ["winter"]), wish.get("d_time") or r.choice(PLACES[place].get("times") or list(TIMES)), wants, avoid)
     looks = [n for n in PLACES[place].get("looks", COMMON) if n not in used] or PLACES[place].get("looks", COMMON)
     return room(place, r, wish.get("c_look") or r.choice(looks), wants, avoid)
 

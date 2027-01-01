@@ -45,6 +45,7 @@ def main():
     ask.add_argument("--deeds", action="store_true")
     ask.add_argument("--who", default="mom", help="who is in the scenes that have somebody, or nobody")
     ask.add_argument("--place", default="kitchen", help="where it takes place, such as forest, or none for no place at all")
+    ask.add_argument("--seed", type=int, default=3, help="another number builds the place anew")
     ask.add_argument("--thing", default="egg")
     ask.add_argument("--also", default="nest", help="the second thing, or nothing")
     ask.add_argument("--only", default="", help="the names of a few scenes with commas, to see those larger")
@@ -67,7 +68,8 @@ def main():
             rows.append(("end", {"end": "See you soon!"}))
     shots = [{**SHOT, "place": told.place, "thing": told.thing, "also": told.also.replace("nothing", ""), **own} for _, own in rows]
     drawn = {name: realistic.art(file) for shot in shots for name in (shot["thing"], shot["also"]) if name and (file := realistic.find(name, loose=False))}  # As the films have them.
-    sets = {told.place: places.plan(told.place, 3, None, (), ())} if told.place in places.PLACES else {}
+    sets = {told.place: places.plan(told.place, told.seed, None, (), ())} if told.place in places.PLACES else {}
+    drawn |= {name: realistic.art(file) for name in places.pictures(sets) if name not in drawn and (file := realistic.find(name, loose=False))}
     timeline = [{"start": n * LONG, "end": (n + 1) * LONG, "words": [[w, n * LONG + 1 + k * .3, n * LONG + 1.25 + k * .3] for k, w in enumerate(name.split())]} for n, (name, _) in enumerate(rows)]
     at = [round((n * LONG + m) * RATE) for n in range(len(rows)) for m in MOMENTS]
     with tempfile.TemporaryDirectory() as folder:
