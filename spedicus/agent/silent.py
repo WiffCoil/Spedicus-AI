@@ -20,10 +20,10 @@ ACTORS = [n for n in [*SMALL, *MIDDLE, *LARGE] if (realistic.READY / f"{n}.webp"
 LEFT = []  # Who looks to the left in the picture, and has to be turned round. Since scripts/draw_wild.py, they all look to the right.
 BABIES = ["chick", "duck", "turtle", "penguin", "crocodile", "dinosaur", "dragon", "owl", "snail", "ostrich"]
 SCARY = ["ghost", "dragon", "monster", "robot", "dinosaur", "wolf", "slime", "bear", "shark"]
-TREATS = ["cookie", "birthday cake", "honey pot", "slice of pizza", "doughnut", "ice cream", "banana", "red apple", "cheese wedge", "strawberry", "watermelon", "hamburger", "pear", "cherries", "pineapple", "peach", "hot dog", "carrot", "chocolate bar"]
-GIFTS = ["teddy bear", "umbrella", "soccer ball", "basketball", "running shoe", "top hat", "drum", "guitar", "broom", "sock", "crown", "radio", "balloon", "flower", "wrapped present", "candle"]
+TREATS = ["cookie", "birthday cake", "honey pot", "slice of pizza", "doughnut", "ice cream", "banana", "red apple", "cheese wedge", "strawberry", "watermelon", "hamburger", "pear", "cherries", "pineapple", "peach", "hot dog", "carrot", "chocolate bar", "cupcake", "lollipop", "candy", "sandwich", "pancakes", "taco", "pie"]
+GIFTS = ["teddy bear", "umbrella", "soccer ball", "basketball", "running shoe", "top hat", "drum", "guitar", "broom", "sock", "crown", "radio", "balloon", "flower", "wrapped present", "candle", "kite", "headphones", "scarf", "trumpet", "magic wand", "paintbrush"]
 STEPS = {"soccer ball": "rolls", "watermelon": "rolls", "package": "breaks", "pumpkin": "breaks", "snowman": "melts", "balloon": "explodes", "chair": "breaks", "mushroom": "breaks", "basketball": "rolls", "bucket": "breaks", "wastebasket": "breaks", "birthday cake": "splashes", "drum": "breaks"}
-RIDES = {"rocket": "explodes", "helicopter": "breaks", "airplane": "breaks", "balloon": "explodes", "broom": "breaks", "umbrella": "breaks", "cloud": "floats away"}
+RIDES = {"rocket": "explodes", "helicopter": "breaks", "airplane": "breaks", "balloon": "explodes", "broom": "breaks", "umbrella": "breaks", "cloud": "floats away", "hot air balloon": "explodes", "ufo": "breaks", "kite": "breaks"}
 WEIGHTS = {"rock": "rolls", "pumpkin": "rolls", "snowman": "melts", "oil drum": "rolls", "package": "breaks"}
 HIDING = ["pumpkin", "rock", "potted plant", "package", "evergreen tree", "castle", "snowman", "bathtub"]
 BREAKS = {"teddy bear": "breaks", "guitar": "breaks", "balloon": "explodes", "drum": "breaks", "radio": "breaks", "birthday cake": "splashes", "umbrella": "breaks", "kite": "breaks", "doughnut": "breaks"}
@@ -46,6 +46,8 @@ ACTS = {
 MADE_BY = cartoon.MADE_BY
 EYES = json.loads((Path(__file__).with_name("stage") / "eyes.json").read_text(encoding="utf-8"))  # {who: [[x, y, how large] of each eye]}, as parts of the picture.
 EYES |= json.loads((Path(__file__).with_name("stage") / "wild_eyes.json").read_text(encoding="utf-8"))  # Those that scripts/draw_wild.py has painted, which knows where it put them.
+HIDING += ["tent", "treasure chest", "mailbox", "tombstone"]  # From stage/wild_things.js, like the next ones.
+TALL |= {"hot air balloon": 430, "ufo": 300, "tent": 470, "treasure chest": 340, "mailbox": 520, "tombstone": 430, "kite": 300}
 
 
 def bare(idea):

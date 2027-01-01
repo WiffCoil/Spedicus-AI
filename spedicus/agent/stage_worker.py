@@ -37,6 +37,8 @@ def main(addon, job, ffmpeg, out):
         job["frames"] = [job["stills"]]
     stage = Path(__file__).with_name("stage")
     job["alive"] = sorted({name for file in ("eyes.json", "wild_eyes.json") for name in json.loads((stage / file).read_text(encoding="utf-8"))})  # Animals and creatures: nobody puts legs under them.
+    other = json.loads((stage / "real/also.json").read_text(encoding="utf-8"))
+    job["painted"] = [call for name in json.loads((stage / "painted.json").read_text(encoding="utf-8")) for call in (name, *filter(None, other.get(name, "").split("; ")))]  # Their picture is right, and no solid thing with a similar name.
     parts, wanted = len(job.get("frames", [0])), job.get("frames")
     secret, films, trouble, broken, came, finished = secrets.token_hex(12), {}, [], [], [], threading.Semaphore(0)
     kept, turns = [set() for _ in range(parts)], [threading.Lock() for _ in range(parts)]  # Which pictures are there. One may come twice.

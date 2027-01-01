@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from spedicus.agent import realistic, silent
+from spedicus.agent import explain, realistic, silent
 
 STAGE = Path(silent.__file__).with_name("stage")
 
@@ -48,6 +48,19 @@ class Wild(unittest.TestCase):
     def test_words_for_them_find_their_own_picture(self):
         for said, name in {"gorilla": "gorilla", "donkey": "donkey", "hippo": "hippopotamus", "ladybug": "lady_beetle", "bee": "honeybee", "clownfish": "tropical_fish", "alligator": "crocodile"}.items():
             self.assertEqual(realistic.find(said, loose=False).stem, name)
+
+    def test_every_painted_thing_has_its_picture_and_is_found_in_a_line(self):
+        things = [n.replace("_", " ") for n in re.findall(r"^    (\w+)\(\) \{", (STAGE / "wild_things.js").read_text(encoding="utf-8"), re.M)]
+        self.assertGreater(len(things), 120)
+        for name in things:
+            self.assertEqual(realistic.find(name, loose=False).stem, name.replace(" ", "_"))
+        self.assertLessEqual({*explain.PAINTED}, {*things})
+        self.assertFalse({*explain.PAINTED} & {*explain.BUILT})
+        for name in {*explain.PAINTED} - explain.PASSING:
+            self.assertEqual(explain.built(name), name)
+        self.assertIn("(job.painted || []).includes(name)", (STAGE / "scheme.js").read_text(encoding="utf-8"))  # Or a pirate ship is a steamship, and a cupcake a whole cake.
+        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "glove", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": ""}.items():
+            self.assertEqual(explain.built(said), name, said)
 
 
 if __name__ == "__main__":

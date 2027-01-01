@@ -243,7 +243,7 @@ function actFrame(n) {
 let actJob = null;
 async function actOpen(job) {
   actJob = job; await LOOKS.choose(job); TOON.start(actGL); actShots.length = 0; actShots.push(...job.shots);
-  for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || !(typeof solidThing == 'function' && solidThing(grownUp(name))))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
+  for (const [name, d] of Object.entries(job.book || {})) if (d.art && (d.own || (job.painted || []).includes(name) || !(typeof solidThing == 'function' && solidThing(grownUp(name))))) { try { actBook[name] = await cushion(d.art); } catch (e) { /* It is left out, which is better than no film. */ } }
   for (const s of job.shots) if (s.picture) { const im = new Image(); await new Promise(k => { im.onload = im.onerror = k; im.src = s.picture; }); if (im.width) s.im = im; }
 }
 window.open_ = async job => { actSets = job.sets || {}; return actOpen(job); }; window.frame = actFrame;
