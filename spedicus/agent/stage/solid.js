@@ -471,8 +471,28 @@ function cutOut(g, N, l, t) {
     const m = Math.min(...high.map(k => a[j + k])) - Math.max(...low.map(k => a[j + k])); if (m > 0) for (const k of high) a[j + k] -= m; }  // And a little further in, only the color is taken out.
   g.putImageData(im, 0, 0);
 }
+// How a painted animal lives: in the drawn styles its picture is bent, and on the 3D stage its body.
+const ALIVE = (() => {
+  const TAU = Math.PI * 2, AIR = /\b(bat|butterfly|dove|dragon|eagle|fly|parrot|moth|phoenix|fairy|dragonfly|pterodactyl|stingray)\b/, HOVER = /\b(bee|honeybee|mosquito|wasp|hummingbird|firefly|lady beetle|ladybug|ghost|genie)\b/, WATER = /\b(fish|goldfish|blowfish|clownfish|shark|whale|dolphin|jellyfish|octopus|squid|shrimp|seal|seahorse|piranha|anglerfish|eel|ray|mermaid|slime|kraken)\b/, CRAWL = /\b(snake|worm|snail|caterpillar|slug|leech)\b/, LEG = .76;
+  const cl = x => Math.max(0, Math.min(1, x)), ss = (t, a, b) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); }, hash = s => { let h = 7; for (const q of String(s)) h = (h * 31 + q.codePointAt(0)) % 99991; return h; };
+  // How the one of that name is bent at the time T. go: it is on its way somewhere. n: which one of many. calm: 0 if somebody else lets it breathe and blink.
+  const way = (name, T, go, n = 0, calm = 1) => { const id = hash(name) % 97 / 97 + n * .37, fast = T * TAU * (go ? 2.3 : .22) + id * TAU, w = Math.sin(fast);
+    const b = {key: `${T.toFixed(3)}|${id.toFixed(2)}|${go ? 1 : 0}|${calm}`, id, go, up: null, foot: null, shut: 0, side: v => calm * .012 * w * (1 - v) ** 1.5};
+    if (AIR.test(name)) { const a = go ? .3 * Math.sin(fast * 1.5) : .035 * Math.max(0, Math.sin(T * 1.1 + id * 9) - .86) / .14 * Math.sin(T * 26); if (Math.abs(a) > .002) b.up = u => a * Math.max(0, Math.abs(2 * u - 1) - .42) ** 1.35; }
+    else if (HOVER.test(name)) { const a = (go ? .035 : .014) * Math.sin(T * (go ? 9 : 2.4) + id * 6); b.up = () => a + .02; }
+    else if (WATER.test(name)) { const a = go ? .03 : .011, f = go ? 9 : 2.6; b.side = v => calm * a * Math.sin(T * f - v * 5 + id * 6) * (.3 + v); }
+    else if (CRAWL.test(name)) { const a = go ? .03 : .008, f = go ? 8 : 2; b.up = u => a * Math.sin(T * f - u * 7 + id * 6); }
+    else if (go) { b.foot = u => .5 * Math.max(0, w * (u < .5 ? 1 : -1)) * ss(Math.abs(2 * u - 1), 0, .22); if (calm) b.side = v => .035 * w * (1 - v); }
+    if (calm) { const u = (T * .29 + id) % 1; b.shut = u < .05 ? 1 - Math.abs(u / .05 * 2 - 1) ** 3 : 0; }
+    return b; };
+  /* e: where the eyes are. k: how far they are shut, from 0 to 1. */ const lids = (g, s, pic, k, X, Y, e) => { if (!e) return; if (!pic.skin) { const t = pic.getContext('2d'), E = e.map(([ex, ey, er]) => [12 + ex * (s.w - 24), 12 + ey * (s.h - 24), er * (s.w - 24)]); let best = null, least = 1e9;  /* The lids of both eyes have one colour: that of a spot beside them where both sides look alike. */
+      for (const [n, [dx, dy]] of [[0, -1.45], [1.25, -.9], [-1.25, -.9], [0, -1.8], [0, 1.5]].entries()) { const all = E.map(([x, y, r], k) => t.getImageData(Math.round(pic.pad + x + (k ? -dx : dx) * r), Math.round(pic.pad + y + dy * r), 1, 1).data); if (all.some(d => d[3] < 200 || d[0] + d[1] + d[2] < 130)) continue; const far = all.reduce((m, d) => m + Math.abs(d[0] - all[0][0]) + Math.abs(d[1] - all[0][1]) + Math.abs(d[2] - all[0][2]), n * 12); if (far < least) { least = far; best = all[0]; } } pic.skin = best ? E.map(q => [...q, best]) : []; }
+    for (const q of pic.skin) { const [x, y, r, d] = q, R = r * 1.12, low = -R + 2 * R * k; g.save(); g.translate(X + x, Y + y); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`; g.fillRect(-R, -R, R * 2, R + low); g.strokeStyle = `rgb(${d[0] * .35 | 0},${d[1] * .33 | 0},${d[2] * .36 | 0})`; g.lineWidth = Math.max(2.5, r * .17); g.lineCap = 'round'; g.beginPath(); g.ellipse(0, low - R * .55, R * .82, R * .42, 0, .25, Math.PI - .25); g.stroke(); g.restore(); } };
+  return {way, lids, LEG};
+})();
 // A picture of anything, blown up like a cushion, so that it can stand among solid things.
-async function cushion(url) {
+// name and eyes: an animal that lives. It walks, flaps, waves and blinks as ALIVE.way says, and its lids are painted into a second picture.
+async function cushion(url, name, eyes) {
   const im = new Image(); await new Promise((k, no) => { im.onload = k; im.onerror = () => no(new Error('a picture could not be opened')); im.src = url; }); const N = 1024, M = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', {willReadFrequently: true}), k = N * .94 / Math.max(im.width || N, im.height || N), w = (im.width || N) * k, h = (im.height || N) * k; g.drawImage(im, (N - w) / 2, (N - h) / 2, w, h); cutOut(g, N, Math.ceil((N - w) / 2) + 2, Math.ceil((N - h) / 2) + 2);
   // How far every point is from the edge, below zero outside, so that front and back meet exactly there and not in saw teeth.
   const a = g.getImageData(0, 0, N, N).data, I = new Float32Array(N * N), O = new Float32Array(N * N); let top = N, bottom = 0, left = N, right = 0;
@@ -482,6 +502,11 @@ async function cushion(url) {
     for (let y = N - 2; y > 0; y--) for (let x = N - 2; x > 0; x--) { const n = y * N + x; near(n, n + 1, 1); near(n, n + N, 1); near(n, n + N + 1, 1.41); near(n, n + N - 1, 1.41); } }
   const thick = N * .13, d = new Float32Array((M + 1) * (M + 1)); for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const n = Math.min(N - 1, Math.round(j * N / M)) * N + Math.min(N - 1, Math.round(i * N / M)), e = (I[n] - O[n]) / thick; d[j * (M + 1) + i] = e >= 1 ? 1 : e > 0 ? 1 - (1 - e) * (1 - e) : Math.max(-.4, 2 * e); }
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const size = Math.max(right - left, bottom - top) / N || 1;
+  const W = right - left || 1, H = bottom - top || 1; let shut = null;
+  if (eyes) { const cut = {w: W + 24, h: H + 24, name}, pic = document.createElement('canvas'), lid = document.createElement('canvas'); pic.width = cut.w; pic.height = cut.h; lid.width = lid.height = N; pic.pad = 0; pic.getContext('2d').drawImage(cv, 12 - left, 12 - top); const q = lid.getContext('2d'); q.drawImage(cv, 0, 0); ALIVE.lids(q, cut, pic, 1, left - 12, top - 12, eyes); shut = new THREE.CanvasTexture(lid); shut.colorSpace = THREE.SRGBColorSpace; shut.anisotropy = 8; }
   return () => { const mat = TOON.mat('#ffffff', {map, cut: 1, both: 1}), p = group(), id = TOON.id(); for (const s of [1, -1]) { const geo = new THREE.PlaneGeometry(1, 1, M, M), v = geo.attributes.position; for (let n = 0; n < v.count; n++) { v.setZ(n, s * .13 * d[n]); } geo.computeVertexNormals(); if (s < 0) { const m = geo.attributes.normal; for (let n = 0; n < m.count; n++) m.setXYZ(n, -m.getX(n), -m.getY(n), -m.getZ(n)); } p.add(mesh(geo, mat, {id})); }
-    const g = group(p); p.position.set(.5 - (left + right) / 2 / N, bottom / N - .5, 0); g.scale.setScalar(1 / size); return Object.assign(group(g), {high: (bottom - top) / N / size, size: 1, flat: true}); };
+    const seen = []; for (let n = 0; n < d.length; n++) if (d[n] > -.4) seen.push(n);  // What is far outside the picture need not move.
+    const act = name && ((T, going) => { const b = ALIVE.way(name, T, going), h = H / N, [front, back] = p.children.map(m => m.geometry.attributes.position), at = p.still ||= Float32Array.from(front.array); if (shut) mat.map = b.shut > .45 ? shut : map;
+      for (const n of seen) { const x = at[n * 3], y = at[n * 3 + 1], i = clamp(((x + .5) * N - left) / W), j = clamp(((.5 - y) * N - top) / H), X = x + h * b.side(j), Y = y + (b.up ? h * b.up(i) : 0) + (b.foot && j > ALIVE.LEG ? (j - ALIVE.LEG) * h * b.foot(i) : 0); front.setX(n, X); front.setY(n, Y); back.setX(n, X); back.setY(n, Y); } front.needsUpdate = back.needsUpdate = true; });
+    const g = group(p); p.position.set(.5 - (left + right) / 2 / N, bottom / N - .5, 0); g.scale.setScalar(1 / size); return Object.assign(group(g), {high: (bottom - top) / N / size, size: 1, flat: true, ...(act ? {act, beast: true} : {})}); };
 }
