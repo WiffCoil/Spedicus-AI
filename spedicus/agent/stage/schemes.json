@@ -287,5 +287,57 @@
   "anvil": {"acts": true, "both": true, "is": "an anvil falls on everything. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "windows": {"is": "heads come out of the windows of a house and sing, each a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
   }
+ },
+ "toon": {
+  "idea": "A comic book drawn in ink, with colors in printed dots. Panels slam onto the page, people talk in bubbles, a blow is a word as big as a house, and when it goes wrong the panel itself breaks.",
+  "people": "comic book people with heavy black lines, big heads and big faces, drawn new for every move",
+  "scenes": {
+  "page": {"acts": true, "is": "a big panel in which somebody acts with the thing, and a small one with a close look at the face", "needs": "", "marks": 0, "often": true, "both": true},
+  "splash": {"acts": true, "is": "the thing fills a whole page, with one loud word in a burst", "needs": "thing", "marks": 1},
+  "panels": {"is": "panels slam onto the page one after the other, each with a word. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "split": {"acts": true, "both": true, "becomes": true, "is": "a jagged line splits the page: this above, that below", "needs": "contrast", "marks": 2},
+  "arrows": {"is": "thick arrows point at the parts of the thing and name them", "needs": "thing", "marks": 4},
+  "bubbles": {"is": "three people in three panels, each with a speech bubble. For what people say or think", "needs": "people", "marks": 3, "alone": true},
+  "thought": {"later": true, "is": "what everybody believes is in a thought bubble, until the truth bursts over it. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "bigger": {"is": "from panel to panel the thing is bigger, or smaller. For more and more, or less and less", "needs": "change", "marks": 3},
+  "count": {"is": "the number counts up in a burst with fast lines", "needs": "number", "marks": 1, "alone": true},
+  "smash": {"acts": true, "both": true, "is": "the panel with everything in it breaks into pieces. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "chase": {"is": "the thing runs after somebody, and the background is only lines", "needs": "chase", "marks": 0}
+  }
+ },
+ "crayon": {
+  "idea": "A child's drawing with wax crayons that never quite stands still. The sun sits in the corner, dots are joined, what is wrong is scribbled over, and two drawings hang on the fridge.",
+  "people": "children's drawings of people: a round head, a triangle or a box for a body, lines for arms and legs, and hands like little suns",
+  "scenes": {
+  "drawing": {"acts": true, "is": "a child's drawing in which somebody does something with the thing, with the sun in the corner", "needs": "", "marks": 0, "often": true, "both": true},
+  "dots": {"acts": true, "is": "a crayon joins numbered dots until one sees the thing", "needs": "thing", "marks": 1},
+  "scratch": {"is": "black wax is scratched off and the thing shines through in all colors. For something at night, hidden or mysterious", "needs": "thing", "marks": 1},
+  "explained": {"is": "crayon arrows name the parts of the thing", "needs": "thing", "marks": 4},
+  "hopscotch": {"is": "somebody hops over the boxes of a chalk game, and each box has a word. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "scribbled": {"later": true, "is": "what everybody believes is scribbled over in red, and the truth is written under it. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "doorframe": {"is": "marks on a door frame show how the thing grows or shrinks. For more and more, or less and less", "needs": "change", "marks": 3},
+  "fridge": {"acts": true, "both": true, "becomes": true, "is": "two drawings hang on the fridge with magnets: this on the upper one, that on the lower one", "needs": "contrast", "marks": 2},
+  "tally": {"is": "one crayon stroke for each while the number counts up", "needs": "number", "marks": 1, "alone": true},
+  "monster": {"acts": true, "both": true, "is": "a black scrawl with teeth grows over the whole drawing. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "runaway": {"is": "the thing hops after somebody who runs past crayon trees", "needs": "chase", "marks": 0},
+  "family": {"is": "a family drawing of three people, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
+ },
+ "balloon": {
+  "idea": "A world of shiny balloons in which everything is blown up and floats. A pump fills the thing, words hang on strings, a dart bursts what is wrong, and a number comes down from a net.",
+  "people": "people twisted together from long balloons, with round shiny heads, who weigh nothing and sink down slowly after every step",
+  "scenes": {
+  "party": {"acts": true, "is": "balloon people do something with the thing on a bouncy castle", "needs": "", "marks": 0, "often": true, "both": true},
+  "pumped": {"acts": true, "is": "a pump blows up a limp bit of rubber until it is the thing", "needs": "thing", "marks": 1},
+  "strings": {"is": "the names of the parts float as balloons on strings that are tied to the thing", "needs": "thing", "marks": 4},
+  "ride": {"acts": true, "is": "the thing hangs under a hot air balloon and flies over the land. For something big, far away or old", "needs": "thing", "marks": 1},
+  "parade": {"is": "balloons with numbers drift in one after the other, each with a word. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "bubbles": {"acts": true, "both": true, "becomes": true, "is": "two clear balloons with a picture in each: this above, that below", "needs": "contrast", "marks": 2},
+  "dart": {"later": true, "is": "a dart bursts the balloon with what everybody believes, and the truth was behind it. The first words are the wrong idea, the second are the truth", "needs": "truth", "marks": 2, "alone": true},
+  "swell": {"is": "the thing gets more and more air, or the air goes out of it. For more and more, or less and less", "needs": "change", "marks": 3},
+  "drop": {"is": "balloons fall from the ceiling while the number counts up", "needs": "number", "marks": 1, "alone": true},
+  "bang": {"acts": true, "both": true, "is": "a balloon swells over everything and bursts. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
+  "faces": {"is": "three faces on strings, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
+  }
  }
 }
