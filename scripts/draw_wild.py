@@ -1,4 +1,4 @@
-"""Paint the animals of stage/wild.js and stage/wild_more.js into stage/real, and say where their eyes are in stage/wild_eyes.json.
+"""Paint the animals of stage/wild.js and stage/wild_more.js and the things of stage/wild_things.js into stage/real, and say where their eyes are in stage/wild_eyes.json.
 
 python scripts/draw_wild.py [name ...] [--to FOLDER]    Node with Playwright and Pillow are needed, and only here. Without names it paints all of them.
 """
@@ -14,8 +14,8 @@ from PIL import Image
 STAGE = Path(__file__).resolve().parent.parent / "spedicus/agent/stage"
 DRAW = """
 const {chromium} = require('playwright'), fs = require('fs');
-(async () => { const b = await chromium.launch(), p = await b.newPage(); await p.addScriptTag({content: ['wild.js', 'wild_more.js'].map(f => fs.readFileSync(process.argv[1] + '/' + f, 'utf8')).join('\\n') + ';window.WILD = WILD'});
-  const made = await p.evaluate(only => Object.fromEntries((only.length ? only : WILD.names).map(n => { const k = 1.25, c = document.createElement('canvas'); c.width = 900 * k; c.height = 1000 * k; const g = c.getContext('2d'); g.scale(k, k); g.translate(120, 120);
+(async () => { const b = await chromium.launch(), p = await b.newPage(); await p.addScriptTag({content: ['wild.js', 'wild_more.js', 'wild_things.js'].map(f => fs.readFileSync(process.argv[1] + '/' + f, 'utf8')).join('\\n') + ';window.WILD = WILD'});
+  const made = await p.evaluate(only => Object.fromEntries((only.length ? only : [...WILD.names, ...Object.keys(WILD.things)]).map(n => { const k = 1.25, c = document.createElement('canvas'); c.width = 900 * k; c.height = 1000 * k; const g = c.getContext('2d'); g.scale(k, k); g.translate(120, 120);
     const eyes = WILD.draw(g, n); return [n, {eyes: eyes.map(([x, y, r]) => [(x + 120) * k, (y + 120) * k, r * k]), art: c.toDataURL().split(',')[1]}]; })), process.argv.slice(2));
   process.stdout.write(JSON.stringify(made)); await b.close(); })();
 """
@@ -37,9 +37,10 @@ def main():
         picture, small = picture.crop((left, top, right, bottom)), 660 / max(right - left, bottom - top)
         wide, high = right - left, bottom - top
         picture.resize((round(wide * small), round(high * small)), Image.LANCZOS).save(told.to / f"{name}.webp", quality=88, method=6)
-        eyes[name.replace("_", " ")] = [[round((x - left) / wide, 3), round((y - top) / high, 3), round(r / wide, 3)] for x, y, r in one["eyes"][:2]]  # A spider has more, and two of them live.
+        if one["eyes"]:
+            eyes[name.replace("_", " ")] = [[round((x - left) / wide, 3), round((y - top) / high, 3), round(r / wide, 3)] for x, y, r in one["eyes"][:2]]  # A spider has more, and two of them live.
     notes.write_text("{\n" + ",\n".join(f" {json.dumps(n)}: {json.dumps(eyes[n])}" for n in sorted(eyes)) + "\n}\n", encoding="utf-8")
-    print(f"{len(eyes)} animals are in {told.to}")
+    print(f"{len(json.loads(done.stdout))} pictures are in {told.to}")
 
 
 if __name__ == "__main__":
