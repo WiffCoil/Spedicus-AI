@@ -1,4 +1,4 @@
-"""The animals that stage/wild.js paints: a picture, eyes and a name for each, and the stage shows the picture and not the solid animal."""
+"""The animals and creatures that stage/wild.js and wild_more.js paint: a picture, eyes and a name for each, and the stage shows the picture and not the solid animal."""
 import json
 import re
 import unittest
@@ -8,26 +8,28 @@ from spedicus.agent import realistic, silent
 
 STAGE = Path(silent.__file__).with_name("stage")
 
+FROM_THE_SIDE = {"fish", "goldfish", "tropical fish", "shark", "whale", "dolphin"}  # One eye is seen.
+
 
 class Wild(unittest.TestCase):
     def setUp(self):
         self.eyes = json.loads((STAGE / "wild_eyes.json").read_text(encoding="utf-8"))
-        self.code = (STAGE / "wild.js").read_text(encoding="utf-8")
+        self.code = "\n".join((STAGE / file).read_text(encoding="utf-8") for file in ("wild.js", "wild_more.js"))
 
     def test_every_animal_that_is_painted_has_its_picture_and_its_eyes(self):
-        painted = set(re.findall(r"^    (\w+)\(\) \{", self.code, re.M))
+        painted = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", self.code, re.M)}
         self.assertEqual(painted, set(self.eyes))
-        self.assertGreater(len(painted), 25)
+        self.assertGreater(len(painted), 80)
         for name in painted:
-            self.assertTrue((STAGE / "real" / f"{name}.webp").is_file(), name)
-            self.assertEqual(realistic.find(name, loose=False).stem, name)
+            self.assertTrue((STAGE / "real" / f"{name.replace(' ', '_')}.webp").is_file(), name)
+            self.assertEqual(realistic.find(name, loose=False).stem, name.replace(" ", "_"))
 
     def test_the_living_eyes_are_where_the_painter_put_them(self):
         for name, both in self.eyes.items():
             self.assertEqual(silent.EYES[name], both, name)
-            self.assertEqual(len(both), 2, name)
-            self.assertLess(both[0][0], both[1][0], name)  # The left one comes first.
-            self.assertTrue(all(0 < x < 1 and 0 < y < .65 and .03 < r < .12 for x, y, r in both), name)
+            self.assertEqual(len(both), 1 if name in FROM_THE_SIDE else 2, name)
+            self.assertEqual(both, sorted(both), name)  # The left one comes first.
+            self.assertTrue(all(0 < x < 1 and 0 < y < .65 and .02 < r < .16 for x, y, r in both), name)
 
     def test_they_look_to_the_right(self):
         self.assertFalse({*self.eyes} & {*silent.LEFT})
@@ -36,6 +38,16 @@ class Wild(unittest.TestCase):
         code = (STAGE / "scheme.js").read_text(encoding="utf-8")
         self.assertIn("SCHEME.painted.add(name)", code)
         self.assertIn("beast: true", code)
+
+    def test_a_creature_that_no_solid_animal_is_like_counts_as_alive(self):
+        """A dragon once got the legs of a man, because the stage took it for a thing."""
+        self.assertIn('job["alive"]', (STAGE.parent / "stage_worker.py").read_text(encoding="utf-8"))
+        self.assertIn("(job.alive || []).includes(name)", (STAGE / "scheme.js").read_text(encoding="utf-8"))
+        self.assertLessEqual({"dragon", "griffin", "monster", "ghost", "unicorn"}, {*silent.EYES})
+
+    def test_words_for_them_find_their_own_picture(self):
+        for said, name in {"gorilla": "gorilla", "donkey": "donkey", "hippo": "hippopotamus", "ladybug": "lady_beetle", "bee": "honeybee", "clownfish": "tropical_fish", "alligator": "crocodile"}.items():
+            self.assertEqual(realistic.find(said, loose=False).stem, name)
 
 
 if __name__ == "__main__":

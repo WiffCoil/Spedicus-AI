@@ -84,5 +84,5 @@ A new performance needs a function in `tale.js` and a line in `ACTS`; `tests/tes
 which look at what matters, blink, cry and glare. Whoever is to act needs an entry, and the same test checks that.
 
 Animals are seen as their painted pictures in `stage/real`, in every style with a scheme: the solid ones of the 3D film all look a bit like a horse.
-27 of them, from the badger to the zebra, are painted by `stage/wild.js`, each with a build and marks of its own. To change one or add one, paint it there and run
+88 animals and creatures, from the alien to the zombie, are painted by `stage/wild.js` and `stage/wild_more.js`, each with a build and marks of its own. To change one or add one, paint it there and run
 `python scripts/draw_wild.py NAME`, which also writes where its eyes are into `stage/wild_eyes.json`. In a scheme such a cut-out has `cut.beast`: it runs on its own legs, so draw none under it.

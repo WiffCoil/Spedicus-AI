@@ -35,6 +35,8 @@ def main(addon, job, ffmpeg, out):
         job["frames"] = [list(range(a, b)) for a, b in zip(cuts, cuts[1:])]
     elif "stills" in job:
         job["frames"] = [job["stills"]]
+    stage = Path(__file__).with_name("stage")
+    job["alive"] = sorted({name for file in ("eyes.json", "wild_eyes.json") for name in json.loads((stage / file).read_text(encoding="utf-8"))})  # Animals and creatures: nobody puts legs under them.
     parts, wanted = len(job.get("frames", [0])), job.get("frames")
     secret, films, trouble, broken, came, finished = secrets.token_hex(12), {}, [], [], [], threading.Semaphore(0)
     kept, turns = [set() for _ in range(parts)], [threading.Lock() for _ in range(parts)]  # Which pictures are there. One may come twice.
