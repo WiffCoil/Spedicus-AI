@@ -153,6 +153,15 @@ class SchemesTest(unittest.TestCase):
         self.assertEqual(len(told), len(lines))
         return shots
 
+    def test_people_and_things_change_sides(self):
+        """Somebody on the left and the thing on the right, in every picture of every film, looks like one template."""
+        stage = Path(places.__file__).parent / "stage"
+        kit = (stage / "scheme.js").read_text("utf-8")
+        self.assertIn("S.side = q =>", kit)
+        for style in json.loads((stage / "schemes.json").read_text("utf-8")):
+            own = (stage / f"scheme_{style}.js").read_text("utf-8")
+            self.assertTrue("S.x(q, " in own or "S.cast(" in own, style)
+
     def test_nobody_runs_through_the_hills_aboard_a_ship(self):
         """The stairs of a pirate ship once stood between pines."""
         say = "First he runs down the stairs, then he opens the chest, then he takes the gold."
