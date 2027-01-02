@@ -674,7 +674,17 @@ class ExplainTests(Base):
         for say, show in (("The smell stays in the house.", "smell for weeks"), ("So you think it is gone.", ""), ("You feel nothing.", ""), ("Now the rain hits the house.", "")):
             before = film.shot({**SHOT, "d_who": "nobody", "g_thing": "house", "h_thing_does": "splashes", "m_shout": ""}, {"say": say, "show": show, "who": "narrator", "props": ["house"]}, cast, before)
             seen.append((before["who"], before["thing_does"], before["label"]))
-        self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("nobody", "sits", ""), ("nobody", "splashes", "")])
+        self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("you", "sits", ""), ("nobody", "splashes", "")])  # "You feel nothing": no third house.
+
+    def test_one_thing_does_not_fill_the_whole_film(self):
+        # In a film about pirates, eight of eleven pictures showed an eye, and nobody ran when "he" ran.
+        film, cast, before, seen = self.film(), {"eye": {"alive": False, "looks": "eye"}}, None, []
+        for say, named in (("A pirate covers one eye.", ["eye"]), ("His eyes are fine.", ["eye"]), ("In a fight, nobody has twenty minutes.", []), ("Then he runs down the stairs and moves the patch to the other eye.", ["eye"])):
+            before = film.shot({**SHOT, "b_place": "ship deck", "d_who": "nobody", "g_thing": "eye", "h_thing_does": "sits", "m_shout": ""}, {"say": say, "who": "narrator", "props": ["eye"], "named": named}, cast, before)
+            seen.append((before["who"], before["does"], before["thing"]))
+        self.assertEqual([s[2] for s in seen], ["eye", "eye", "", "eye"])
+        self.assertEqual(seen[2][0], "pirate")
+        self.assertEqual(seen[3][:2], ("pirate", "runs"))
 
     def test_a_line_shows_what_it_is_about(self):
         film, cast = self.film(), {"socks": {"alive": False, "looks": "socks"}, "washing machine": {"alive": False, "looks": "washing machine"}}

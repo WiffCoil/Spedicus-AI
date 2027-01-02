@@ -1496,6 +1496,12 @@ class Film(cartoon.Cartoon):
             shot["thing_does"], shot["size"] = CUT, "giant" if shot["who"] == "nobody" else "big"
         if shot["thing_does"] == CUT and shot["does"] in ("holds", "eats", "throws", "gives"):
             shot["does"] = "points"
+        last = next((s["who"] for s in reversed(self.taken) if s["who"] not in ("nobody", "you")), "")
+        if shot["who"] == "nobody" and last and re.match(r"(?:(?:and|but|so|then|now|next),? )*s?he\b", say, re.I) and shot["place"] not in INNER:
+            shot.update(who=last, does=deed(say) or "stands")  # "Then he runs down the stairs" shows the pirate of the lines before.
+        if shot["thing"] and shot["thing_does"] == "sits" and shot["thing"] not in own and len(self.taken) > 1 and all(s["thing"] == shot["thing"] for s in self.taken[-2:]) and shot["place"] not in (*INNER, "nowhere"):
+            # A line that does not name it, and it was seen twice in a row: now people and the place are seen. One eye filled eight of eleven pictures.
+            shot.update(thing="", also="", who=shot["who"] if shot["who"] != "nobody" else last or "you", does="stands" if shot["does"] in schemes.HELD or shot["who"] == "nobody" else shot["does"])
         # What is seen gets its name written beside it the first time, if the line says that name.
         name = shorts.bare(line.get("show", ""))
         # A name stands beside the thing that has it, or beside the thing that it is a part of.

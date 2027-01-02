@@ -237,6 +237,7 @@ const SCHEME = (() => {
   // What the line is about does not stand in the room a second time: he pushed one popcorn machine, and another one stood behind it.
   S.twin = p => { const s = S.now && S.now.s; return !!s && p.h >= .9 && !['row', 'far'].includes(p.at) && [p.part, p.picture, p.thing].some(n => n && (n == s.thing || n == s.also)); };
   // The weather outside: dark clouds from both sides, and rain or snow that falls behind the actors. They are pieces like any other, so every style draws them its own way.
+  S.dull = q => !!(q.s.weather && q.set && q.set.outside && !S.own(q.set));  // No sun, no moon and no white clouds then.
   S.sky = (set, k = 1) => { const w = set && set.outside && !S.own(set) && S.now && S.now.s.weather; if (!w) return []; const out = [], put = (name, x, y, tall) => { const shot = S.thing(name); if (shot) out.push({p: {part: name, h: 0, at: 'sky', turn: 0}, shot, x, y: y * k, tall: tall * k, z: -9}); }, fast = w == 'rain' ? 1500 : 170, H = 560;
     for (const x of [200, 880]) for (let n = 0; n < 4; n++) put('falling ' + w, x, -1500 + n * H + (S.time * fast + (x > 540 ? 240 : 0)) % H, H + 40); put('dark cloud', 215, -950 + 14 * Math.sin(S.time * .8), 360); put('dark cloud', 865, -985 + 14 * Math.sin(S.time * .7 + 2), 390); return out; };
   S.room = (set, most = 6, scale = 330, side = most < 6) => S.own(set) && most < 6 ? S.room(set, 6, scale, true) : [...placed(set, most, scale, side).filter(u => !S.twin(u.p)), ...S.sky(set, scale / 310)];
