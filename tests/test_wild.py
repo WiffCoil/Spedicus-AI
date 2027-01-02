@@ -8,7 +8,7 @@ from spedicus.agent import explain, realistic, silent
 
 STAGE = Path(silent.__file__).with_name("stage")
 
-FROM_THE_SIDE = {"fish", "goldfish", "tropical fish", "shark", "whale", "dolphin", "piranha", "anglerfish", "chameleon"}  # One eye is seen.
+FROM_THE_SIDE = {"fish", "goldfish", "tropical fish", "shark", "whale", "dolphin", "piranha", "anglerfish", "chameleon", "orca", "narwhal", "beluga", "swordfish", "salmon", "clownfish", "nautilus"}  # One eye is seen.
 
 
 class Wild(unittest.TestCase):
@@ -46,15 +46,16 @@ class Wild(unittest.TestCase):
         self.assertLessEqual({"dragon", "griffin", "monster", "ghost", "unicorn"}, {*silent.EYES})
 
     def test_words_for_them_find_their_own_picture(self):
-        for said, name in {"gorilla": "gorilla", "donkey": "donkey", "hippo": "hippopotamus", "ladybug": "lady_beetle", "bee": "honeybee", "clownfish": "tropical_fish", "alligator": "crocodile"}.items():
+        for said, name in {"gorilla": "gorilla", "donkey": "donkey", "hippo": "hippopotamus", "ladybug": "lady_beetle", "bee": "honeybee", "clownfish": "clownfish", "alligator": "crocodile"}.items():
             self.assertEqual(realistic.find(said, loose=False).stem, name)
 
     def test_a_line_that_names_a_rare_animal_shows_it(self):
         """Most of them have no emoji, which told him until then what is an animal."""
-        for said, name in {"A cheetah runs faster than any cat.": "cheetah", "The hyena laughs at night.": "hyena", "A gecko walks up the wall.": "lizard", "Ravens remember your face.": "crow", "The tooth fairy takes it.": "fairy"}.items():
+        for said, name in {"A cheetah runs faster than any cat.": "cheetah", "The hyena laughs at night.": "hyena", "A gecko walks up the wall.": "lizard", "Ravens remember your face.": "crow", "The tooth fairy takes it.": "fairy", "Killer whales hunt in groups.": "orca", "The T. rex had tiny arms.": "dinosaur", "Newts grow back a leg.": "salamander", "Pigeons find their way home.": "pigeon", "The guinea pig squeaks.": "guinea pig"}.items():
             self.assertEqual(explain.built(said), name, said)
             self.assertTrue(explain.alive(name), name)
-        for said in ("It is only a fairy tale.", "You find it at a flea market.", "You get crow's feet.", "You have a mole on your skin.", "Robin Hood shoots."):
+        self.assertEqual(explain.built("A tarantula is not very dangerous."), "spider")
+        for said in ("It is only a fairy tale.", "You find it at a flea market.", "You get crow's feet.", "You have a mole on your skin.", "Robin Hood shoots.", "You write a Python program.", "You swallow your food.", "The cardinal rule is simple.", "It is a bull market."):
             self.assertEqual(explain.built(said), "", said)
         self.assertLessEqual(explain.RARE, {*self.eyes})
 

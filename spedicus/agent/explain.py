@@ -121,7 +121,7 @@ HOME = """Think of {thing}, in a film that answers: {topic}
 LIVES = cartoon.form(a_who={"type": "string", "maxLength": 80}, b_home=[p for p in PLACES if p not in (*INNER, "attic")])
 LOOK_THERE = re.compile(r"^\W*(?:(?:but|so|now|then|and|here),? )*(?:look at|look closely at|see|watch|notice|imagine|picture)\b", re.I)  # The film shows it. The voice tells it.
 POINTS = re.compile(r"^((?:(?:but|so|now|then|and),? )*)(?:look (?:closely )?at|see|watch|picture) ((?:the|a|an|this|that|your) [^,]{2,40}), (where|and (?:it|he|she|they)) (.+)$", re.I)
-TORN = re.compile(r"\btears?(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
+TORN = re.compile(r"\btears?(?! (?:\w+ )?(?:roll|fall|run|stream|drip|wash|come)s?\b)(?= (?:[\w']+ ){0,4}(?:to (?:pieces|shreds|bits)|apart|open|off|up|down)\b)", re.I)  # Nobody cries there.
 MIXED = re.compile(r"\b(?:half|part)[- ](?:an? )?\w+\W+(?:and |with )?(?:half|part)[- ](?:an? )?\w+", re.I)
 BACKDROP = {"mountain": ("snow-capped mountain", "mountain"), "church": ("church",), "castle": ("castle", "european castle"),
             "old town": ("house", "houses", "derelict house"), "ship deck": ("ship", "sailboat", "passenger ship"), "plane cabin": ("airplane",)}
@@ -320,14 +320,17 @@ MERELY = {one(call): name for name in [*PAINTED, *BUILT] for call in (*(json.loa
           if call in {"swing", "slide", "stairs", "sink", "puddle", "helmet", "mask", "towel", "bag", "desk", "table", "bowl", "spoon", "fence", "shell", "arrow", "grave", "treasure", "plate", "belt", "hook", "coat", "boot", "painting", "puzzle", "speaker", "stew", "pasta", "dress", "pen", "drill", "virus", "star", "brush", "cap", "paint", "string", "wallpaper", "outlet", "ceiling"}} | {"slide": "playground slide"}
 # The animals of stage/wild_rare.js: most of them have no emoji that would tell what they are.
 WILD = {*json.loads((Path(__file__).with_name("stage") / "wild_eyes.json").read_text(encoding="utf-8"))}  # All that were painted.
-RARE = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", (Path(__file__).with_name("stage") / "wild_rare.js").read_text(encoding="utf-8"), re.M)} | {"alien"}
+RARE = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", (Path(__file__).with_name("stage") / "wild_rare.js").read_text(encoding="utf-8"), re.M)} | {"alien", "capybara", "caterpillar", "dinosaur", "goldfish", "ox", "pigeon", "squirrel"}
 CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in RARE for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}
-NO_ANIMAL = re.compile(r"(?<=\bin )hives\b|(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
+# What is like one of the others: a tarantula is shown as a spider. By their own names those are found as emojis.
+CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in {n.replace("_", " ") for n in WILD} - RARE for call in json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")
+           if call and call not in {*PASSING, "beast", "creature", "ram", "ewe", "puffer", "undead", "dragon face", "unicorn face", "lamb", "doe"} and tuple(one(w) for w in shorts.bare(call).split()) not in CALLED}
+NO_ANIMAL = re.compile(r"(?<=\bin )hives\b|\b(?:python(?= (?:programs?|code|scripts?|library|developers?)\b)|bugs?(?= in (?:the|your|a|this|my) (?:code|programs?|software|games?|apps?|system)\b)|(?:bulls?|bears?)(?= markets?\b)|stag(?= (?:party|night|do)\b)|falcon(?= (?:rockets?|heavy|nine|9)\b)|raptors?(?= engines?\b))|(?<=\bdrive a )jaguar\b|(?<=\bdrives a )jaguar\b|(?<=\braise a )toast\b|(?<=\braises a )toast\b|(?<=\bmake a )toast\b|\broof(?= of (?:your|the|his|her|my) mouths?\b)|(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
 SWUNG = re.compile(r"\b(?:swings?|swinging|swung|baseball|batters?|home runs?|(?:hits?|hitting) (?:the|a) ball|(?:grabs?|picks? up|holds?|raises?) (?:the|a|his|her|your) bat)\b", re.I)  # Then a bat is no animal.
-DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick".split()}  # "You watch" is no wristwatch.
+DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick home trap".split()}  # "You watch" is no wristwatch.
 ACTING = {word: {".", *after.split()} for word, after in {"leaves": "a an the at for from you your him her them us it its no some spots marks traces stains behind home town early late without on to with only nothing every", "jams": "and when again up the",
                                                             "sticks": "to out together up in and around with like when"}.items()}  # Words that are a thing or a deed, and what follows the deed.
-BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
+BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little heavy of".split())
 
 # Parts of the body that lines mostly name in passing ("dust tickles your nose"). Where one of them does something itself, it is what the line is about: "your nose runs".
 LIMBS = {one(w): name for name, words in {"ear": "ear", "nose": "nose nostril", "skin": "skin", "foot": "foot feet toe", "stomach": "stomach belly tummy gut", "throat": "throat", "hand": "hand palm", "finger": "finger", "knee": "knee", "elbow": "elbow", "shoulder": "shoulder",
@@ -344,12 +347,18 @@ STATES = [(name, re.compile(rf"\b{words}\b")) for name, words in {
     "full moon": rf"(moon) {IS} full", "flat tire": rf"(tires?|tyres?) {IS} flat", "cracked screen": rf"(screen)(?: of your phone)? (?:{IS} )?(?:cracks|cracked|shatters|shattered|broken|breaks)",
     "messy hair": r"(hair) (?:is|looks) (?:a mess|messy|tangled|wild)|(hair) (?:sticks|stands) out", "chapped lips": rf"(lips) (?:{IS} (?:dry|cracked|chapped)|crack|dry out)", "wilted flower": rf"(flowers?|roses?|tulips?) (?:wilts?|wilted|droops?|dies|die|{IS} dead)",
     "burnt toast": rf"(toast) (?:burns|burned|{IS} (?:burnt|burned|black))", "spilled coffee": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(coffee|tea)", "spilled milk": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(milk)",
-    "broken glass": r"(?:the|a|your) (glass) (?:breaks|shatters|shattered|broke)", "cheese wheel": r"(?:press|presses|pressed|shape|shapes|shaped) (?:\w+ ){0,3}into (?:\w+ )?(wheels?)"}.items()]
+    "broken glass": r"(?:the|a|your) (glass) (?:breaks|shatters|shattered|broke)", "icy road": r"(?:slip|slips|slipped|slide|slides|walk|walks|fall|falls) on (?:the |some )?(ice)", "fried egg": r"(?:fry|fries|fried|frying) (?:an |the |your |some |two )?(eggs?)", "boiled egg": r"(?:boil|boils|boiled|boiling) (?:an |the |your |some |two )?(eggs?)", "bottle message": r"(?:message|letter|note) in a (bottle)", "sliced onion": r"(?:slice|slices|sliced|chop|chops|chopped|dice|dices) (?:an |the |your |some )?(onions?)",
+    "salmon fillet": r"\b(?:eat|eats|ate|eating|cook|cooks|cooked|fry|fries|grill|grills|order|orders|smoked|grilled|raw|slice of|piece of) (?:some |the |your |a |fresh |raw )*(salmon|trout|cod)\b", "acorn": r"\bsquirrels?\b[^.!?]*\b(nuts?)\b", "sports car": r"\bdrives? a (jaguar)\b",
+    "empty wallet": r"(?:your|his|her|the|their|my) (wallet|pockets|purse) (?:is|are|was|were|gets?|stays?) empty", "teardrop": r"(?:a|the|your|his|her|their|those|salty) (tears?) (?:\w+ )?(?:roll|rolls|fall|falls|run|runs|stream|streams|drip|drips|wash|washes|come|comes)", "olive oil": r"(?:cook|cooks|cooked|fry|fries|fried) (?:\w+ ){0,3}(?:in|with) (?:hot |some |the )?(oil)", "megaphone": r"(?:sound|sounds|sounded|raise|raises|raised) the (alarm)", "cheese wheel": r"(?:press|presses|pressed|shape|shapes|shaped) (?:\w+ ){0,3}into (?:\w+ )?(wheels?)"}.items()]
+
+
+# Places and people in whose name a thing stands, and nobody means the thing: "next door" is no door, and whoever is "in the house" does not see it from the garden.
+PASSED_BY = re.compile(r"\bnext[- ]door\b|\block(?= ?keepers?\b)|\bpaper's\b|\b(?:in|into|inside|around|through) (?:the|your|my|his|her|their|our|this) (?:house|home)\b|\b(?:at|to) (?:your|my|his|her|their|our) (?:house|home)\b", re.I)
 
 
 def standing(text):
     """[(from, to, thing)]: everything in a text that stands on the stage, in the order in which it is said. A longer name goes before a shorter one."""
-    whole = shorts.bare(NO_ANIMAL.sub("old", TORN.sub("rips", text))).split()
+    whole = shorts.bare(PASSED_BY.sub(lambda m: " ".join(["old"] * len(re.split(r"[\s-]", m[0]))), NO_ANIMAL.sub("old", TORN.sub("rips", text)))).split()
     row, found = [one(w) for w in whole], []
     for n, word in enumerate(whole):  # "The train leaves at noon" has no leaves, "the lock jams" no jam, and "the pan sticks" no branch.
         if n and word in ACTING and whole[n - 1] not in BEFORE and (whole[n + 1:n + 2] or ["."])[0] in ACTING[word]:
@@ -374,7 +383,7 @@ def standing(text):
     if not found:  # "It dries out your nose" names nothing else that can be seen.
         found = [(n, n + 1, LIMBS[word]) for n, word in enumerate(row) if LIMBS.get(word) in ("nose", "throat", "mouth", "stomach") and n and whole[n - 1] == "your"][:1]
     if not found:  # "You sit on a swing" names nothing else either.
-        found = [(n, n + 1, MERELY[word]) for n, word in enumerate(row) if word in MERELY and n and (whole[n - 1] in BEFORE or n > 1 and whole[n - 2] in BEFORE and whole[n - 1] not in MERELY) and whole[n - 1] not in ("that", "no") and (whole[n + 1:n + 2] or ["."])[0] not in ("of", "into", "out")][:1]
+        found = [(n, n + 1, MERELY[word]) for n, word in enumerate(row) if word in MERELY and n and (whole[n - 1] in BEFORE or n > 1 and whole[n - 2] in BEFORE and whole[n - 1] not in MERELY) and whole[n - 1] not in ("that", "no") and not (word in ("slide", "swing") and whole[n - 1][-1:] == "s") and (whole[n + 1:n + 2] or ["."])[0] not in ("of", "into", "out")][:1]
     return found
 
 
@@ -409,7 +418,7 @@ def unseen(say, names, topic=()):
     gone = set()
     for name in filter(None, names):
         word = re.escape(one(shorts.bare(name).split()[-1]))
-        if re.search(rf"\b{word}(?:e?s)? (?:is|was|are|were) (?:missing|gone|not there|nowhere)\b", say, re.I):  # "Only the griffin was missing."
+        if re.search(rf"\b{word}(?:e?s)? (?:is|was|are|were) (?:missing|gone|not there|nowhere)\b|\b(?:has|have|had|is|are|was|were|got|with|need|needs) no (?:\w+ )?{word}(?:e?s)?\b", say, re.I) or word == "tooth" and re.search(r"\bno teeth\b", say, re.I):  # "Only the griffin was missing." "It has no claws."
             gone.add(name)
         elif name in topic and re.search(rf"\b{word} {re.escape(one(topic[name].split()[-1]))}", say, re.I) and len(re.findall(rf"\b{word}(?:e?s)?\b", say, re.I)) == 1:
             gone.add(name)  # In a film about a griffin egg, the egg is seen. The griffin has its own picture, when the film tells about it.
@@ -496,6 +505,7 @@ def deed(say):
 
 
 # What a body does by itself. Most of what happens to "you" is this, and nobody saw it: people stood beside a picture of a nose.
+WHO_DOES = r"\b(?:you|we|they|he|she|i|people|everyone|everybody|and|to|who|mom|dad|kids?|boys?|girls?|m[ae]n|wom[ae]n)(?: (?!can't|cannot|never|don't|not)\w+)?"
 TICS = {"sneezes": r"\bsneez|\bachoo", "coughs": r"\bcough", "yawns": r"\byawn", "shivers": r"\bshiver|\btrembl|\bteeth (?:\w+ )?(?:to )?chatter", "scratches": r"\bscratch(?:es|ed|ing)? (?:your|his|her|their|at|an?|that|it)\b|\bitch",
         "sweats": r"\bsweat(?:s|ed|ing|y)?\b", "is dizzy": r"\bdizz|\broom (?:\w+ )?(?:to )?spin|\blight-?\s?headed", "blushes": r"\bblush|\b(?:cheeks|face) (?:\w+ )?(?:turn|go|get|went|burn)\w* (?:\w+ )?(?:red|hot)\b", "hiccups": r"\bhicc(?:up|ough)",
         "bites nails": r"\b(?:bit(?:e|es|ing)|chew\w*) (?:on )?(?:(?:your|his|her|their) )?(?:finger)?nails", "holds the belly": r"\b(?:stomach|belly|tummy|gut|womb|uterus)\b[^.,]{0,20}\b(?:hurt|ache|aching|cramp|growl|rumbl|grumbl|knot)|\b(?:stomach|belly|tummy|period|menstrual) ?(?:ache|cramp|pain)",
@@ -503,17 +513,33 @@ TICS = {"sneezes": r"\bsneez|\bachoo", "coughs": r"\bcough", "yawns": r"\byawn",
         "stretches": r"\b(?:you|we|they|he|she|people) stretch(?:ed)?\b(?! (?:of|from|to|across|it|the|an?)\b)", "sleeps": r"\bsnor(?:e|es|ed|ing)\b|\b(?:you|we|they|he|she|people) (?:(?!can't|cannot|never|don't|not)\w+ )?(?:sleep|slept|(?:fall|fell|are|is|was|were) (?:fast |sound )?asleep)\b",
         "screams": r"\b(?:you|we|he|she|i|people|everyone|everybody|nobody|who|mom|dad|sailors?|crowd)(?: \w+)? (?:scream|yell|shout|shriek)(?:s|ed|ing)?\b(?! at night)", "covers the ears": r"\b(?:cover|plug|block|hold)(?:s|ed|ing)? (?:both |up )?(?:your|his|her|their|both) ears\b|\b(?:so|too|very) loud\b",
         "covers the nose": r"\b(?:hold|pinch|cover|plug)(?:es|s|ed|ing)? (?:your|his|her|their) noses?\b|\bstink(?:s|y|ing)?\b|\bstank\b|\bsmell(?:s|ed)? (?:so |really |very |pretty )?(?:bad|awful|terrible|horrible|rotten|gross|disgusting|weird|wrong|funny|like (?:something died|rotten|death|feet|garbage|poop))\b",
-        "wakes up": r"\b(?:you|we|they|he|she|i|people|then|and)(?: \w+)? (?:wake|wakes|woke|jolt|jolts|snap|snaps) (?:up|awake)\b", "waves": r"\bwav(?:e|es|ed|ing) (?:at|to|back|goodbye|hello|hi|your hand|his hand|her hand)\b|\b(?:say|says|said) (?:hi|hello|goodbye|bye)\b"}
-FACE = {"screams": "scared", "covers the ears": "scared", "covers the nose": "disgusted", "wakes up": "surprised", "waves": "happy", "shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushes": "embarrassed", "holds the belly": "sad", "feels sick": "disgusted", "has to go": "scared", "sleeps": "calm", "stretches": "happy"}
+        "wakes up": r"\b(?:you|we|they|he|she|i|people|then|and)(?: \w+)? (?:wake|wakes|woke|jolt|jolts|snap|snaps) (?:up|awake)\b", "waves": r"\bwav(?:e|es|ed|ing) (?:at|to|back|goodbye|hello|hi|your hand|his hand|her hand)\b|\b(?:say|says|said) (?:hi|hello|goodbye|bye)\b",
+        "cries": rf"{WHO_DOES} (?:cry|cries|cried|weep|weeps|wept|sob|sobs|sobbed)\b(?! (?:wolf|foul|out))|\bcrying\b|\b(?:burst into|in) tears\b|\btears (?:\w+ )?(?:run|roll|stream|fall|come|well|flow|drip)", "claps": rf"{WHO_DOES} (?:clap|claps|clapped|applaud|applauds)\b|\bclap(?:s|ping|ped)? (?:your|his|her|their) hands\b",
+        "shakes the head": r"\bsh(?:ak(?:e|es|ing)|ook) (?:your|his|her|their) heads?\b", "whispers": rf"{WHO_DOES} whisper(?:s|ed)?\b|\btell(?:s|ing)? (?:\w+ )?(?:a|the|your|his|her) secret",
+        "breathes": r"\b(?:take|takes|took|taking) (?:a|one|another|two|three) (?:\w+ ){0,2}breaths?\b|\b(?:hold|holds|held|holding|catch|catches|caught) (?:your|his|her|their) breath\b|\b(?:breathe|breathes|breathed|inhale|inhales|exhale|exhales) (?:in|out|slowly|deeply|through|normally)\b|\bout of breath\b",
+        "rubs the eyes": r"\brub(?:s|bed|bing)? (?:your|his|her|their|both) (?:\w+ )?eyes?\b|\b(?:your|his|her) eyes (?:\w+ )?(?:burn|sting|itch)", "looks up": rf"{WHO_DOES} (?:look|looks|looked|stare|stares|stared|gaze|gazes) (?:\w+ )?up(?=[.,!?]| (?:at|into|and|from)\b|$)|\b(?:look|looks|looking|stare|stares|staring|gaze|gazes) (?:\w+ )?at the (?:\w+ )?(?:ceiling|sky|stars|moon|clouds)\b"}
+FACE = {"cries": "sad", "claps": "happy", "shakes the head": "angry", "breathes": "calm", "whispers": "calm", "rubs the eyes": "tired", "looks up": "surprised", "screams": "scared", "covers the ears": "scared", "covers the nose": "disgusted", "wakes up": "surprised", "waves": "happy", "shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushes": "embarrassed", "holds the belly": "sad", "feels sick": "disgusted", "has to go": "scared", "sleeps": "calm", "stretches": "happy"}
 
 
 # What a hand does with something small, and what it holds if the line does not say. "So drink some water" had a glass on the floor and nobody there.
+SHOWN = {"cries": {"droplet"}, "breathes": {"lungs", "nose", "mouth"}, "rubs the eyes": {"eye", "eyeball", "hand"}, "claps": {"hand"}, "shakes the head": {"human head"}, "covers the ears": {"ear"}, "covers the nose": {"nose"}}  # Seen on the one who does it, and not once more beside them.
 CUPS = {"glass of water", "hot beverage", "glass of milk", "wine glass", "beer mug", "cup with straw", "soda can", "water bottle", "bottle", "juice box", "milkshake", "cocktail", "energy drink", "latte", "protein shake", "milk carton", "baby bottle"}
 SCENTS = {"glass of milk", "milk carton", "flower", "rose", "cheese wedge", "running shoe", "sock", "perfume bottle", "bread", "garlic", "onion", "banana", "candle", "sandwich", "soup", "wine glass", "hot beverage", "sunflower", "tulip", "durian", "lemon", "popcorn", "cookie", "bacon", "lavender", "essential oil", "steak"}
 POURED = {"glass of milk", "milk carton", "water bottle", "kettle", "teapot", "bucket", "bottle", "pitcher", "watering can", "juice box", "champagne bottle", "salt shaker", "measuring cup", "soda can", "syrup", "ketchup bottle", "glass of water", "hot beverage"}
-HANDS = {"drinks": (r"\b(?:you|we|they|he|she|people|who)(?: \w+){0,2} (?:drink|drinks|drank|drinking|sip|sips|gulp|gulps|chug|chugs)\b(?! from the)|^(?:so |just |then |now |and |always )?(?:drink|sip)\b|\byou.*\band (?:\w+ )?(?:drink|sip|gulp)\b|^(?:so |just |then |now )?(?:get|stand|go|take|sit|stop|wait|breathe|eat|put)\b.*\band drink\b", "glass of water", CUPS),
+FOODS = {"chocolate bar", "bread", "egg", "red apple", "green apple", "peach", "pear", "tangerine", "lemon", "banana", "tomato", "potato", "carrot", "ear of maize", "hot pepper", "onion", "garlic", "watermelon", "grapes", "cherries", "strawberry", "coconut", "avocado", "mushroom", "cheese wedge", "cut of meat", "poultry leg", "hamburger", "french fries", "slice of pizza", "soft ice cream", "ice cream", "doughnut", "cookie", "birthday cake", "popcorn", "beans", "rice ball", "pineapple", "hot dog", "sandwich", "soup", "noodles", "cupcake", "pancakes", "taco", "sushi", "bacon", "lollipop", "candy", "pie", "ice cube", "burrito", "salad", "waffle", "pretzel", "broccoli", "cucumber", "pickle", "eggplant", "blueberries", "cereal", "marshmallow", "pumpkin",
+         "yogurt", "omelet", "sausages", "ham", "meatballs", "bagel", "croissant", "crackers", "bag of chips", "nachos", "brownie", "popsicle", "chewing gum", "jello", "peanuts", "almonds", "walnuts", "lettuce", "cauliflower", "celery", "peas", "ginger", "zucchini", "radishes", "beet", "orange fruit", "lime", "mango", "kiwi", "plum", "raspberries", "steak", "chicken wings", "dumplings", "kebab", "curry bowl", "paella", "guacamole", "gingerbread man", "melon", "oatmeal", "tofu", "pomegranate", "fig", "dried dates", "raisins", "durian", "cotton candy", "grapefruit", "cabbage", "spinach", "candy cane", "mashed potatoes", "corn dog", "fortune cookie", "papaya", "turnip", "artichoke", "asparagus", "brussels sprout", "lasagna", "ravioli", "french toast", "gyro wrap", "spring rolls", "hummus", "falafel", "kimchi", "granola", "dragon fruit", "cranberries", "roast turkey", "wedding cake", "leftovers", "burnt toast", "rotten apple", "moldy bread", "apple core", "olives"}
+SWEEPS = {"mop": "mop", "vacuum": "vacuum cleaner", "rake": "rake", "shovel": "shovel"}
+HANDS = {"eats": (rf"{WHO_DOES} (?:eat|eats|ate|eating|munch|munches|nibble|nibbles|taste|tastes|tasted|chew|chews|chewed|lick|licks|licked|bite into|bites into|bit into|snack on|snacks on)\b|^(?:so |just |then |now |and |first |always )*(?:eat|taste|chew|bite into)\b|\b(?:take|takes|took) (?:a|one|another|your first) (?:\w+ )?bite\b|\bwhen eating\b", "", FOODS),
+         "types": (rf"{WHO_DOES} (?:type|types|typed)\b(?! of\b)", "laptop", {"laptop", "computer keyboard", "typewriter"}),
+         "lifts": (rf"{WHO_DOES} (?:lift|lifts|lifted|hoist|hoists)\b(?! (?:your|his|her|their|up your) (?:head|leg|foot|arm|hand|finger|chin|eyebrow))", "", {"dumbbell", "kettlebell", "package", "suitcase", "rock", "trophy", "backpack", "bucket", "parcel stack", "wooden barrel", "toolbox", "basket", "chair", "stool", "pumpkin", "briefcase", "brick", "wood"}),
+         "plays": (rf"{WHO_DOES} (?:play|plays|played|strum|strums|practice|practices|practiced)\b", "", {"guitar", "violin", "banjo", "ukulele", "accordion", "drum", "tambourine", "xylophone", "flute", "trumpet", "saxophone", "clarinet", "trombone", "harmonica", "tuba", "bagpipes"}),
+         "cuts": (rf"{WHO_DOES} (?:cut|cuts|chop|chops|chopped|slice|slices|sliced|dice|dices|diced|peel|peels|peeled)\b(?! (?:your|his|her|their) (?:\w+ )?(?:finger|hand|hair|nails?|toenails?|skin|lip)s?\b)|^(?:so |just |then |now |first )*(?:cut|chop|slice|peel|dice)\b", "knife", {"knife"}),
+         "sweeps": (rf"{WHO_DOES} (?:sweep|sweeps|swept|mop|mops|mopped|vacuum|vacuums|vacuumed|rake|rakes|raked|shovel|shovels|shoveled)\b(?! (?:you|him|her|them|us|me|away)\b)", "broom", {"broom", "mop", "vacuum cleaner", "rake", "shovel"}),
+         "takes a photo": (r"\b(?:take|takes|took|taking|snap|snaps|snapped) (?:(?:a|an|the|another|your|his|her|some|one|this) )?(?:\w+ )?(?:photos?|photographs?|pictures?|selfies?)\b", "camera", {"camera", "mobile phone", "polaroid photo"}),
+         "blows on": (r"\b(?:blow|blows|blew|blowing) (?:on|out)\b", "", {"soup", "hot beverage", "candle", "birthday cake", "noodles", "latte", "slice of pizza", "match", "matches", "dandelion", "hot dog", "curry bowl", "oatmeal"}),
+         "drinks": (r"\b(?:you|we|they|he|she|people|who)(?: \w+){0,2} (?:drink|drinks|drank|drinking|sip|sips|gulp|gulps|chug|chugs)\b(?! from the)|^(?:so |just |then |now |and |always )?(?:drink|sip)\b|\byou.*\band (?:\w+ )?(?:drink|sip|gulp)\b|^(?:so |just |then |now )?(?:get|stand|go|take|sit|stop|wait|breathe|eat|put)\b.*\band drink\b", "glass of water", CUPS),
          "brushes": (r"\bbrush(?:es|ing|ed)? (?:your|his|her|their|our) teeth\b", "toothbrush", {"toothbrush"}),
-         "scrolls": (r"\bscroll(?:s|ing|ed)?\b|\b(?:check|look|star|glanc|tap|unlock|grab|pick)\w* (?:\w+ )?(?:your|his|her|their) (?:phone|smartphone|screen)\b|\btext(?:s|ing|ed)? (?:your|his|her|a|the|someone|somebody|back)\b", "mobile phone", {"mobile phone"}),
+         "scrolls": (r"\bscroll(?:s|ing|ed)?\b|\b(?:check|look|star|glanc|tap|unlock|grab|pick|pull|take)\w* (?:\w+ )?(?:your|his|her|their) (?:phone|smartphone|screen)\b|\btext(?:s|ing|ed)? (?:your|his|her|a|the|someone|somebody|back)\b", "mobile phone", {"mobile phone"}),
          "reads": (r"\b(?:you|we|they|he|she|people|to|and|who) read(?:s|ing)?\b(?! (?:your|his|her|the|my) (?:mind|lips|room|face))|^(?:so |just )?read\b|\breading (?:a|the|your|his|her|in)\b", "open book", {"open book", "newspaper", "glossy magazine", "love letter", "envelope"}),
          "writes": (r"\b(?:you|we|they|he|she|people|to|and|who) (?:write|writes|wrote|writing)\b|^(?:so |just )?write\b", "pencil", {"pencil", "pen", "quill pen"}),
          "smells": (r"\b(?:you|we|they|he|she|people|to|and|just)(?: \w+)? (?:smell|smells|smelled|sniff|sniffs|sniffed) (?:the|a|an|your|it|his|her|that|this|at)\b", "", SCENTS),
@@ -530,7 +556,27 @@ def hand(say, own=()):
     if art.subjects(say) or any(alive(n) for n in own):  # A camel holds no glass.
         return "", ""
     found = [(m.start(), does, usual, may) for does, (words, usual, may) in HANDS.items() if (m := re.search(words, say, re.I)) and not storyboard.NOT.search(re.split(r"[.,;:?!]", say[:m.start()])[-1])]
+    if verb := re.search(r"\b(mop|vacuum|rake|shovel)", say, re.I):  # One mops with a mop.
+        found = [(at, does, SWEEPS[verb[1].lower()] if does == "sweeps" else usual, may) for at, does, usual, may in found]
+    if not any(n in FOODS for n in own):  # "He cuts the rope" and "you cut class" are something else.
+        found = [f for f in found if f[1] != "cuts"]
     return next(((does, held) for _, does, usual, may in sorted(found, key=lambda f: f[0]) if (held := next((n for n in own if n in may), usual))), ("", ""))
+
+
+# How somebody gets about, or what the whole body does: "you walk down the street", "you slip on the ice".
+GAITS = {act: re.compile(rf"\b(?:you|we|they|he|she)(?: (?!can't|cannot|never|don't|not|could|would|might|to)\w+)? (?:{words})", re.I) for act, words in {
+    "walks": r"(?:walk|walks|walked|stroll|strolls|wander|wanders|tiptoe|tiptoes|march|marches)\b(?! out on)", "runs": r"(?:run|runs|ran|sprint|sprints|rush|rushes|race|races|flee|flees|jog|jogs)\b(?! (?:out of|into (?:trouble|problems)|late|a|an|the|low|short|on)\b)",
+    "jumps": r"(?:jump|jumps|jumped|leap|leaps|leapt|hop|hops|hopped)\b(?! to (?:a )?conclusions?)", "falls": r"(?:fall|falls|fell)(?= (?:down|over|off|flat|out of)\b|[.!,]|$)|(?:slip|slips|slipped|trip|trips|tripped|stumble|stumbles|stumbled|tumble|tumbles)\b(?! (?:your|into a|up your))",
+    "climbs": r"(?:climb|climbs|climbed)\b(?! (?:into|in|out|under) )", "dances": r"(?:dance|dances|danced)\b", "knocks": r"(?:knock|knocks|knocked) (?:on|at)\b", "digs": r"(?:dig|digs|dug)\b(?! (?:in|into) your)", "pushes": r"(?:push|pushes|pushed|shove|shoves) (?:the|a|an|your|against)\b(?! (?:\w+ )?buttons?)", "pulls": r"(?:pull|pulls|pulled|tug|tugs|drag|drags|dragged) (?:the|a|an|on)\b(?! each)", "points": r"(?:push|pushes|pushed) (?:the|a|that|your) (?:\w+ )?buttons?\b|(?:reach|reaches|reached) (?:for|into|over|out)\b|(?:press|presses|pressed|hit|hits|touch|touches|touched|ring|rings|rang|open|opens|opened|flip|flips|flipped|point|points|pointed) (?:at )?(?:the|a|an|your)\b(?! (?:mouth|eyes?|mind|heart|brakes?|road|gym|wall|ground))",
+    "thinks": r"(?:think|thinks|thought|wonder|wonders|wondered|remember|remembers|remembered|forget|forgets|forgot)\b(?! (?:twice|nothing|it is|it's|you know))", "laughs": r"(?:laugh|laughs|laughed|giggle|giggles|giggled)\b"}.items()}
+
+
+def gait(say):
+    """Whether somebody walks, runs, jumps or falls in a line, and which of them, or ""."""
+    if art.subjects(say) and not re.match(r"(?:\w+,? ){0,2}(?:you|he|she|we|they)\b", say, re.I):
+        return ""
+    found = sorted((m.start(), act) for act, words in GAITS.items() if (m := words.search(say)) and not storyboard.NOT.search(re.split(r"[.,;:?!]", say[:m.start()])[-1]))
+    return found[0][1] if found else ""
 
 
 def seat(say, thing):
@@ -540,12 +586,15 @@ def seat(say, thing):
 
 def tic(say):
     """What a body does in a line: it sneezes, yawns, shivers. "" if the line tells of none, or of an animal that does it."""
-    found = sorted((m.start(), act) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
-    if not found or storyboard.NOT.search(re.split(r"[.,;:?!]", say[:found[0][0]])[-1]):
+    say = re.sub(r"\b(?:can't|cannot|can not|couldn't|could not|never|won't|don't) stops?\b", "keep", say, flags=re.I)  # "You can't stop crying."
+    found = sorted((m.start(), act, m[0]) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
+    if not found or storyboard.NOT.search(re.split(r"[.,;:?!]", say[:found[0][0]])[-1] + found[0][2]):  # "And nobody cries."
+        return ""
+    if found[0][1] == "cries" and re.search(r"\b(?:baby|babies|newborns?)\b", say[:found[0][0] + 1], re.I):  # Then the baby is seen.
         return ""
     if len(found) > 1 and found[0][1] == "wakes up":  # "You wake up dizzy."
         found = found[1:]
-    return "" if re.search(r"\b(?:ground|earth|floor|house|walls?|windows?|building|mountain|volcano|engine|leaf|leaves|air)\b", say[:found[0][0]], re.I) or (art.subjects(say) or any(alive(q[2]) for q in standing(say))) and not role(say) and not re.search(r"\b(?:you|we|people|he|she|i|bites?|stings?)\b", say, re.I) else found[0][1]
+    return "" if re.search(r"\b(?:ground|earth|floor|house|walls?|windows?|building|mountain|volcano|engine|leaf|leaves|air)\b", re.split(r"[.,;:?!]", say[:found[0][0]])[-1], re.I) or (art.subjects(say) or any(alive(q[2]) for q in standing(say))) and not role(say) and not re.search(r"\b(?:you|we|people|he|she|i|bites?|stings?)\b", say, re.I) else found[0][1]
 
 
 def crowd(say, who="nobody"):
@@ -1479,6 +1528,12 @@ class Film(cartoon.Cartoon):
                 if shot[part] and shot[part] != name and CALLED.get(tuple(words[a:b])) == shot[part] and shot[part] not in {q[2] for q in found}:
                     shot[part] = name
                     shot.pop("im", None)
+        gone = unseen(say, (shot["thing"], shot["also"]))
+        if shot["also"] in gone:  # "It has no teeth."
+            shot["also"] = ""
+        elif shot["thing"] in gone and shot["also"]:
+            shot.update(thing=shot["also"], also="", thing_does="sits", many=0)
+            shot.pop("im", None)
         if (who := SUBJECT.match(say)) and (about := built(who[1])) and about != shot["thing"] == star and shot["also"] == about and not any(q[2] == star for q in found):
             shot.update(thing=about, also="", thing_does="sits", many=0)  # "The fridge slows them down" is about the fridge.
         if tic(say) and shot["thing"] and shot["thing"] not in {q[2] for q in found} and shot["who"] != "nobody":  # Nobody holds the nose because of a sink.
@@ -1499,11 +1554,24 @@ class Film(cartoon.Cartoon):
                 shot.pop("im", None)
                 if does in ("pours", "writes") and (into := re.search(r"\b(?:into|in|down|on|onto|over) (.+)", say)):  # One sees where it goes.
                     shot["also"] = next((q[2] for q in standing(into[1]) if q[2] != held), "")
+                if does == "cuts":
+                    shot["also"] = next(n for n in own if n in FOODS)
                 if not does:
                     shot["on"] = seat(say, on)
+            elif (goes := gait(say)) and not [w for w in shot.get("folk") or () if w != "you"] and not tic(say) and shot["thing_does"] != CUT and (shot["place"] not in INNER or home):  # "You walk a few steps" showed a drop of sweat.
+                shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], place=home if shot["place"] in INNER else shot["place"], does=goes)
+                if shot["thing"] not in own:
+                    shot.update(thing="", also="", thing_does="sits", many=0)
+                    shot.pop("im", None)
             elif tic(say) == "wakes up" and not own and shot["who"] != "nobody" and shot["place"] in ("bedroom", "living room", "kitchen", "bathroom", "hospital"):  # One wakes up in a bed.
                 shot.update(place="hospital" if shot["place"] == "hospital" else "bedroom", thing="hospital bed" if shot["place"] == "hospital" else "bed", also="", thing_does="sits", many=0, on="lies", does="wakes up", size="big")
                 shot.pop("im", None)
+            if tic(say) and shot["who"] == "nobody" and shot["place"] not in INNER and shot["thing_does"] != CUT:  # "And take a deep breath" had lungs in a kitchen.
+                shot.update(who=last or "you", does=tic(say), feels=FACE.get(tic(say), shot.get("feels", "calm")))
+            if shot["also"] in SHOWN.get(tic(say), ()) and shot["does"] == tic(say) and shot["thing_does"] != CUT:
+                shot["also"] = ""
+            if shot["thing"] in SHOWN.get(tic(say), ()) and shot["does"] == tic(say) and shot["thing_does"] != CUT:
+                shot.update(thing=shot["also"], also="", thing_does="sits", many=0)
             last = shot["who"] if shot["who"] not in ("nobody", "you") else last
         return shots
 

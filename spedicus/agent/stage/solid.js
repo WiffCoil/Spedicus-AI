@@ -474,7 +474,7 @@ function cutOut(g, N, l, t) {
 }
 // How a painted animal lives: in the drawn styles its picture is bent, and on the 3D stage its body.
 const ALIVE = (() => {
-  const TAU = Math.PI * 2, AIR = /\b(bat|butterfly|dove|dragon|eagle|fly|parrot|moth|phoenix|fairy|dragonfly|pterodactyl|stingray)\b/, HOVER = /\b(bee|honeybee|mosquito|wasp|hummingbird|firefly|lady beetle|ladybug|ghost|genie)\b/, WATER = /\b(fish|goldfish|blowfish|clownfish|shark|whale|dolphin|jellyfish|octopus|squid|shrimp|seal|seahorse|piranha|anglerfish|eel|ray|mermaid|slime|kraken)\b/, CRAWL = /\b(snake|worm|snail|caterpillar|slug|leech)\b/, LEG = .76;
+  const TAU = Math.PI * 2, AIR = /\b(bat|butterfly|dove|dragon|eagle|fly|parrot|moth|phoenix|fairy|dragonfly|pterodactyl|stingray)\b/, HOVER = /\b(bee|honeybee|mosquito|wasp|hummingbird|firefly|lady beetle|ladybug|ghost|genie)\b/, WATER = /\b(fish|goldfish|blowfish|clownfish|shark|whale|dolphin|jellyfish|octopus|squid|shrimp|seal|seahorse|piranha|anglerfish|eel|ray|mermaid|slime|kraken|orca|narwhal|beluga|manatee|swordfish|salmon|nautilus|krill|blobfish)\b/, CRAWL = /\b(snake|worm|snail|caterpillar|slug|leech|rattlesnake|centipede|silkworm)\b/, LEG = .76;
   const cl = x => Math.max(0, Math.min(1, x)), ss = (t, a, b) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); }, hash = s => { let h = 7; for (const q of String(s)) h = (h * 31 + q.codePointAt(0)) % 99991; return h; };
   // How the one of that name is bent at the time T. go: it is on its way somewhere. n: which one of many. calm: 0 if somebody else lets it breathe and blink.
   const way = (name, T, go, n = 0, calm = 1) => { const id = hash(name) % 97 / 97 + n * .37, fast = T * TAU * (go ? 2.3 : .22) + id * TAU, w = Math.sin(fast);

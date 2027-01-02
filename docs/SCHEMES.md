@@ -47,6 +47,8 @@ line tells of (`many`).
 
 **Hands and states.** `S.HELD` are the deeds with something in the hand. `S.fills(s)` says that there is something below it: what the milk is poured into, or what the pencil writes on.
 `STATES` in `explain.py` reads what a thing is like after its name ("your plate is empty"), and `Film.exact` sees to it that the picture is the one this line means.
+What somebody does comes from the line too: `tic(say)` finds what the body does (cries, claps, looks up), `hand(say, own)` what is in the hand and how it is used (an onion is cut with a knife, a floor is mopped with a mop), and `gait(say)` how somebody gets somewhere (walks, climbs, falls). `Film.hands` puts all three into the shots at the end, so that nothing changes them afterwards.
+A new deed needs a pose in `act.js`, in `scheme.js` and in `scheme_pixel.js`; the tests name the one that is missing.
 
 `later` keeps a scene out of the first picture, where the title is, and `becomes` marks the one that shows what turns into what.
 
