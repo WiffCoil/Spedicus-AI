@@ -44,7 +44,13 @@ class ExplainTests(Base):
         """"Gravity pulls the blood into your legs" showed blood, and no leg."""
         for line, things in {"Gravity pulls the blood into your legs.": ["blood cell", "leg"], "Blood flows to your feet.": ["blood cell", "foot"], "Food slides down your throat into your stomach.": ["throat", "stomach"],
                              "The blood goes to your head.": ["blood cell", "human head"], "So your arm falls asleep.": ["arm"], "In the heat you sweat.": ["sun with rays"],
-                             "A crane stands on one leg.": [], "The head of the company left.": [], "The arms race began.": [], "The table leg broke.": []}.items():
+                             "A crane stands on one leg.": [], "The head of the company left.": [], "The arms race began.": [], "The table leg broke.": ["table"]}.items():
+            self.assertEqual([thing for _, _, thing in explain.standing(line)], things, line)
+
+    def test_a_word_in_passing_counts_if_there_is_nothing_else(self):
+        """"That can hurt the battery" brought a soda can, and "you sit on a swing" nothing at all."""
+        for line, things in {"That can hurt the battery.": ["battery"], "A can rolls away.": ["soda can"], "You sit on a swing.": ["swing"], "Kids love the slide.": ["playground slide"], "You slide on the floor.": [], "The bread is on the table.": ["bread"],
+                             "Behind her is the hive.": ["beehive"], "You break out in hives.": [], "Stick. Peel. Stick.": [], "He throws a stick.": ["tree branch"], "It hangs there like laundry.": ["laundry pile"]}.items():
             self.assertEqual([thing for _, _, thing in explain.standing(line)], things, line)
 
     def test_real_things_are_the_props(self):
@@ -745,7 +751,7 @@ class ExplainTests(Base):
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
             shots = film.direct(lines, film.props(lines))
         self.assertEqual([s["thing"] for s in shots], ["refrigerator", "refrigerator", "gas", "refrigerator", "refrigerator"])  # The line about the gas shows the gas.
-        self.assertEqual([s["also"] for s in shots], ["", "", "", "fire", "fire"])  # A bear that it is only compared with does not stand in the kitchen.
+        self.assertEqual([s["also"] for s in shots], ["", "", "", "", ""])  # Heat is no campfire. A bear that it is only compared with does not stand in the kitchen.
         self.assertEqual([s["place"] for s in shots], ["kitchen"] * 3 + ["farm", "kitchen"])  # It stays there until a line goes somewhere else.
         self.assertEqual([s["who"] for s in shots], ["you", "you", "you", "farmer", "you"])  # Somebody else only if the line says so.
         self.assertEqual(explain.plain("It goes up, like a slide, and stops."), ("It goes up, and stops.", ", like a slide"))

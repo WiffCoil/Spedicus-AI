@@ -145,6 +145,12 @@ class SchemesTest(unittest.TestCase):
             shot = {"who": "you", "does": "sits down", "thing": "chair", "also": "", "on": "sits", "shout": "", "place": "office", "thing_does": "sits"}
             self.assertTrue(all(style["scenes"][n].get("often") for n in schemes.choices(style, shot, "You sit on a chair.", ["x", "y"])), name)
 
+    def test_only_what_grows_grows(self):
+        """"You jump up" and "the blood rushes down" got three panels in which a leg is bigger each time."""
+        for say, grows in (("The level rises every year.", True), ("The ice gets thinner and thinner.", True), ("The price went up again.", True), ("The fever drops.", True), ("Now your brain gets less blood.", True),
+                           ("You jump up, and the blood rushes down into your legs.", False), ("Your heart beats faster.", False), ("He goes up the stairs.", False), ("But why does standing up make you dizzy?", False), ("More than half of them never come back.", False)):
+            self.assertEqual(bool(schemes.CHANGE.search(schemes.UPS.sub("", say))), grows, say)
+
     def test_a_neck_that_cracks_stays_whole(self):
         for say, event in (("You crack your neck.", [("shakes", "stiff neck")]), ("You sneeze, and your eyes snap shut.", []), ("Your hair falls out in the shower.", []), ("A bone breaks.", [("breaks", "bone")]), ("The egg cracks open.", [("cracks open", "egg")]),
                            ("The balloon pops.", [("explodes", "balloon")])):
