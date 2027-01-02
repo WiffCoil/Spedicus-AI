@@ -369,7 +369,7 @@ def headed(spans):
     return {a: b for a, b in pairs.items() if sum(q[2] == a for q in spans) == 1}
 
 
-SAYING = re.compile(r"\b(?:(?:in|of) the (?:whole |entire )?world|on earth|(?:by|at) heart|a piece of cake|on the other hand|keeps? an eye (?:on|out)|in the blink of an eye|(?:a|one) ton of)\b", re.I)
+SAYING = re.compile(r"\b(?:(?:in|of) the (?:whole |entire )?world|on earth|(?:by|at) heart|a piece of cake|on the other hand|smell(?:s|ed)? (?:your|his|her|their|the) breath|keeps? an eye (?:on|out)|in the blink of an eye|(?:a|one) ton of)\b", re.I)
 
 
 def unseen(say, names, topic=()):
@@ -499,11 +499,27 @@ def where(say, old=False):
 AFTER = re.compile(r"(\s*\bas \w+ as (?:an?|the|your|my|his|her|our|their) .*?)(\s(?:hangs?|hung|sits?|stands?|lies|lay|falls?|fell|rolls?|lands?|is|was|are|were|and|but)\b.*)", re.I)
 
 
+# What flies or dives has its own place. A small model put a film about an airship on the deck of a sailing ship.
+CRAFT = {"zeppelin": "airport", "biplane": "airport", "airplane": "airport", "helicopter": "airport", "hot air balloon": "park", "rocket": "space", "satellite": "space", "ufo": "space", "space station": "space", "drone": "park", "submarine": "sea"}
+
+
+def aboard(say, star):
+    """A line in which "the ship" has its own name, if the film is about a ship of the air or of space."""
+    return re.sub(r"\b(the|this|that|its) ((?:\w+ )?)(?:ship|craft|vessel)\b", rf"\1 \2{star}", say, flags=re.I) if star in CRAFT else say
+
+
+# "It crawls up to warm skin, like your armpit": that is a place it goes to, and no comparison.
+EXAMPLE = re.compile(r",\s*(?:just )?like (?=your )", re.I)
+# "It climbs up the grass" is about what the film was just talking about. "It takes two days", "it is cold" and "it turns out" are about nothing.
+MEANT = re.compile(r"\b(?:it|its)\b(?!(?:'s| is| was| has| will be| gets| got)? (?:just |only |also |so |very |too |really |not |been )*(?:takes?|took|turns? out|seems?|rain(?:s|ing|ed)?|snow(?:s|ing|ed)?|cold|hot|dark|late|early|night|morning|winter|summer|time|true|possible|easy|hard to|called|because|why|how|\d+)\b)", re.I)
+
+
 def plain(say):
     """(a line without its comparisons, the comparisons). "It hums like a bear" is about what hums, not about a bear.
     What somebody only believes has to be seen all the same: "You'd think it burns like a candle"."""
     if BELIEF.match(say):
         return say, ""
+    say = EXAMPLE.sub(", ", say)
     parts = [(AFTER.fullmatch(m) or [m, m, ""]) for m in COMPARED.findall(say)]
     ends = iter(parts)
     left = COMPARED.sub(lambda m: next(ends)[2], say).strip()
@@ -1198,11 +1214,11 @@ class Film(cartoon.Cartoon):
         last = ""
         told = " ".join(plain(l["say"])[0] for l in lines)
         for line in lines:
-            say, board = plain(line["say"])[0], line.get("board") or {}
+            say, board = aboard(plain(line["say"])[0], self.star), line.get("board") or {}
             line["may"] = {*line.get("named", ()), *line.get("props", ())}
             # Who "it" is, his storyboard says, or the word he wrote down for the line. Otherwise it is what the line before was about.
             meant = [thing for text in (board.get("about", ""), line.get("show", "")) if (thing := next((q[2] for q in reversed(self.spans(text, cast))), "")) and not says(say, thing)]
-            last = next(iter(meant), last)
+            last = self.star if line.get("it") and self.star in cast else next(iter(meant), last)
             events = [e for e in storyboard.read(say, self.spans(say, cast), last) if alive(e[2]) or e[1] not in ("runs", "jumps", "falls", "slides", "rolls") or not MOVER.search(say)]  # "He runs down the stairs and moves the patch to the other eye": the eye does not run.
             if not events and board.get("see"):  # The line leaves it open, and his picture says it: "it starts shooting" is corn that pops.
                 events = [e for e in storyboard.read(board["see"], self.spans(board["see"], cast), last) if e[2] in line["may"] and e[3] in ("", *line["may"])
@@ -1214,7 +1230,7 @@ class Film(cartoon.Cartoon):
                 line["when"] = next(iter(shorts.bare(say[where:]).split()), "") if storyboard.WHOLE[does].match(say[where:]) else ""
                 line["may"] |= {thing, other} - {""}
             named = [q[2] for q in self.spans(say, cast)]
-            last = events[-1][2] if events else built(say) if built(say) in cast else named[-1] if named else last
+            last = last if line.get("it") else events[-1][2] if events else built(say) if built(say) in cast else named[-1] if named else last
 
     def props(self, lines):
         """{name: {"alive", "looks"}} and their pictures in self.drawn. Only what could be fetched is in it."""
@@ -1228,7 +1244,9 @@ class Film(cartoon.Cartoon):
         star = self.card.get("thing") and (self.card["thing"] if self.card["thing"] in BUILT else art.by_name(self.card["thing"])) or built(self.topic) or next((e for e in animals), "") or built(self.question) or next((n for n in named if n and named.count(n) > 1), "")
         if not self.card.get("thing") and 2 * sum(bool(role(say) or crowd(say)) for say, _ in told) >= len(told):  # A story about people has no thing that goes through all of it. He put the drum of the musicians into every picture.
             star = built(self.question) or ""
-        self.spots = [p for say, _ in told if (p := where(say))]
+        if built(star if star.isascii() else "") in CRAFT:  # "The whole ship burned" is the airship, and nobody is at sea.
+            told = [(aboard(say, star), like) for say, like in told]
+        self.spots = [p for say, _ in told if (p := where(say)) and not (p == "ship deck" and star in CRAFT)]
         moves = len({*self.spots} - {*INNER}) > 1
 
         def fetched(name, emoji=""):
@@ -1252,14 +1270,14 @@ class Film(cartoon.Cartoon):
         def called(emoji):
             return unicodedata.name(emoji[0], "").lower()
 
-        self.star = (star if star in BUILT else called(star)) if star else ""
+        self.star = (star if star.isascii() else called(star)) if star else ""  # The name of a thing, solid or painted, or the emoji of an animal.
         self.count = {}  # How many there are of a thing, as the story has told.
         if not fetched(self.star, star):
             self.star = ""
         self.old = bool(AGE.search(whole))
         asked = next((p for text in (self.question or "", self.topic) if (p := where(text)) and p not in INNER), "")  # "Why do we eat popcorn at the movies?" played in a kitchen, because popcorn belongs there.
         often = next((p for p in self.spots if p not in INNER and self.spots.count(p) > 1), "")
-        self.home = "" if moves and not self.stays() else self.card.get("home") or asked or often or (self.goes if not self.fabled() else lambda place, _: place)(self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"], None)
+        self.home = "" if moves and not self.stays() else self.card.get("home") or asked or often or CRAFT.get(self.star) or (self.goes if not self.fabled() else lambda place, _: place)(self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"], None)
         room = 1 if self.box.card_room() == 0 else NEW
 
         def learned(word, say):
@@ -1316,6 +1334,7 @@ class Film(cartoon.Cartoon):
         about = self.question or self.topic
         topic = headed(self.spans(about, {q[2] for q in standing(about)}))
 
+        talk = False  # Whether the film is talking about its star, so that "it" means that one.
         for number, (line, (say, like)) in enumerate(zip(lines, told)):
             own = [thing for a, b, thing in sorted(standing(say)) if shorts.bare(say).split()[a:b] != ["heat"]]
             own = list(dict.fromkeys(n for n in [*own, *(there.get((number, w), "") for w in names[number]), *(q[2] for q in self.spans(say, cast) if q[2] in self.drawn)] if n and fetched(n)))
@@ -1341,10 +1360,14 @@ class Film(cartoon.Cartoon):
             # The one that the film is about comes first where it is named, or where nothing is. Otherwise the picture shows what is told, and not the same egg again.
             named = own or any(says(say, name) for name in found)
             mine = [n for n in dict.fromkeys(drew[number, w] for w in boards[number]) if n and n not in own and n not in gone and fetched(n)]
+            meant = talk and MEANT.search(say)
+            it = bool(meant) and not any(says(say[:meant.start()], name) for name in own)  # "The spider wraps the fly and eats it": that is the fly.
+            talk = self.star in own or it or say.endswith("?") or talk and not own
+            line["it"] = it
             if not named and mine and not say.endswith("?"):  # "It pushes them until they get hot" names nothing, and his storyboard knows what "it" is.
-                line["props"] = list(dict.fromkeys([*mine, *([self.star] if self.star else [])]))
+                line["props"] = list(dict.fromkeys([*([self.star] if it and self.star else []), *mine, *([self.star] if self.star else [])]))
                 continue
-            lead = [self.star] if self.star and self.star not in gone and (not named or self.star in own or say.endswith("?")) else []
+            lead = [self.star] if self.star and self.star not in gone and (not named or self.star in own or it or say.endswith("?")) else []
             line["props"] = list(dict.fromkeys([*lead, *first, *own, *found, *mine])) or ([self.star] if self.star else [])
         self.happens(lines, cast)
         return cast
@@ -1464,7 +1487,9 @@ class Film(cartoon.Cartoon):
             shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
         own = [n for n in line.get("named", ()) if n in mine]
         main = [s["thing"] for s in self.taken]
-        if before and "?" not in say and shot["thing"] in main and not (who and built(who[1]) == shot["thing"]) and (other := next(
+        if it := bool(line.get("it") and self.star in mine):  # "It climbs up the grass" shows the tick on the grass, and not grass alone.
+            shot["thing"] = self.star
+        if before and "?" not in say and not it and shot["thing"] in main and not (who and built(who[1]) == shot["thing"]) and (other := next(
                 (n for n in sorted(own, key=lambda n: bool(at_place(say, n))) if n not in main), "") or shot["thing"] == main[-1] and next((n for n in own if n not in (shot["thing"], before.get("also"))), "")):
             shot["thing"] = other  # "Look at the big nest where an ostrich lays her egg": the egg was seen just now.
             shot["does"] = "points" if shot["does"] in ("holds", "eats", "throws", "gives") else shot["does"]
@@ -1472,7 +1497,10 @@ class Film(cartoon.Cartoon):
             shot["thing"] = head
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         stays = before["place"] if before and self.stays() and before["place"] not in INNER and (self.fabled() or not inner) else ""  # A story goes on where it was, until the next place is told.
-        shot["place"] = where(say, self.old) or stays or (self.home if self.home and not inner else self.goes(made["b_place"], before))
+        spot = where(say, self.old)
+        if spot == "ship deck" and self.star in CRAFT:  # The beds on board of an airship stand in a cabin, and not on the runway.
+            spot = "plane cabin" if re.search(r"\bon board\b.*\b(?:was|were|had|has|is|are|stood|slept|ate)\b", say, re.I) and [n for n in line.get("named", ()) if n != self.star] and CRAFT[self.star] == "airport" else ""
+        shot["place"] = spot or stays or (self.home if self.home and not inner else self.goes(made["b_place"], before))
         if not role(say) and not crowd(say) and before and before.get("folk") and before["folk"] != ["you"] and not own and re.search(r"\b(they|them)\b", say, re.I):  # "They were taken to a holy place" shows them.
             shot.update({**{k: before[k] for k in ("who", "folk")}, "does": (does := deed(say) or ("walks" if re.search(r"\b(taken|went|came|left|brought|sent)\b", say) else "stands")), "folk_does": does, "thing": "", "thing_does": "sits"})
         elif not people(shot, say, own or shot["thing"] == self.star != "") and self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):
@@ -1508,7 +1536,7 @@ class Film(cartoon.Cartoon):
         last = next((s["who"] for s in reversed(self.taken) if s["who"] not in ("nobody", "you")), "")
         if shot["who"] == "nobody" and last and re.match(r"(?:(?:and|but|so|then|now|next),? )*s?he\b", say, re.I) and shot["place"] not in INNER:
             shot.update(who=last, does=deed(say) or "stands")  # "Then he runs down the stairs" shows the pirate of the lines before.
-        if shot["thing"] and shot["thing_does"] == "sits" and shot["thing"] not in own and len(self.taken) > 1 and all(s["thing"] == shot["thing"] for s in self.taken[-2:]) and shot["place"] not in (*INNER, "nowhere"):
+        if shot["thing"] and shot["thing_does"] == "sits" and shot["thing"] not in own and len(self.taken) > (2 if it else 1) and all(s["thing"] == shot["thing"] for s in self.taken[-3 if it else -2:]) and shot["place"] not in (*INNER, "nowhere"):
             # A line that does not name it, and it was seen twice in a row: now people and the place are seen. One eye filled eight of eleven pictures.
             shot.update(thing="", also="", who=shot["who"] if shot["who"] != "nobody" else last or "you", does="stands" if shot["does"] in schemes.HELD or shot["who"] == "nobody" else shot["does"])
         # What is seen gets its name written beside it the first time, if the line says that name.

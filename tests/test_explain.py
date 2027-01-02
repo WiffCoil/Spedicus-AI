@@ -745,6 +745,33 @@ class ExplainTests(Base):
         self.assertEqual(explain.plain("Cats like milk."), ("Cats like milk.", ""))
         self.assertEqual(explain.plain("An egg as big as your head hangs there."), ("An egg hangs there.", " as big as your head"))
 
+    def test_a_painted_thing_leads_its_film_and_it_means_that_thing(self):
+        """A film about a tick showed grass, lungs and blood where it said "it". Painted things could not have the leading part."""
+        says = ["You find a tick on your ankle.", "So how did it get there?", "It climbs to the tip of the grass.", "Then it drinks your blood for days and swells like a balloon.",
+                "It crawls up to warm skin, like your armpit.", "Pull it out with tweezers.", "It takes two days."]
+        film = self.film([[]] * len(says))
+        film.topic = "how a tick gets on you"
+        lines = [{"say": s, "show": "", "who": "narrator"} for s in says]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            shots = film.direct(lines, film.props(lines))
+        self.assertEqual(film.star, "deer tick")
+        self.assertEqual({s["thing"] for s in shots[:6]}, {"deer tick"})
+        self.assertEqual(lines[3]["plan"][:2], ("grows", "deer tick"))  # The blood does not swell.
+        self.assertIn("armpit", lines[4]["named"])  # It goes there. That is no comparison.
+        self.assertEqual([bool(explain.MEANT.search(t)) for t in ("It climbs up.", "Pull it out.", "It is cold outside.", "It turns out he was right.", "It took 3 days.")], [True, True, False, False, False])
+
+    def test_an_airship_is_no_ship_at_sea(self):
+        says = ["A giant airship comes in to land.", "On board there are beds and a piano.", "The whole ship burned in half a minute.", "Most of the people on board got out alive."]
+        film = self.film([[]] * len(says))
+        film.topic = "the Hindenburg airship"
+        lines = [{"say": s, "show": "", "who": "narrator"} for s in says]
+        with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
+            shots = film.direct(lines, film.props(lines))
+        self.assertEqual((film.star, film.home), ("zeppelin", "airport"))
+        self.assertNotIn("ship deck", {s["place"] for s in shots})
+        self.assertNotIn("ship", {n for l in lines for n in l["props"]})
+        self.assertEqual((shots[2]["thing"], shots[2]["thing_does"]), ("zeppelin", "burns"))
+
     def test_every_line_shows_what_it_names(self):
         """A film about a griffin egg talked of a nest and an ostrich, and showed nothing but the egg. In one about neon signs, the gas was a rain cloud."""
         says = ["You hold a griffin egg, and it cracks.", "So how does a griffin egg really work?", "Look at the big nest where a real ostrich lays her egg.", "The nest is huge, and a feather lies in it.", "Some say it was a joke."]
