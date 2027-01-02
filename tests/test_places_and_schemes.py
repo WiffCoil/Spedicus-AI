@@ -137,6 +137,16 @@ class SchemesTest(unittest.TestCase):
                             ("Your pockets are empty.", ["empty wallet"]), ("You raise a toast.", []), ("So it keeps a trap inside.", ["mousetrap"]), ("Your skin traps the heat.", ["skin"]), ("A tear rolls down your cheek.", ["teardrop"]), ("You tear the paper up.", ["torn paper"])):
             self.assertEqual([q[2] for q in explain.standing(say)], things, say)
 
+    def test_who_cries_is_seen_from_near(self):
+        for id, scheme in schemes.ALL.items():
+            can = schemes.choices(scheme, {"who": "you", "does": "cries", "thing": "", "also": "", "thing_does": "sits", "folk": [], "many": 0, "shout": ""}, "Then you cry and cry.", ["x", "y"])
+            self.assertTrue(can, id)
+            self.assertLessEqual({scheme["scenes"][n]["needs"] for n in can}, {"", "trouble"}, id)
+
+    def test_a_comparison_gives_no_big_letters(self):
+        self.assertEqual(schemes.ALIKE.sub("", "Then you cry like you lost your best friend."), "Then you cry.")
+        self.assertEqual(schemes.ALIKE.sub("", "You like your dog."), "You like your dog.")
+
     def test_what_is_not_there_is_not_shown(self):
         self.assertEqual(explain.unseen("An onion grows in the ground, and it has no teeth.", ["onion", "tooth"]), {"tooth"})
         self.assertEqual(explain.unseen("A snake has no legs, and a big mouth.", ["snake", "mouth"]), set())
@@ -185,7 +195,8 @@ class SchemesTest(unittest.TestCase):
         base = {"who": "you", "folk": [], "does": "points", "thing": "", "also": "", "place": "kitchen", "thing_does": "sits", "many": 0, "size": "big"}
         for line, was, now in (("You pour the milk into the sink.", {}, ("pours", "glass of milk", "kitchen sink")), ("You write the date on the next carton.", {}, ("writes", "pencil", "milk carton")),
                                ("They let it go bad, and then they press it into a wheel.", {"thing": "wheel"}, ("points", "cheese wheel", "")), ("You open the fridge.", {"thing": "open refrigerator", "also": "refrigerator"}, ("points", "open refrigerator", "")),
-                               ("The fridge slows them down.", {"thing": "glass of milk", "also": "refrigerator"}, ("points", "refrigerator", ""))):
+                               ("The fridge slows them down.", {"thing": "glass of milk", "also": "refrigerator"}, ("points", "refrigerator", "")),
+                               ("And open a window, and take a deep breath.", {"who": "nobody", "thing": "window", "also": "lungs"}, ("breathes", "window", "")), ("It grows in the ground, and it has no teeth.", {"who": "nobody", "thing": "tooth", "also": "onion"}, ("points", "onion", ""))):
             shot = explain.Film.hands(Film(), [{**base, **was}], [{"say": line}])[0]
             self.assertEqual((shot["does"], shot["thing"], shot["also"]), now, line)
         shots = explain.Film.hands(Film(), [{**base, "thing": "glass of milk"}, {**base, "thing": "sink", "does": "covers the nose"}], [{"say": "Milk is full of sugar."}, {"say": "It smells so bad that you hold your nose."}])

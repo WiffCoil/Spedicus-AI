@@ -1524,6 +1524,12 @@ class Film(cartoon.Cartoon):
                 if shot[part] and shot[part] != name and CALLED.get(tuple(words[a:b])) == shot[part] and shot[part] not in {q[2] for q in found}:
                     shot[part] = name
                     shot.pop("im", None)
+        gone = unseen(say, (shot["thing"], shot["also"]))
+        if shot["also"] in gone:  # "It has no teeth."
+            shot["also"] = ""
+        elif shot["thing"] in gone and shot["also"]:
+            shot.update(thing=shot["also"], also="", thing_does="sits", many=0)
+            shot.pop("im", None)
         if (who := SUBJECT.match(say)) and (about := built(who[1])) and about != shot["thing"] == star and shot["also"] == about and not any(q[2] == star for q in found):
             shot.update(thing=about, also="", thing_does="sits", many=0)  # "The fridge slows them down" is about the fridge.
         if tic(say) and shot["thing"] and shot["thing"] not in {q[2] for q in found} and shot["who"] != "nobody":  # Nobody holds the nose because of a sink.
@@ -1556,6 +1562,10 @@ class Film(cartoon.Cartoon):
             elif tic(say) == "wakes up" and not own and shot["who"] != "nobody" and shot["place"] in ("bedroom", "living room", "kitchen", "bathroom", "hospital"):  # One wakes up in a bed.
                 shot.update(place="hospital" if shot["place"] == "hospital" else "bedroom", thing="hospital bed" if shot["place"] == "hospital" else "bed", also="", thing_does="sits", many=0, on="lies", does="wakes up", size="big")
                 shot.pop("im", None)
+            if tic(say) and shot["who"] == "nobody" and shot["place"] not in INNER and shot["thing_does"] != CUT:  # "And take a deep breath" had lungs in a kitchen.
+                shot.update(who=last or "you", does=tic(say), feels=FACE.get(tic(say), shot.get("feels", "calm")))
+            if shot["also"] in SHOWN.get(tic(say), ()) and shot["does"] == tic(say) and shot["thing_does"] != CUT:
+                shot["also"] = ""
             if shot["thing"] in SHOWN.get(tic(say), ()) and shot["does"] == tic(say) and shot["thing_does"] != CUT:
                 shot.update(thing=shot["also"], also="", thing_does="sits", many=0)
             last = shot["who"] if shot["who"] not in ("nobody", "you") else last

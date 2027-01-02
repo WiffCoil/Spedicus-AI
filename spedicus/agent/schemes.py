@@ -143,7 +143,10 @@ def choices(scheme, shot, say, seen, named=None, new=False, acts=False):
     if shot.get("on") or shot["who"] != "nobody" and shot["does"] in HANDS:  # Somebody sits on a chair or drinks: that needs the whole stage. Not for ever the same one, if another scene shows people as well.
         whole = [n for n in can if scheme["scenes"][n].get("often")] or [n for n, scene in scheme["scenes"].items() if scene.get("often")]
         return whole + ([] if shot.get("on") else [n for n in can if scheme["scenes"][n]["needs"] == "" and scheme["scenes"][n].get("both") and n not in [*whole, *seen[-1:]]])
-    if shot["who"] != "nobody" and (not new and DOER.search(say) or shot["does"] in BODY) and (shown := [n for n in can if scheme["scenes"][n]["needs"] != "thing" and n not in seen[-1:] and seen.count(n) < (5 if scheme["scenes"][n].get("often") else 2)]):
+    if shot["who"] != "nobody" and shot["does"] in BODY:  # One has to see who cries or takes a deep breath, and no small figure that hops over the word "cry".
+        seen_ = [n for n, scene in scheme["scenes"].items() if (n in can or scene.get("often")) and (scene["needs"] == "" or scene["needs"] == "trouble" and scene.get("both")) and (scene.get("often") or n not in seen[-1:] and seen.count(n) < 2)]
+        return [n for n in seen_ if n not in seen[-1:]] if seen[-2:] == seen[-1:] * 2 and len(seen_) > 1 else seen_
+    if shot["who"] != "nobody" and not new and DOER.search(say) and (shown := [n for n in can if scheme["scenes"][n]["needs"] != "thing" and n not in seen[-1:] and seen.count(n) < (5 if scheme["scenes"][n].get("often") else 2)]):
         return shown  # The line tells what somebody does.
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
@@ -166,12 +169,16 @@ The scenes that can show it:
 - "c_marks": the words that can be read in it, 1 to 3 words each, copied from the line, in the order in which they are said. The most telling ones: names of parts, what goes in, what comes out, what changes. None if nothing is written in it."""
 
 
+ALIKE = re.compile(r"(?<=\w)(?<!\b[Yy]ou)(?<!\bwe)(?<!\bthey)(?<!\bpeople) (?:just |almost |exactly )?like (?:you|he|she|they|it|an?|the|your|his|her)\b[^.,;:?!]*", re.I)
+
+
 def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambda say, thing: True):
     """Gives every shot its scene and the words in it. ask(number, request, form) is his choice, or None if he found none; chance chooses then.
     called(text) is the thing on the stage that a text names, or "". stands(say, thing): whether the line means that thing. "It tears him to pieces" has no tears."""
     scheme, seen, told, known = of(style), [], [], set()
     for number, (shot, line) in enumerate(zip(shots, lines), 1):
         say = line["say"]
+        tells = ALIKE.sub("", say)  # "You cry like you lost your best friend": no friend stands there in big letters.
         named = lambda text, say=say: thing if (thing := called(text)) and stands(say, thing) else ""
         can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or apart(say, shot["thing"], shot["also"], named) or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
         known |= {shot["thing"], shot["also"]}
@@ -181,13 +188,13 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
         name = made.get("b_scene") if made.get("b_scene") in can else chance.choice([n for n in sure if not scheme["scenes"][n].get("often")] or sure)
         one = scheme["scenes"][name]["needs"] == "thing"  # A word on a picture of one thing names that thing or a part of it. "Egg" on an ostrich is wrong.
         about = lambda w: not one or named(w) in ("", shot["thing"]) and w.lower() not in PEOPLE
-        words = marks([w for w in made.get("c_marks") or [] if about(str(w))], say, scheme["scenes"][name]["marks"])
+        words = marks([w for w in made.get("c_marks") or [] if about(str(w))], tells, scheme["scenes"][name]["marks"])
         if name not in sure and (len(words) < 2 or f" {shorts.bare(words[1])} " not in f" {shorts.bare(right(say))} "):  # Green is only what the line calls true.
             name = chance.choice(sure)
         most = scheme["scenes"][name]["marks"]
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
-            more = sorted((w for w in words_of(say) if about(w)), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), bool(VAGUE.search(w)), -len(w)))
+            more = sorted((w for w in words_of(tells) if about(w)), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), bool(VAGUE.search(w)), -len(w)))
             sure_ = [w for w in more if named(w) and w.lower() not in {x.lower() for x in words}]
             words = marks([*words, *(sure_ + [w for w in more if w not in sure_])[:min(most, max(len(sure_), 2 - len(words)))]], say, most)  # What names a thing, and else two words at most: "never" and "let" are no labels.
         shot.update(scene=name, marks=words)
