@@ -315,13 +315,16 @@ PASSING = {"leg", "arm", "human head", "shoulder", "shoulders", "thread", "spool
 # What was painted by stage/wild_things.js and has no solid shape.
 PAINTED = json.loads((Path(__file__).with_name("stage") / "painted.json").read_text(encoding="utf-8"))
 CALLED = {**{tuple(one(w) for w in shorts.bare(call).split()): name for name in PAINTED for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}, **CALLED, **{tuple(one(w) for w in shorts.bare(name).split()): name for name in PAINTED if name not in PASSING}}  # "Pillow" once brought a bed.
+# What counts only if a line names nothing else, and only as "a swing" or "the big puddle".
+MERELY = {one(call): name for name in [*PAINTED, *BUILT] for call in (*(json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "") if name in PAINTED else BUILT[name]).split("; "), name)
+          if call in {"swing", "slide", "stairs", "sink", "puddle", "helmet", "mask", "towel", "bag", "desk", "table", "bowl", "spoon", "fence", "shell", "arrow", "grave", "treasure", "plate", "belt", "hook", "coat", "boot", "painting", "puzzle", "speaker", "stew", "pasta", "dress", "pen", "drill", "virus", "star", "brush", "cap", "paint", "string", "wallpaper", "outlet", "ceiling"}} | {"slide": "playground slide"}
 # The animals of stage/wild_rare.js: most of them have no emoji that would tell what they are.
 WILD = {*json.loads((Path(__file__).with_name("stage") / "wild_eyes.json").read_text(encoding="utf-8"))}  # All that were painted.
 RARE = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", (Path(__file__).with_name("stage") / "wild_rare.js").read_text(encoding="utf-8"), re.M)} | {"alien"}
 CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in RARE for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}
-NO_ANIMAL = re.compile(r"(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
+NO_ANIMAL = re.compile(r"(?<=\bin )hives\b|(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
 SWUNG = re.compile(r"\b(?:swings?|swinging|swung|baseball|batters?|home runs?|(?:hits?|hitting) (?:the|a) ball|(?:grabs?|picks? up|holds?|raises?) (?:the|a|his|her|your) bat)\b", re.I)  # Then a bat is no animal.
-DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss".split()}  # "You watch" is no wristwatch.
+DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick".split()}  # "You watch" is no wristwatch.
 ACTING = {word: {".", *after.split()} for word, after in {"leaves": "a an the at for from you your him her them us it its no some spots marks traces stains behind home town early late without on to with only nothing every", "jams": "and when again up the",
                                                             "sticks": "to out together up in and around with like when"}.items()}  # Words that are a thing or a deed, and what follows the deed.
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
@@ -343,7 +346,7 @@ def standing(text):
     for size in (3, 2, 1):
         for n in range(len(row) - size + 1):
             said = tuple(row[n:n + size])
-            if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or whole[n] == "can" and whole[n - 1 if n else 0] not in BEFORE or len(row) > 2 and (
+            if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or whole[n] == "can" and (whole[n - 1 if n else 0] not in BEFORE or whole[n - 1] in ("that", "this", "these", "those", "one", "no")) or len(row) > 2 and (
                     row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and (whole[n - 1] in ("you", "they", "we") or whole[n - 1] in ("he", "she", "it") and whole[n].endswith("s")) and (n < 2 or whole[n - 2] not in ("give", "gives", "gave", "gets", "got", "brings", "hands", "shows")))):
                 continue
             found.append((n, n + size, "baseball bat" if CALLED[said] == "bat" and SWUNG.search(text) else CALLED[said]))
@@ -354,6 +357,8 @@ def standing(text):
               and not any(a <= n + 1 and n < b for a, b, _ in found)]
     if not found:  # "It dries out your nose" names nothing else that can be seen.
         found = [(n, n + 1, LIMBS[word]) for n, word in enumerate(row) if LIMBS.get(word) in ("nose", "throat", "mouth", "stomach") and n and whole[n - 1] == "your"][:1]
+    if not found:  # "You sit on a swing" names nothing else either.
+        found = [(n, n + 1, MERELY[word]) for n, word in enumerate(row) if word in MERELY and n and (whole[n - 1] in BEFORE or n > 1 and whole[n - 2] in BEFORE and whole[n - 1] not in MERELY) and whole[n - 1] not in ("that", "no") and (whole[n + 1:n + 2] or ["."])[0] not in ("of", "into", "out")][:1]
     return found
 
 
@@ -485,7 +490,7 @@ FACE = {"shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushe
 
 # What a hand does with something small, and what it holds if the line does not say. "So drink some water" had a glass on the floor and nobody there.
 CUPS = {"glass of water", "hot beverage", "glass of milk", "wine glass", "beer mug", "cup with straw", "soda can", "water bottle", "bottle", "juice box", "milkshake", "cocktail", "energy drink", "latte", "protein shake", "milk carton", "baby bottle"}
-HANDS = {"drinks": (r"\b(?:you|we|they|he|she|people|who)(?: \w+){0,2} (?:drink|drinks|drank|drinking|sip|sips|gulp|gulps|chug|chugs)\b(?! from the)|^(?:so |just |then |now |and |always )?(?:drink|sip)\b|\byou.*\band (?:\w+ )?(?:drink|sip|gulp)\b", "glass of water", CUPS),
+HANDS = {"drinks": (r"\b(?:you|we|they|he|she|people|who)(?: \w+){0,2} (?:drink|drinks|drank|drinking|sip|sips|gulp|gulps|chug|chugs)\b(?! from the)|^(?:so |just |then |now |and |always )?(?:drink|sip)\b|\byou.*\band (?:\w+ )?(?:drink|sip|gulp)\b|^(?:so |just |then |now )?(?:get|stand|go|take|sit|stop|wait|breathe|eat|put)\b.*\band drink\b", "glass of water", CUPS),
          "brushes": (r"\bbrush(?:es|ing|ed)? (?:your|his|her|their|our) teeth\b", "toothbrush", {"toothbrush"}),
          "scrolls": (r"\bscroll(?:s|ing|ed)?\b|\b(?:check|look|star|glanc|tap|unlock|grab|pick)\w* (?:\w+ )?(?:your|his|her|their) (?:phone|smartphone|screen)\b|\btext(?:s|ing|ed)? (?:your|his|her|a|the|someone|somebody|back)\b", "mobile phone", {"mobile phone"}),
          "reads": (r"\b(?:you|we|they|he|she|people|to|and|who) read(?:s|ing)?\b(?! (?:your|his|her|the|my) (?:mind|lips|room|face))|^(?:so |just )?read\b|\breading (?:a|the|your|his|her|in)\b", "open book", {"open book", "newspaper", "glossy magazine", "love letter", "envelope"}),
@@ -1439,6 +1444,21 @@ class Film(cartoon.Cartoon):
         shots = self.steady(shots, lines)
         if put_right := put_right + storyboard.fresh(shots, schemes.HUGE):
             self.diary += ["\nHe compared every picture with its line, and put right:", *put_right]
+        return self.hands(shots, lines)
+
+    def hands(self, shots, lines):
+        """Whoever drinks has the glass in the hand, and whoever lies on the couch is on it. This comes last, so that nothing takes it away again."""
+        home, last = next((s["place"] for s in shots if s["place"] not in INNER), ""), ""
+        for shot, line in zip(shots, lines):
+            say, _ = plain(line["say"])
+            own = list(dict.fromkeys(q[2] for q in standing(say)))
+            (does, held), on = hand(say, own), next((n for n in own if seat(say, n)), "")
+            if (does or on) and not [w for w in shot.get("folk") or () if w != "you"] and not tic(say) and (shot["place"] not in INNER or home):
+                shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], place=home if shot["place"] in INNER else shot["place"], thing=held or on, also="", thing_does="sits", many=0, does=does or ("sleeps" if seat(say, on) == "lies" else "sits down"), size="big")
+                shot.pop("im", None)
+                if not does:
+                    shot["on"] = seat(say, on)
+            last = shot["who"] if shot["who"] not in ("nobody", "you") else last
         return shots
 
     def steady(self, shots, lines):
@@ -1600,10 +1620,6 @@ class Film(cartoon.Cartoon):
             shot.update(thing="", also="", who=shot["who"] if shot["who"] != "nobody" else last or "you", does="stands" if shot["does"] in schemes.HELD or shot["who"] == "nobody" else shot["does"])
         if does := tic(say) or before and re.match(r"(?:you|he|she|they) (?:can't stop|do it again|keep)", say, re.I) and before["does"] in TICS and before["does"]:
             shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does, folk_does=does if shot.get("folk") and shot["folk"] != ["you"] else shot.get("folk_does", "stands"), feels=FACE.get(does, shot["feels"]))
-        elif (does := hand(say, own))[0] and not shot.get("folk") and shot["place"] not in INNER:
-            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does[0], thing=does[1], also="", thing_does="sits", many=0)
-        if (on := next((n for n in own if seat(say, n)), "")) and not shot.get("folk"):
-            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], thing=on, also="", thing_does="sits", many=0, on=seat(say, on), does="sleeps" if seat(say, on) == "lies" else "sits down")
         # What is seen gets its name written beside it the first time, if the line says that name.
         name = shorts.bare(line.get("show", ""))
         # A name stands beside the thing that has it, or beside the thing that it is a part of.
