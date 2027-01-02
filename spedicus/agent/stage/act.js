@@ -1,7 +1,7 @@
 // The director of the solid stage. It turns the choices for a line (see explain.py) into an acted-out picture, with the same words as play.js:
 // {place, night, who, does, feels, thing, thing_does, size, alive, camera, when, shout, also, label, cover}
 const cv = document.createElement('canvas'), pen = (cv.width = 1080, cv.height = 1920, cv.getContext('2d')), actGL = document.createElement('canvas');
-const actShots = [], actBook = {}, HELD = new Set(['holds', 'eats', 'throws', 'gives', 'looks closely', 'hugs']);
+const actShots = [], actBook = {}, HELD = new Set(['holds', 'eats', 'throws', 'gives', 'looks closely', 'hugs', 'drinks', 'brushes', 'scrolls', 'reads', 'writes', 'stirs']);
 const wob = (T, f, a = 0) => Math.sin(T * f * TAU_ + a), later = (t, E, d = .35) => ease((t - E) / d), hop = k => k <= 0 || k >= 1 ? 0 : 4 * k * (1 - k);
 
 // How somebody stands there with a feeling: it is seen from far away, before the face is.
@@ -30,6 +30,12 @@ const POSES = {
   points(p, t, T, E, o) { const k = later(t, E - .15, .25); p.reach(0, -.3, 0, .1); p.reach(1, mix(.35, .62, k), mix(.1, o.h, k), mix(.2, .45, k), k > .4 ? 'point' : 'rest'); p.palm(1, 0, -1, .2); p.head.rotation.y += .25 * k; },
   holds(p, t, T, E, o) { both(p, o.w, .24 + .01 * wob(T, .6), .43, 'grip'); },
   eats(p, t, T, E, o) { const k = hop((t - E + .2) % 1.1 / 1.1); both(p, o.w, .24 + k * .3, .44 - k * .02, 'grip'); p.head.rotation.x += k * .1; p.chews = k > .55 ? 1 : .5 * Math.abs(wob(T, 3)); },
+  drinks(p, t, T, E, o) { const u = ((t - E + .5) % 2.6 + 2.6) % 2.6, k = later(u, .1, .5) * (1 - later(u, 1.6, .5)); both(p, o.w, .24 + k * .33, .44 - k * .04, 'grip'); p.head.rotation.x -= k * .24; },
+  brushes(p, t, T, E, o) { both(p, o.w, .52 + .015 * wob(T, 3.2), .4, 'grip'); p.head.rotation.z += .05 * wob(T, 1.6); p.says = .45; },
+  scrolls(p, t, T, E, o) { both(p, o.w, .2, .42, 'grip'); p.head.rotation.x += .26; },
+  reads(p, t, T, E, o) { both(p, o.w, .22 + .008 * wob(T, .5), .46, 'grip'); p.head.rotation.x += .2; p.head.rotation.y += .1 * wob(T, .35); },
+  writes(p, t, T, E, o) { both(p, o.w, .1 + .015 * wob(T, 3.1), .45 + .015 * wob(T, 2.3), 'grip'); p.head.rotation.x += .26; },
+  stirs(p, t, T, E, o) { both(p, o.w, .12 + .02 * wob(T, 1.1), .46 + .05 * wob(T, 1.1, 1.6), 'grip'); p.head.rotation.x += .18; },
   throws(p, t, T, E) { const a = later(t, E - .45, .35), b = later(t, E, .12); p.reach(0, -.3, .1 + a * .2, .3, 'open'); p.reach(1, .4, .3 + a * .55 - b * .35, .2 - a * .45 + b * .85, b > .3 ? 'open' : 'grip'); p.chest.rotation.y = -a * .5 + b * .8; },
   gives(p, t, T, E, o) { const k = later(t, E, .3), x = Math.min(.15, o.w * .7); p.reach(0, -x, .16, .36 + k * .16, 'flat'); p.reach(1, x, .16, .36 + k * .16, 'flat'); p.palm(0, 0, 1, 0); p.palm(1, 0, 1, 0); p.chest.rotation.x = k * .15; },
   'looks closely'(p, t, T, E, o) { both(p, o.w, .34, .46, 'grip'); p.gaze = [0, -.8]; p.head.rotation.x += .1; p.head.rotation.z = .1 * wob(T, .4); },
@@ -196,10 +202,12 @@ function actBuild(s) {
   if (!alone) { const p = a.p = person(s.who); w.add(p); a.stand = [r.stand[0], 0, r.stand[1]]; a.turn = s.thing && !hold ? .5 : .12; if (r.helmet) p.head.add(ball(.47, '#bfe6ff', {see: .22, at: [0, .28, 0]}), ring(.3, .05, '#e8ecf2', {turn: [1.57, 0, 0], at: [0, -.05, 0]})); }
   if (name && (a.g = actThing(name))) {
     const g = a.g; let size = real ? Math.min(real, below ? .8 : 9) / g.high : hold ? .46 / Math.max(.6, g.high) : below ? Math.min(.8, big) : big; g.big = size; a.home = hold ? null : [...r.thing];
+    const sat = s.on && a.p && !below && !r.sits && !(s.on == 'lies' && r.lie) && {chair: 1.02, 'couch and lamp': 1.25, bench: .85, stool: .44, throne: 1.6, toilet: .85, 'dentist chair': 1.2, bed: .8, 'hospital bed': .9}[name];  // Somebody sits on it: both are in the same spot.
+    if (sat) { g.big = size = sat / g.high; a.stand = [r.stand[0] + .32, 0, r.stand[1]]; a.home = [a.stand[0], 0, a.stand[2] - .14]; a.turn = .1; }
     if (a.home && s.does == 'sleeps' && r.lie && !alone) { const k = new THREE.Vector3(0, 0, .95 * a.p.tall).applyAxisAngle(new THREE.Vector3(0, 1, 0), r.lie[3] || 0); a.home = [r.lie[0] + k.x, r.lie[1], r.lie[2] + k.z]; g.big = Math.min(size, .5 / Math.max(.6, g.high)); }  // At the foot of the bed.
-    if (real && a.home && !below) { a.home = [r.thing[0] + .12, 0, r.thing[2] + (real > 3 ? -2.6 : r.thing[1] > .3 ? 1 : 0)]; }  // What is higher than a house door stands behind.
+    if (sat); else if (real && a.home && !below) { a.home = [r.thing[0] + .12, 0, r.thing[2] + (real > 3 ? -2.6 : r.thing[1] > .3 ? 1 : 0)]; }  // What is higher than a house door stands behind.
     else if (a.home && s.size == 'giant' && r.thing[1] > .3 && g.high * size < 1.9) g.big = size = Math.min(size, 1.15 / g.high);  // It is on the table, as big as that can carry.
-    else if (a.home && s.size == 'giant' && !below) { a.home[1] = 0; a.home[0] += .45; a.home[2] -= .5; } if (g.thing.swims && a.home && !below) a.home[1] += .5; const turn = g.thing.flat ? .12 : a.p ? -.55 : -.4, loose = a.home && !below && !r.sits && !g.thing.swims && s.does != 'sleeps';
+    else if (a.home && s.size == 'giant' && !below) { a.home[1] = 0; a.home[0] += .45; a.home[2] -= .5; } if (g.thing.swims && a.home && !below) a.home[1] += .5; const turn = sat ? .1 : g.thing.flat ? .12 : a.p ? -.55 : -.4, loose = a.home && !sat && !below && !r.sits && !g.thing.swims && s.does != 'sleeps';
     if (loose) {
       let eye = null; if (a.p && !(real > 3)) { eye = TOON.cam.clone(); eye.position.set(...r.cam.at); eye.lookAt(...r.cam.look); eye.updateMatrixWorld(); }  // With nobody there, the camera goes to the thing.
       // Until the first picture, who acts and what moves by itself stand in the middle, which is really free.
@@ -220,7 +228,7 @@ function actBuild(s) {
   }
   if (a.p && s.does == 'calls') a.p.arms[1].hand.add(box(.05, .13, .014, '#1c1d22', {at: [-.034, -.05, .0], turn: [0, 1.57, 0], rough: .2}));
   if (a.p && s.does == 'digs') w.add(a.spade = group(can(.015, .015, .95, '#b07a45', {at: [0, -.4, 0]}), can(.014, .014, .13, '#2b2d33', {at: [0, .07, 0], turn: [0, 0, 1.57]}), box(.17, .24, .014, '#b9c4cf', {at: [0, -.97, 0], r: .006})));
-  if (a.p && s.does == 'sits down' && !r.sits) w.add(at(group(can(.2, .2, .05, '#b07a45', {at: [0, .385, 0]}), [0, 1, 2, 3].map(i => can(.017, .022, .37, '#b07a45', {at: [Math.cos(i * 1.57 + .78) * .14, .185, Math.sin(i * 1.57 + .78) * .14]}))), a.stand[0], 0, a.stand[2], 0, a.p.tall));
+  if (a.p && s.does == 'sits down' && !r.sits && !s.on) w.add(at(group(can(.2, .2, .05, '#b07a45', {at: [0, .385, 0]}), [0, 1, 2, 3].map(i => can(.017, .022, .37, '#b07a45', {at: [Math.cos(i * 1.57 + .78) * .14, .185, Math.sin(i * 1.57 + .78) * .14]}))), a.stand[0], 0, a.stand[2], 0, a.p.tall));
   if (s.also && s.also != name && (a.also = actThing(s.also))) { const h = a.home || r.thing; a.also.position.set(h[0] - (real ? alone ? .7 : .42 : alone ? .75 : -.1), h[1], h[2] + (real ? .85 : .35)); let k = real ? .55 : .7; const into = ['goes in', 'comes out'].includes(s.thing_does) && !a.p && a.home && !real && !REAL[s.also]; if (into) { const g = a.g; a.also.position.set(h[0] - .34, h[1], h[2]); k = .95; g.big *= .55; a.home[0] += .34; } const high = !into && a.p && a.home && tall(s.also); if (high) { a.also.position.set(h[0] - .5, 0, h[2] - (high > 2.5 ? 2.2 : .9)); k = high / a.also.high; } const spot = !into && a.room && actSpot(a.also, a.also.position.toArray(), 0, k, {size: 1}, a.room, a.taken); if (spot && !(high && spot.big < k * .8)) { a.also.position.set(...spot.at); k = spot.big; } a.also.scale.setScalar(k); w.add(a.also); }
   if (a.p && (s.folk || []).length && !r.sits && !below && s.does != 'sleeps') {  // The others stand around, where there is room for them.
     a.p.visible = false; const room = actRoom(w); a.p.visible = true; const q0 = a.stand, spots = [[-.85, -.5], [.85, -.55], [-.45, -1.15], [.5, -1.2], [1.35, -1.1], [-1.35, -1.2], [0, -1.75], [.95, -1.9], [-.95, -1.9]].map(([x, z]) => [q0[0] + x, q0[2] + z]), taken = [];
