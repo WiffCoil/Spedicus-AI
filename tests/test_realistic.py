@@ -78,19 +78,19 @@ class RealisticTests(Base):
         self.assertEqual((realistic.art(file)["real"], realistic.art(file, lines=True)["real"]), (True, False))
 
     def test_what_is_not_there_is_painted_once(self):
-        film = self.film("aardvark")
-        art, known = film.draw_thing("aardvark", "grey, long ears", True)
+        film = self.film("saiga")
+        art, known = film.draw_thing("saiga", "grey, long ears", True)
         self.assertTrue(known)
         self.assertEqual(base64.b64decode(art["art"].split(",")[1]), b"picture 1")
-        self.assertEqual(self.painted, ["one aardvark (grey, long ears), its whole body, looking at the camera"])
-        self.assertEqual(film.draw_thing("aardvark", "", True), (art, True))
+        self.assertEqual(self.painted, ["one saiga (grey, long ears), its whole body, looking at the camera"])
+        self.assertEqual(film.draw_thing("saiga", "", True), (art, True))
         self.assertEqual(len(self.painted), 1)
 
     def test_a_picture_that_nobody_can_name_is_not_kept(self):
         film = self.film("suitcase")
-        art, known = film.draw_thing("aardvark", "", True)
+        art, known = film.draw_thing("saiga", "", True)
         self.assertEqual((art["real"], known, len(self.painted)), (True, False, cartoon.TRIES))
-        self.assertFalse(realistic.kept("aardvark", self.box.home).exists())
+        self.assertFalse(realistic.kept("saiga", self.box.home).exists())
 
     def test_without_the_picture_model_the_plain_thing_is_shown(self):
         self.assertEqual(self.film("", paints=False).draw_thing("hungry otter", "", True), (realistic.art(realistic.find("otter")), True))
@@ -171,17 +171,17 @@ class FolkTests(Base):
         self.assertLessEqual({"you", "mom", "dad", "grandma", "kid", "friend", "boss", "farmer", "worker", "scientist", "cook", "king"}, set(folk.ready()))
 
     def test_a_bad_try_leads_to_better_words_which_are_remembered(self):
-        words, seen = [], ["suitcase", "aardvark"]
+        words, seen = [], ["suitcase", "saiga"]
         def make(box, name, says, to, back=None, look=None):
             words.append(says)
             to.write_bytes(b"picture"), look.write_bytes(b"look")
             return True
-        film = self.film({"yes": False}, {"a_says": "a fat brown aardvark with two long white tusks."})
+        film = self.film({"yes": False}, {"a_says": "a fat brown saiga with two long white tusks."})
         film.name_it = lambda picture: seen.pop(0)
         with mock.patch.object(realistic, "make", make):
-            self.assertEqual(film.paint_thing("aardvark", "one aardvark"), realistic.kept("aardvark", self.box.home))
-        self.assertEqual(words, ["one aardvark", "a fat brown aardvark with two long white tusks"])
-        self.assertEqual(realistic.noted("aardvark", self.box.home), words[1])
+            self.assertEqual(film.paint_thing("saiga", "one saiga"), realistic.kept("saiga", self.box.home))
+        self.assertEqual(words, ["one saiga", "a fat brown saiga with two long white tusks"])
+        self.assertEqual(realistic.noted("saiga", self.box.home), words[1])
 
     def test_a_changed_thing_is_found_under_all_its_names(self):
         realistic.keep("mobile phone", self.box.home, self.picture(), "a pink phone")
@@ -205,12 +205,12 @@ class FolkTests(Base):
         self.assertEqual(film.people, list(cartoon.PEOPLE))
         for error in (OSError("full"), ValueError("no answer"), addons.AddonError("broken")):
             with mock.patch.object(realistic, "make", side_effect=error):
-                self.assertIsNone(film.paint_thing("aardvark", "one aardvark"))
+                self.assertIsNone(film.paint_thing("saiga", "one saiga"))
         with mock.patch.object(addons, "get", side_effect=FileNotFoundError("sd-cli.exe")):
             self.assertFalse(realistic.can_paint(self.box))
         (self.box.home / "real").mkdir(parents=True, exist_ok=True)
         (self.box.home / "real" / "notes.json").write_text("[]")
-        self.assertEqual(realistic.noted("aardvark", self.box.home), "")
+        self.assertEqual(realistic.noted("saiga", self.box.home), "")
 
     def test_a_half_saved_person_is_painted_again(self):
         film, own = self.film(), self.box.home / "folk" / "dentist"
