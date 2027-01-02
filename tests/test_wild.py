@@ -103,6 +103,18 @@ class Wild(unittest.TestCase):
                            ("Ice floats on water.", "ice cube"), ("You drink water.", "glass of water"), ("You eat a bag of chips.", "bag of chips"), ("Sugar rots your teeth.", "sugar cubes")):
             self.assertEqual(explain.built(line), name, line)
 
+    def test_it_is_the_animal_of_the_film(self):
+        """"Its tongue hangs out" showed the tongue of a man, and "it eats an apple" a man who eats."""
+        own = lambda say: list(dict.fromkeys(q[2] for q in explain.standing(say)))
+        for star, said, seen, move in (("opossum", "Its tongue hangs out.", ("opossum", ""), ""), ("opossum", "The coyote sniffs it.", ("coyote", "opossum"), "shakes"), ("opossum", "It gets up, and it eats an apple.", ("opossum", "red apple"), ""),
+                                       ("opossum", "It drops dead.", ("opossum", ""), "falls"), ("elephant", "The elephant lifts its trunk.", ("elephant", ""), ""), ("opossum", "The elephant lifts its trunk.", None, ""), ("onion", "It makes you cry.", None, ""), ("opossum", "It bites you.", None, "")):
+            self.assertEqual((explain.its(said, star, own(said)), explain.moves(said)), (seen, move), said)
+
+        class Film:
+            star, exact = "opossum", explain.Film.exact
+        shot = explain.Film.hands(Film(), [{"who": "you", "folk": [], "does": "eats", "thing": "red apple", "also": "", "place": "forest", "thing_does": "sits", "many": 0, "size": "big"}], [{"say": "It gets up, and it eats an apple."}])[0]
+        self.assertEqual((shot["who"], shot["thing"], shot["also"]), ("nobody", "opossum", "red apple"))
+
     def test_little_words_bring_no_picture(self):
         """One toe and two toes were looked up as "to", so that a foot came whenever somebody went to school."""
         for said in "to do go be he we me my no so it is in on at by of or if as us am up the and you his her was are for not but all one our out day get has him how new now old see two who did its say she too use that with have this will from".split():

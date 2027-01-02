@@ -450,6 +450,41 @@ def alive(thing):
     return bool(thing and (thing in RARE or LEGEND.search(thing) or emoji and ord(emoji[0]) in art.ANIMALS and not built(thing)))
 
 
+def beast(thing):
+    """Whether it is an animal, a solid one too."""
+    return bool(thing) and (alive(thing) or thing in WILD or thing in ("octopus", "snail", "spider"))
+
+
+# The parts of a body that are drawn as those of a person. "Its tongue hangs out", said of an opossum, showed the tongue of a man, and "its trunk" a tree.
+OF_ONE = {"sticking tongue", "ear", "eye", "nose", "tooth", "mouth", "foot", "hand", "finger", "knee", "elbow", "skin", "hair", "throat", "stomach", "human head", "leg", "arm", "jaw bone", "toes", "foot sole", "cat paw", "cat whiskers", "deciduous tree", "seashell"}
+GOES = {act: re.compile(rf"\b(?:{words})\b", re.I) for act, words in {
+    "falls": "drops? dead|plays? dead|faints?|collapses?|falls? (?:over|down)|tips? over|passes out", "jumps": "jumps?|leaps?|hops?|pounces?|springs?", "runs": "runs?|walks?|crawls?|sneaks?|races?|hurries|flees?|escapes?|chases?|charges?|marches",
+    "shakes": "twitch(?:es)?|shivers?|trembles?|shakes?|wags?|wiggles?|sniffs?", "grows": "swells?(?: up)?|puffs? (?:itself )?up|blows? itself up"}.items()}
+
+
+def moves(say):
+    """How an animal moves in a line, or ""."""
+    return min(((m.start(), act) for act, look in GOES.items() if (m := look.search(say)) and not storyboard.NOT.search(re.split(r"[.,;:?!]", say[:m.start()])[-1])), default=(0, ""))[1]
+
+
+def its(say, star, own):
+    """(the animal, what else is seen) of a line about an animal: the one that it names, or the star of the film for "it" and "its". None for a line about something else or about people."""
+    named = [n for n in own if beast(n)]
+    if beast(star) and re.match(r"(?:(?:so|then|now|but|and|because|when|if|sometimes),? )*its?\b", say, re.I):  # "It cannot win a fight against a coyote."
+        named = [star, *(n for n in named if n != star)]
+    mine = (art.by_name(star) or "") if star else ""
+    others = [e for e in art.subjects(say) if e[:1] != mine[:1]]
+    if mine and not named and not others and any(e[:1] == mine[:1] for e in art.subjects(say)):  # A lion or an elephant is found by its emoji.
+        named = [star]
+    who = named[0] if named else star if re.search(r"\b(?:it|its)\b", say, re.I) and beast(star) and not others else ""
+    if not who or re.search(r"\b(?:you|your|we|our|he|she|his|her|i|my|people|somebody|someone|everyone|m[ae]n|wom[ae]n|farmers?|scientists?|hunters?)\b", say, re.I):
+        return None
+    rest = [n for n in own if n != who and not (n in OF_ONE and re.search(r"\b(?:its|their|has|have)\b", say, re.I) or at_place(say, n))]
+    if not rest and star != who and beast(star) and re.search(r"\w (?:it|at it|on it)\b", say, re.I):  # "The coyote sniffs it."
+        rest = [star]
+    return who, rest[0] if rest else ""
+
+
 # The young of an animal look like it and are smaller. A piglet drawn from what he found online looked like a dog.
 YOUNG = {"piglet": "pig", "kitten": "cat", "puppy": "dog", "calf": "cow", "lamb": "sheep", "foal": "horse", "cub": "bear", "duckling": "duck", "fawn": "deer"}
 COUNTS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "several": 4, "dozen": 10, "many": 6, "hundred": 10, "thousand": 10, "million": 10}
@@ -1548,6 +1583,11 @@ class Film(cartoon.Cartoon):
             say, _ = plain(line["say"])
             Film.exact(self, shot, say, shots)
             own = list(dict.fromkeys(q[2] for q in standing(say)))
+            if (one_ := its(say, getattr(self, "star", ""), own)) and not [w for w in shot.get("folk") or () if w != "you"] and (shot["place"] not in INNER or home) and shot["thing_does"] != CUT and (
+                    shot["who"] != "nobody" or shot["thing"] in OF_ONE or shot["also"] in OF_ONE or re.match(r"(?:\w+,? ){0,2}its?\b", say, re.I) and one_[0] not in (shot["thing"], shot["also"])):
+                shot.update(who="nobody", does="stands", place=home if shot["place"] in INNER else shot["place"], thing_does=moves(say) or (shot["thing_does"] if shot["thing"] == one_[0] else "sits"), thing=one_[0], also=one_[1], many=0 if shot["thing"] != one_[0] else shot["many"], size="big")
+                shot.pop("im", None)
+                continue
             (does, held), on = hand(say, own), next((n for n in own if seat(say, n)), "")
             if (does or on) and not [w for w in shot.get("folk") or () if w != "you"] and not tic(say) and (shot["place"] not in INNER or home):
                 shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], place=home if shot["place"] in INNER else shot["place"], thing=held or on, also="", thing_does="sits", many=0, does=does or ("sleeps" if seat(say, on) == "lies" else "sits down"), size="big")
