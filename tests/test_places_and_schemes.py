@@ -331,6 +331,18 @@ class SchemesTest(unittest.TestCase):
             text = file.read_text(encoding="utf-8")
             self.assertTrue("d.bits" in text or "S.show(" in text or "S.cast(" in text, file.name)
 
+    def test_what_flies_is_known(self):
+        import re
+        code = (STAGE / "scheme.js").read_text(encoding="utf-8")
+        names = re.search(r"FLIES = /\^\((.+?)\)\$/", code).group(1).split("|")
+        known = set(json.loads((STAGE / "painted.json").read_text(encoding="utf-8"))) | set(json.loads((STAGE / "things.json").read_text(encoding="utf-8")))
+        for name in names:
+            self.assertIn(name, known)
+
+    def test_weak_words_are_no_labels(self):
+        for word in ("enough", "nobody", "wanted", "without"):
+            self.assertIn(word, schemes.LITTLE)
+
     def test_what_a_line_says_of_two_things_needs_both(self):
         named = lambda word: word.lower() if word.lower() in ("nest", "egg", "griffin") else ""
         assert schemes.apart("The nest is huge and the egg is heavy enough to roll.", "egg", "nest", named)

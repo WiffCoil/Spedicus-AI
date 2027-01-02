@@ -90,7 +90,7 @@ class Wild(unittest.TestCase):
         for name in {*explain.PAINTED} - explain.PASSING:
             self.assertEqual(explain.built(name), name)
         self.assertIn("(job.painted || []).includes(name)", (STAGE / "scheme.js").read_text(encoding="utf-8"))  # Or a pirate ship is a steamship, and a cupcake a whole cake.
-        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "glove", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": "", "A fire truck races past.": "fire truck", "Your pillow is wet.": "pillow", "You swing your foot.": "", "The iron is heavy.": "", "The fire goes out.": "fire"}.items():
+        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "mittens", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": "", "A fire truck races past.": "fire truck", "Your pillow is wet.": "pillow", "You swing your foot.": "", "The iron is heavy.": "", "The fire goes out.": "fire"}.items():
             self.assertEqual(explain.built(said), name, said)
 
     def test_the_parts_of_the_body_are_found_by_their_usual_names(self):
@@ -104,7 +104,7 @@ class Wild(unittest.TestCase):
 
     def test_a_word_with_two_meanings_brings_the_right_one(self):
         for line, name in (("You swing the bat.", "baseball bat"), ("A bat flies out of the cave.", "bat"), ("The train leaves the station.", "steam locomotive"), ("The leaves turn red.", "fallen leaf"), ("You chew gum.", "chewing gum"),
-                           ("Your gums bleed.", ""), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket"),
+                           ("Your gums bleed.", "bleeding gums"), ("The giraffe has a long neck.", ""), ("In the Victorian period, they wore wigs.", "wig"), ("Your period starts today.", "period calendar"), ("You catch a cold.", "cold face"), ("A cold wind blows.", "gust of wind"), ("Put it in a jar.", "glass jar"), ("It climbs a blade of grass.", "grass"), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket"),
                            ("The crane lifts the beam.", "tower crane"), ("He leans on his cane.", "walking cane"), ("You make a plan.", ""), ("Our team wins the match.", ""), ("It holds until it can hold no more.", ""), ("The can is empty.", "soda can"),
                            ("You are safe now.", ""), ("They stamp their feet.", ""), ("You put a stamp on the letter.", "postage stamp"), ("The pine is green.", "evergreen tree"), ("You never tire of it.", ""), ("You get a flat tire.", "car tire"), ("He logs in.", ""), ("Hail hits your car.", "hailstones"), ("You hail a cab.", ""), ("The river flows on.", "winding river"), ("A rusty gate squeaks.", "wooden gate"), ("A crane stands on one leg.", ""), ("The Greeks built a temple.", "greek temple"), ("Your temples hurt.", ""), ("The film reel spins.", "film reel"),
                            ("You are stuck in a traffic jam.", "traffic jam"), ("The volcano explodes.", "volcano"), ("The robot walks away.", "robot toy")):

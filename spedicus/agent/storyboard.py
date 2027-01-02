@@ -95,6 +95,8 @@ def read(say, there, last=""):
         for hit in look.finditer(say):
             if any(hit.start() < b and a < hit.end() for a, b in taken):
                 continue
+            if hit[0].lower() == "leaking" and re.match(r" (?!(?:from|out|into|through|onto|on|in|at|all|down|and)\b)\w", say[hit.end():]):
+                continue  # "A spark met leaking hydrogen": no spark splashes there.
             clause = max((m.end() for m in re.finditer(r"[.!?;:]\s", say[:hit.start()])), default=0)
             ahead = say[clause:hit.start()]
             near = re.split(r",|\b(?:and|but|so|because|until|when|while|if|then)\b", ahead)[-1]
@@ -114,6 +116,13 @@ def read(say, there, last=""):
                 subject = mine[0][2] if len(mine) == 1 else mine[-1][2]
             elif word:
                 subject = subject or last
+            elif before and not shorts.bare(near).split():  # "The tick drinks your blood and swells": the tick does both. So does "it".
+                first = shorts.bare(re.split(r",", say[clause:])[0]).split()
+                lead = next((n for n, w in enumerate(first[:4]) if w in IT), None)
+                if before[0][0] - start <= 3 and before[0][0] - start < (lead if lead is not None else 9):
+                    subject = before[0][2]
+                elif lead is not None and last:
+                    subject = last
             if deed in ("goes in", "comes out"):
                 other = next((q[2] for q in behind if q[0] - after < 5), "")
                 if subject and other and other != subject:

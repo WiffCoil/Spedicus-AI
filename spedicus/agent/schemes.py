@@ -43,10 +43,10 @@ TALL |= {name: tall for name, tall in {"refrigerator": 1.85, "car": 1.5, "bus": 
 CARRIED = {"spear", "flag", "surfboard", "cello", "ladder", "harp", "sewing dummy", "hammock", "cattails", "crystals", "pipes"}  # Long, but one can hold it.
 HUGE |= {name for name, tall in TALL.items() if tall >= 1.3} - CARRIED
 TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpillar cricket coin key ring gem pill seed bean kernel chestnut cherry cherries strawberry olive candy lollipop button needle pin nail screw bolt tooth droplet snowflake dice "
-           "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn".split())
+           "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn tick louse leech".split())
 CHILDREN = {"piglet", "kitten", "puppy", "puppie", "lamb", "duckling", "chick"}
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
-                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could".split())
+                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could enough nobody somebody anybody everybody anyone everyone want wants wanted got only met near later took take takes without thing things after before still board".split())
 
 
 def of(style):
