@@ -105,7 +105,8 @@ class Wild(unittest.TestCase):
     def test_a_word_with_two_meanings_brings_the_right_one(self):
         for line, name in (("You swing the bat.", "baseball bat"), ("A bat flies out of the cave.", "bat"), ("The train leaves the station.", "steam locomotive"), ("The leaves turn red.", "fallen leaf"), ("You chew gum.", "chewing gum"),
                            ("Your gums bleed.", ""), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket"),
-                           ("The crane lifts the beam.", "tower crane"), ("A crane stands on one leg.", ""), ("The Greeks built a temple.", "greek temple"), ("Your temples hurt.", ""), ("The film reel spins.", "film reel"),
+                           ("The crane lifts the beam.", "tower crane"), ("He leans on his cane.", "walking cane"), ("You make a plan.", ""), ("Our team wins the match.", ""), ("It holds until it can hold no more.", ""), ("The can is empty.", "soda can"),
+                           ("You are safe now.", ""), ("They stamp their feet.", ""), ("You put a stamp on the letter.", "postage stamp"), ("The pine is green.", "evergreen tree"), ("You never tire of it.", ""), ("You get a flat tire.", "car tire"), ("He logs in.", ""), ("Hail hits your car.", "hailstones"), ("You hail a cab.", ""), ("The river flows on.", "winding river"), ("A rusty gate squeaks.", "wooden gate"), ("A crane stands on one leg.", ""), ("The Greeks built a temple.", "greek temple"), ("Your temples hurt.", ""), ("The film reel spins.", "film reel"),
                            ("You are stuck in a traffic jam.", "traffic jam"), ("The volcano explodes.", "volcano"), ("The robot walks away.", "robot toy")):
             self.assertEqual(explain.built(line), name, line)
 

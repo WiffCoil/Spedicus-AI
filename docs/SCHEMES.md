@@ -94,4 +94,4 @@ everybody breathes, and the lids close over the eyes every few seconds. Which an
 A scheme that draws lines or its own sprites instead of `S.put` asks `S.bend(cut)` how the animal is bent just now and puts each point through `S.bent(cut, b, x, y)`. Nobody moves while frozen, melting or cut open.
 "Studio 3D" has no scheme. There the picture is blown up into a soft body (`cushion` in `solid.js`), which bends in the same way.
 
-More than 400 things, from the acorn to the x-ray, are painted the same way by `stage/wild_things.js`. Those a line can be searched for stand in `stage/painted.json`, and other words for them in `stage/real/also.json`.
+More than 600 things, from the acorn to the x-ray, are painted the same way by `stage/wild_things.js`. Those a line can be searched for stand in `stage/painted.json`, and other words for them in `stage/real/also.json`.
