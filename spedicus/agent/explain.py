@@ -322,6 +322,8 @@ CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in RA
 NO_ANIMAL = re.compile(r"(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
 SWUNG = re.compile(r"\b(?:swings?|swinging|swung|baseball|batters?|home runs?|(?:hits?|hitting) (?:the|a) ball|(?:grabs?|picks? up|holds?|raises?) (?:the|a|his|her|your) bat)\b", re.I)  # Then a bat is no animal.
 DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss".split()}  # "You watch" is no wristwatch.
+ACTING = {word: {".", *after.split()} for word, after in {"leaves": "a an the at for from you your him her them us it its no some spots marks traces stains behind home town early late without on to with only nothing every", "jams": "and when again up the",
+                                                            "sticks": "to out together up in and around with like when"}.items()}  # Words that are a thing or a deed, and what follows the deed.
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
 
 # Parts of the body that lines mostly name in passing ("dust tickles your nose"). Where one of them does something itself, it is what the line is about: "your nose runs".
@@ -335,6 +337,9 @@ def standing(text):
     """[(from, to, thing)]: everything in a text that stands on the stage, in the order in which it is said. A longer name goes before a shorter one."""
     whole = shorts.bare(NO_ANIMAL.sub("old", TORN.sub("rips", text))).split()
     row, found = [one(w) for w in whole], []
+    for n, word in enumerate(whole):  # "The train leaves at noon" has no leaves, "the lock jams" no jam, and "the pan sticks" no branch.
+        if n and word in ACTING and whole[n - 1] not in BEFORE and (whole[n + 1:n + 2] or ["."])[0] in ACTING[word]:
+            row[n] = ""
     for size in (3, 2, 1):
         for n in range(len(row) - size + 1):
             said = tuple(row[n:n + size])

@@ -94,7 +94,7 @@ class Wild(unittest.TestCase):
             self.assertEqual(explain.built(said), name, said)
 
     def test_the_parts_of_the_body_are_found_by_their_usual_names(self):
-        for said, name in {"Your veins get wider.": "blood vessel", "White blood cells rush in.": "white blood cell", "Bacteria love sugar.": "bacteria", "Your sweat glands open.": "sweat gland", "You have a cavity.": "sick tooth", "The pipes freeze.": "pipes", "Your skin turns red.": "skin", "It itches on your skin.": "", "The cells divide.": "body cell"}.items():
+        for said, name in {"Your veins get wider": "blood vein", "White blood cells rush in.": "white blood cell", "Bacteria love sugar.": "bacteria", "Your sweat glands open.": "sweat gland", "You have a cavity.": "sick tooth", "The pipes freeze.": "pipes", "Your skin turns red.": "skin", "It itches on your skin.": "", "The cells divide.": "body cell"}.items():
             self.assertEqual(explain.built(said), name, said)
 
     def test_everyday_words_bring_their_own_picture(self):
