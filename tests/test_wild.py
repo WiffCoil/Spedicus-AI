@@ -104,11 +104,25 @@ class Wild(unittest.TestCase):
 
     def test_a_word_with_two_meanings_brings_the_right_one(self):
         for line, name in (("You swing the bat.", "baseball bat"), ("A bat flies out of the cave.", "bat"), ("The train leaves the station.", "steam locomotive"), ("The leaves turn red.", "fallen leaf"), ("You chew gum.", "chewing gum"),
-                           ("Your gums bleed.", ""), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket")):
+                           ("Your gums bleed.", ""), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket"),
+                           ("The crane lifts the beam.", "tower crane"), ("A crane stands on one leg.", ""), ("The Greeks built a temple.", "greek temple"), ("Your temples hurt.", ""), ("The film reel spins.", "film reel"),
+                           ("You are stuck in a traffic jam.", "traffic jam"), ("The volcano explodes.", "volcano"), ("The robot walks away.", "robot toy")):
             self.assertEqual(explain.built(line), name, line)
 
     def test_a_thing_that_fills_its_picture_keeps_its_own_color(self):
         self.assertIn("It lost all its green", (STAGE / "solid.js").read_text(encoding="utf-8"))
+
+    def test_only_a_picture_with_a_background_loses_it(self):
+        """A shelf full of toys lost its wood, and the toys hung in the air."""
+        self.assertIn("if (!clear) cutOut(", (STAGE / "solid.js").read_text(encoding="utf-8"))
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("needs Pillow")
+        for file in sorted((STAGE / "real").glob("*.webp")):
+            with Image.open(file) as picture:
+                seen, (w, h) = picture.convert("RGBA"), picture.size
+                self.assertLess(min(seen.getpixel(at)[3] for at in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))), 200, file.name)
 
     def test_the_clear_corners_of_a_picture_are_cut_off(self):
         js = (STAGE / "scheme.js").read_text(encoding="utf-8")
