@@ -42,7 +42,7 @@ HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse c
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
 # How tall things are in the world, in metres. The blueprints know it: a door is taller than a man, in every style.
 TALL = {part.get("picture") or part.get("thing") or part.get("beast") or name: round(sum(part["h"]) / 2, 2) for name, part in json.loads((Path(__file__).with_name("stage") / "blueprints.json").read_text(encoding="utf-8"))["parts"].items()}
-TALL |= {name: tall for name, tall in {"refrigerator": 1.85, "car": 1.5, "bus": 2.8, "truck": 2.6, "train": 3, "ship": 4, "horse": 1.9, "bear": 1.9, "griffin": 2.2, "dragon": 3, "tree": 4, "deciduous tree": 4, "evergreen tree": 4, "palm tree": 4,
+TALL |= {name: tall for name, tall in {"refrigerator": 1.85, "open refrigerator": 1.85, "open door": 2.1, "car": 1.5, "bus": 2.8, "truck": 2.6, "train": 3, "ship": 4, "horse": 1.9, "bear": 1.9, "griffin": 2.2, "dragon": 3, "tree": 4, "deciduous tree": 4, "evergreen tree": 4, "palm tree": 4,
                                      "house": 5, "bridge": 4, "tower": 5, "factory": 5, "eiffel tower": 8, "snow-capped mountain": 8, "giraffe": 4, "elephant": 3}.items() if name not in TALL}
 CARRIED = {"spear", "flag", "surfboard", "cello", "ladder", "harp", "sewing dummy", "hammock", "cattails", "crystals", "pipes"}  # Long, but one can hold it.
 HUGE |= {name for name, tall in TALL.items() if tall >= 1.3} - CARRIED

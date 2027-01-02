@@ -153,6 +153,23 @@ class SchemesTest(unittest.TestCase):
         self.assertEqual([(s["who"], s["does"], s["thing"], s["also"], s["place"], s.get("on")) for s in shots], [("you", "sits down", "chair", "", "kitchen", "sits"), ("you", "drinks", "glass of water", "", "kitchen", None),
                                                                                                                  ("nobody", "points", "droplet", "lower back", "kitchen", None), ("friend", "points", "droplet", "lower back", "kitchen", None)])
 
+    def test_the_state_of_a_thing_and_where_it_is_poured(self):
+        for line, thing in {"Your plate is empty.": "empty plate", "The glass is empty.": "empty glass", "You open the fridge at midnight.": "open refrigerator", "The moon is full tonight.": "full moon", "The moon pulls the sea.": "crescent moon",
+                            "The screen of your phone is cracked.": "cracked screen", "Your lips are dry.": "chapped lips", "They press it into a wheel.": "cheese wheel", "The window is open.": "open window", "You wash the dishes.": "dirty dishes"}.items():
+            self.assertEqual([q[2] for q in explain.standing(line)], [thing], line)
+        self.assertEqual(storyboard.read("The screen of your phone is cracked.", explain.standing("The screen of your phone is cracked.")), [])  # It does not break a second time.
+
+        class Film:
+            star, exact = "glass of milk", explain.Film.exact
+        base = {"who": "you", "folk": [], "does": "points", "thing": "", "also": "", "place": "kitchen", "thing_does": "sits", "many": 0, "size": "big"}
+        for line, was, now in (("You pour the milk into the sink.", {}, ("pours", "glass of milk", "kitchen sink")), ("You write the date on the next carton.", {}, ("writes", "pencil", "milk carton")),
+                               ("They let it go bad, and then they press it into a wheel.", {"thing": "wheel"}, ("points", "cheese wheel", "")), ("You open the fridge.", {"thing": "open refrigerator", "also": "refrigerator"}, ("points", "open refrigerator", "")),
+                               ("The fridge slows them down.", {"thing": "glass of milk", "also": "refrigerator"}, ("points", "refrigerator", ""))):
+            shot = explain.Film.hands(Film(), [{**base, **was}], [{"say": line}])[0]
+            self.assertEqual((shot["does"], shot["thing"], shot["also"]), now, line)
+        shots = explain.Film.hands(Film(), [{**base, "thing": "glass of milk"}, {**base, "thing": "sink", "does": "covers the nose"}], [{"say": "Milk is full of sugar."}, {"say": "It smells so bad that you hold your nose."}])
+        self.assertIn(shots[1]["thing"], ("glass of milk", "nose"))  # And not a sink.
+
     def test_smelling_pouring_and_waking_up(self):
         """"You pour the milk into the sink" showed a glass that somebody held, and whoever woke up stood in the room already."""
         for say, does, thing in (("You smell the milk.", "smells", "glass of milk"), ("You pour the milk into the sink.", "pours", "glass of milk"), ("You smell smoke.", "", ""), ("Your dog smells your shoes.", "", "")):

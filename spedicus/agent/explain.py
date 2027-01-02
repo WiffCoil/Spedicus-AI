@@ -336,6 +336,17 @@ INTO = {"into", "to", "toward", "towards", "down", "through", "up", "reach", "re
 LINKS = set("so then and but when because if that why do does did is are was were how now first once while until as since still even or what where".split())
 
 
+# What state a thing is in, where a line says it after the name: "your plate is empty". It had a plate like any other. The first group is the name.
+IS = r"(?:is|are|was|were|stays?|stands?|looks?|gets?|goes|went|feels?|feel|turns?)(?: (?:now|already|almost|still|wide|all|so|very|completely|slightly))*"
+STATES = [(name, re.compile(rf"\b{words}\b")) for name, words in {
+    "empty plate": rf"(plates?) {IS} (?:empty|clean)", "empty glass": rf"(glass|cup|bottle) {IS} empty", "dirty dishes": r"(dishes) (?:pile|stack)s? up",
+    "open door": rf"(doors?) (?:{IS} open|opens?|opened|swings open|flies open|creaks open)", "open window": rf"(windows?) (?:{IS} open|opens?|opened)", "open refrigerator": rf"(fridge|refrigerator)(?: door)? (?:{IS} open|opens?)",
+    "full moon": rf"(moon) {IS} full", "flat tire": rf"(tires?|tyres?) {IS} flat", "cracked screen": rf"(screen)(?: of your phone)? (?:{IS} )?(?:cracks|cracked|shatters|shattered|broken|breaks)",
+    "messy hair": r"(hair) (?:is|looks) (?:a mess|messy|tangled|wild)|(hair) (?:sticks|stands) out", "chapped lips": rf"(lips) (?:{IS} (?:dry|cracked|chapped)|crack|dry out)", "wilted flower": rf"(flowers?|roses?|tulips?) (?:wilts?|wilted|droops?|dies|die|{IS} dead)",
+    "burnt toast": rf"(toast) (?:burns|burned|{IS} (?:burnt|burned|black))", "spilled coffee": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(coffee|tea)", "spilled milk": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(milk)",
+    "broken glass": r"(?:the|a|your) (glass) (?:breaks|shatters|shattered|broke)", "cheese wheel": r"(?:press|presses|pressed|shape|shapes|shaped) (?:\w+ ){0,3}into (?:\w+ )?(wheels?)"}.items()]
+
+
 def standing(text):
     """[(from, to, thing)]: everything in a text that stands on the stage, in the order in which it is said. A longer name goes before a shorter one."""
     whole = shorts.bare(NO_ANIMAL.sub("old", TORN.sub("rips", text))).split()
@@ -350,6 +361,11 @@ def standing(text):
                     row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and (whole[n - 1] in ("you", "they", "we") or whole[n - 1] in ("he", "she", "it") and whole[n].endswith("s")) and (n < 2 or whole[n - 2] not in ("give", "gives", "gave", "gets", "got", "brings", "hands", "shows")))):
                 continue
             found.append((n, n + size, "baseball bat" if CALLED[said] == "bat" and SWUNG.search(text) else CALLED[said]))
+    said = " ".join(whole)
+    for name, words in STATES:
+        if m := words.search(said):
+            n = said[:m.start(next(g for g in range(1, words.groups + 1) if m[g]))].count(" ")
+            found = [f for f in found if not f[0] <= n < f[1] and not (name == "cracked screen" and f[2] == "mobile phone")]; found.insert(0, (n, n + 1, name))
     for n, word in enumerate(row):
         if word in LIMBS and n and whole[n - 1] in (("your", "his", "her", "my", "our") if word in ("leg", "arm", "head") else ("your", "the", "his", "her", "my", "our", "their", "its", "a", "an", "each", "every", "both")) and (n == 1 or whole[n - 2] in LINKS) and whole[n + 1:n + 2] not in ([], ["of"]) and not any(a <= n + 1 and n < b for a, b, _ in found if a <= n or whole[n + 1][-1] != "s"):  # "Your mouth waters", but not "the hand cream".
             found.append((n, n + 1, LIMBS[word]))
@@ -1455,16 +1471,34 @@ class Film(cartoon.Cartoon):
             self.diary += ["\nHe compared every picture with its line, and put right:", *put_right]
         return self.hands(shots, lines)
 
+    def exact(self, shot, say, shots):
+        """The thing as this line means it: into a wheel of cheese, and not into the wheel of a cart."""
+        words, found, star = [one(w) for w in shorts.bare(say).split()], standing(say), getattr(self, "star", "")
+        for part in ("thing", "also"):
+            for a, b, name in found:
+                if shot[part] and shot[part] != name and CALLED.get(tuple(words[a:b])) == shot[part] and shot[part] not in {q[2] for q in found}:
+                    shot[part] = name
+                    shot.pop("im", None)
+        if (who := SUBJECT.match(say)) and (about := built(who[1])) and about != shot["thing"] == star and shot["also"] == about and not any(q[2] == star for q in found):
+            shot.update(thing=about, also="", thing_does="sits", many=0)  # "The fridge slows them down" is about the fridge.
+        if tic(say) and shot["thing"] and shot["thing"] not in {q[2] for q in found} and shot["who"] != "nobody":  # Nobody holds the nose because of a sink.
+            shot["thing"], shot["also"] = star if any(s["thing"] == star for s in shots if s is not shot) else "", ""
+        if shot["also"] and storyboard.DONE.match(shot["thing"]) and set(shot["thing"].split()[1:]) & set(shot["also"].split()) or shot["also"] and storyboard.DONE.match(shot["also"]) and set(shot["also"].split()[1:]) & set(shot["thing"].split()):
+            shot["also"] = ""  # An open fridge does not stand beside the same fridge.
+
     def hands(self, shots, lines):
         """Whoever drinks has the glass in the hand, and whoever lies on the couch is on it. This comes last, so that nothing takes it away again."""
         home, last = next((s["place"] for s in shots if s["place"] not in INNER), ""), ""
         for shot, line in zip(shots, lines):
             say, _ = plain(line["say"])
+            Film.exact(self, shot, say, shots)
             own = list(dict.fromkeys(q[2] for q in standing(say)))
             (does, held), on = hand(say, own), next((n for n in own if seat(say, n)), "")
             if (does or on) and not [w for w in shot.get("folk") or () if w != "you"] and not tic(say) and (shot["place"] not in INNER or home):
                 shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], place=home if shot["place"] in INNER else shot["place"], thing=held or on, also="", thing_does="sits", many=0, does=does or ("sleeps" if seat(say, on) == "lies" else "sits down"), size="big")
                 shot.pop("im", None)
+                if does in ("pours", "writes") and (into := re.search(r"\b(?:into|in|down|on|onto|over) (.+)", say)):  # One sees where it goes.
+                    shot["also"] = next((q[2] for q in standing(into[1]) if q[2] != held), "")
                 if not does:
                     shot["on"] = seat(say, on)
             elif tic(say) == "wakes up" and not own and shot["who"] != "nobody" and shot["place"] in ("bedroom", "living room", "kitchen", "bathroom", "hospital"):  # One wakes up in a bed.
