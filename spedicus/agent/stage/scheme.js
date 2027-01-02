@@ -301,7 +301,7 @@ const SCHEME = (() => {
   const TRAVELS = new Set(['walks', 'runs', 'falls', 'trips', 'sleeps', 'climbs', 'drives', 'rides']);
   S.side = q => !!q.s.thing && !S.sat(q.s) && (q.s.who != 'nobody' || !!q.s.also) && !S.into(q.s) && !q.s.still && !TRAVELS.has(q.s.does) && !['runs', 'rolls', 'slides', 'flies in'].includes(q.s.thing_does) && [0, 1, 1, 0, 1][q.i % 5] == 1;
   // Who sits or lies on the thing is where the thing is: [how tall it is, how high one sits, how high one lies].
-  const SEAT = {'couch and lamp': [700, 20, 165], bed: [600, 30, 205], 'hospital bed': [600, 30, 215], chair: [600, 0, 0], bench: [500, 10, 130], stool: [350, 0, 0], throne: [820, 20, 0], toilet: [540, 10, 0], hammock: [560, 20, 150], 'dentist chair': [620, 20, 0], swing: [860, 30, 0]};
+  const SEAT = {'couch and lamp': [700, 75, 165], bed: [600, 80, 205], 'hospital bed': [600, 90, 215], chair: [600, 85, 0], bench: [500, 70, 130], stool: [350, 70, 0], throne: [820, 110, 0], toilet: [540, 75, 0], hammock: [560, 40, 150], 'dentist chair': [620, 80, 0], swing: [860, 80, 0]};
   S.sat = s => s && s.on && s.who != 'nobody' && SEAT[s.thing] || null;
   S.x = (q, x, wide = 1080) => S.sat(q.s) ? wide / 2 : S.side(q) ? wide - x : x;
   S.fx = q => S.side(q) ? -1 : 1;

@@ -1444,6 +1444,21 @@ class Film(cartoon.Cartoon):
         shots = self.steady(shots, lines)
         if put_right := put_right + storyboard.fresh(shots, schemes.HUGE):
             self.diary += ["\nHe compared every picture with its line, and put right:", *put_right]
+        return self.hands(shots, lines)
+
+    def hands(self, shots, lines):
+        """Whoever drinks has the glass in the hand, and whoever lies on the couch is on it. This comes last, so that nothing takes it away again."""
+        home, last = next((s["place"] for s in shots if s["place"] not in INNER), ""), ""
+        for shot, line in zip(shots, lines):
+            say, _ = plain(line["say"])
+            own = list(dict.fromkeys(q[2] for q in standing(say)))
+            (does, held), on = hand(say, own), next((n for n in own if seat(say, n)), "")
+            if (does or on) and not [w for w in shot.get("folk") or () if w != "you"] and not tic(say) and (shot["place"] not in INNER or home):
+                shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], place=home if shot["place"] in INNER else shot["place"], thing=held or on, also="", thing_does="sits", many=0, does=does or ("sleeps" if seat(say, on) == "lies" else "sits down"), size="big")
+                shot.pop("im", None)
+                if not does:
+                    shot["on"] = seat(say, on)
+            last = shot["who"] if shot["who"] not in ("nobody", "you") else last
         return shots
 
     def steady(self, shots, lines):
@@ -1605,10 +1620,6 @@ class Film(cartoon.Cartoon):
             shot.update(thing="", also="", who=shot["who"] if shot["who"] != "nobody" else last or "you", does="stands" if shot["does"] in schemes.HELD or shot["who"] == "nobody" else shot["does"])
         if does := tic(say) or before and re.match(r"(?:you|he|she|they) (?:can't stop|do it again|keep)", say, re.I) and before["does"] in TICS and before["does"]:
             shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does, folk_does=does if shot.get("folk") and shot["folk"] != ["you"] else shot.get("folk_does", "stands"), feels=FACE.get(does, shot["feels"]))
-        elif (does := hand(say, own))[0] and not shot.get("folk") and shot["place"] not in INNER:
-            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does[0], thing=does[1], also="", thing_does="sits", many=0)
-        if (on := next((n for n in own if seat(say, n)), "")) and not shot.get("folk"):
-            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], thing=on, also="", thing_does="sits", many=0, on=seat(say, on), does="sleeps" if seat(say, on) == "lies" else "sits down")
         # What is seen gets its name written beside it the first time, if the line says that name.
         name = shorts.bare(line.get("show", ""))
         # A name stands beside the thing that has it, or beside the thing that it is a part of.

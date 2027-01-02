@@ -145,6 +145,14 @@ class SchemesTest(unittest.TestCase):
             shot = {"who": "you", "does": "sits down", "thing": "chair", "also": "", "on": "sits", "shout": "", "place": "office", "thing_does": "sits"}
             self.assertTrue(all(style["scenes"][n].get("often") for n in schemes.choices(style, shot, "You sit on a chair.", ["x", "y"])), name)
 
+    def test_hands_and_seats_come_last(self):
+        """The step that keeps a scene the same put a second thing in front of who sat on the chair, and took the glass away."""
+        base = {"who": "nobody", "folk": [], "does": "points", "thing": "droplet", "also": "lower back", "place": "kitchen", "thing_does": "sits", "many": 0, "size": "big"}
+        shots = [dict(base), dict(base, place="inside the body"), dict(base), dict(base, who="friend", folk=["mom"])]
+        shots = explain.Film.hands(None, shots, [{"say": say} for say in ("You sit on a chair all day.", "Get up and drink a glass of water.", "Blood flows slower.", "You drink a cup of coffee.")])
+        self.assertEqual([(s["who"], s["does"], s["thing"], s["also"], s["place"], s.get("on")) for s in shots], [("you", "sits down", "chair", "", "kitchen", "sits"), ("you", "drinks", "glass of water", "", "kitchen", None),
+                                                                                                                 ("nobody", "points", "droplet", "lower back", "kitchen", None), ("friend", "points", "droplet", "lower back", "kitchen", None)])
+
     def test_only_what_grows_grows(self):
         """"You jump up" and "the blood rushes down" got three panels in which a leg is bigger each time."""
         for say, grows in (("The level rises every year.", True), ("The ice gets thinner and thinner.", True), ("The price went up again.", True), ("The fever drops.", True), ("Now your brain gets less blood.", True),
