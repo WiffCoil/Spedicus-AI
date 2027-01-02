@@ -19,7 +19,7 @@ WALL, LEFT, RIGHT = -2.3, -2.0, 2.1  # Where the back wall is, and how much of i
 TIMES = {"morning": ["#7fb2d9", "#ffe1c2"], "noon": ["#5a94cf", "#dbe8ee"], "afternoon": ["#6fa3cf", "#fbe9c9"], "sunset": ["#5b5f9f", "#ffae73"], "grey day": ["#94a3ad", "#d5dadb"]}
 SEASONS = {"spring": {"leaf": ["#7da84a", "#93b95a", "#e9b7c8"], "grass": ["#86ab4e", "#5f8a3a"]}, "summer": {"leaf": ["#55793a", "#6f9247", "#4d7a45"], "grass": ["#7d9a48", "#56762f"]},
            "autumn": {"leaf": ["#b9692a", "#d08a38", "#8f4a1e", "#c9a03a"], "grass": ["#9a9a4c", "#75743a"]}, "winter": {"leaf": ["#8a7f74", "#6f8a7a"], "grass": ["#eef3f6", "#cfdbe3"]}}
-SAME = {"refrigerator": "fridge", "bathtub": "bath", "shower": "shower cabin", "couch and lamp": "sofa", "television": "tv table", "personal computer": "computer", "potted plant": "plant",
+SAME = {"refrigerator": "fridge", "open refrigerator": "fridge", "bathtub": "bath", "shower": "shower cabin", "couch and lamp": "sofa", "television": "tv table", "personal computer": "computer", "potted plant": "plant",
         "honey pot": "jars", "books": "books", "open book": "books", "alarm clock": "clock", "evergreen tree": "fir", "deciduous tree": "round tree", "palm tree": "palm", "automobile": "driving car",
         "sunflower": "flower bed", "mushroom": "mushrooms", "rock": "rocks", "wastebasket": "waste bin", "microwave oven": "microwave", "cooking": "hanging pans", "chicken": "hen", "tooth": "",
         "wind turbine": "windmill", "map": "world map", "couch": "sofa"}

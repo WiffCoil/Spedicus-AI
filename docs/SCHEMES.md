@@ -45,6 +45,9 @@ even then. Who else is there comes with the shot (`folk`, and `folk_does`); the 
 around whoever plays the main part. `S.num` is the number of a line to count up to, and 0 for a year. `S.herd` draws as many of a thing as the
 line tells of (`many`).
 
+**Hands and states.** `S.HELD` are the deeds with something in the hand. `S.fills(s)` says that there is something below it: what the milk is poured into, or what the pencil writes on.
+`STATES` in `explain.py` reads what a thing is like after its name ("your plate is empty"), and `Film.exact` sees to it that the picture is the one this line means.
+
 `later` keeps a scene out of the first picture, where the title is, and `becomes` marks the one that shows what turns into what.
 
 A scene with `"acts": true` can show something happening to the thing. A line in which something happens only gets one of those.

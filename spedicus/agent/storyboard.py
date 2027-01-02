@@ -85,6 +85,10 @@ HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")
 HANDY = ("cracks open", "goes dark", "glows", "heats up", "freezes", "shakes", "melts", "grows", "shrinks", "breaks")  # What can happen to a thing in a hand.
 
 
+# What the picture shows already does not happen a second time: a cracked screen does not break.
+DONE = re.compile(r"(?:broken|cracked|burnt|torn|spilled|melted|open|empty|flat|wilted|fallen|leaking|curdled|rotten|dripping|clogged|crashed)\b")
+
+
 def read(say, there, last=""):
     """[(where, what happens, to which thing, with which other thing)]: what a line says that things do, in its order.
     there: [(from, to, thing)] counted in words, everything drawable in the line. last: what the line before was about, for "it" and "they".
@@ -143,7 +147,7 @@ def read(say, there, last=""):
             taken.append(hit.span())
             if LIMB.search(thing) and deed in ("cracks open", "breaks", "explodes") and not BROKE.search(hit[0]):
                 deed = "shakes"  # A neck that cracks makes a sound. It does not lie there in two halves.
-            if thing:
+            if thing and not (DONE.match(thing) and deed in ("cracks open", "breaks", "explodes", "burns", "melts")):
                 found.append((hit.start(), deed, thing, ""))
     return sorted(found)
 

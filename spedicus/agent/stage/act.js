@@ -156,13 +156,14 @@ function actThing(name) {
 let actSets = {};
 /* Whoever lies on the bed lies on the one that stands in the room, if there is one. */
 const actBed = s => { const set = s.set || actSets[s.place]; return s.on == 'lies' && !!set && !set.own && !!set.lie && set.pieces.some(p => p.part == BEDS[s.thing]); }, BEDS = {bed: 'bed', 'hospital bed': 'hospital bed', 'couch and lamp': 'couch'};
-const actPlace = (s) => { const set = s.set || actSets[s.place]; const twin = p => !(p.part == BEDS[s.thing] && actBed(s)) && p.h >= .9 && !['row', 'far'].includes(p.at) && [p.part, p.picture, p.thing].some(n => n && (n == s.thing || n == s.also)); if (set && !set.own) return buildPlace({...set, weather: s.weather, pieces: set.pieces.filter(p => !twin(p))}, {night: !!s.night});  // What the line is about does not stand there a second time.
+const ALIKE = {fridge: 'refrigerator', larder: 'refrigerator'}, actTwin = (p, s) => [p.part, p.picture, p.thing, ALIKE[p.part]].some(n => n && [s.thing, s.also].some(m => m && (n == m || m == 'open ' + n)));
+const actPlace = (s) => { const set = s.set || actSets[s.place]; const twin = p => !(p.part == BEDS[s.thing] && actBed(s)) && p.h >= .9 && !['row', 'far'].includes(p.at) && actTwin(p, s); if (set && !set.own) return buildPlace({...set, weather: s.weather, pieces: set.pieces.filter(p => !twin(p))}, {night: !!s.night});  // What the line is about does not stand there a second time.
   const make = typeof WORLD == 'object' && (WORLD[s.place] || WORLD.nowhere); if (make) return make({night: !!s.night, set: set && set.outside ? set : null});  // In the sea and in space the plan only says what is there.
   const w = TOON.scene({night: s.night}); w.add(mesh(new THREE.BoxGeometry(30, .2, 30), meadow('#8ccb5e', '#5e9c3c', [12, 12]), {at: [0, -.1, 0]})); return {tick: null, stand: [-.5, 0], thing: [.55, 0, .1], cam: {at: [0, 1.5, 6], look: [0, 1.05, 0]}}; };
 
 // What nobody can carry stands on the floor, in front of the furniture, as high as it really is. People are about 1.9 high here.
 const FIXED = new Set(['runs', 'hangs', 'jumps', 'flies in', 'floats away', 'grows', 'shrinks', 'spins', 'multiplies', 'splashes', 'rolls', 'slides', 'goes in', 'comes out']);  // What no fridge does.
-const REAL = {refrigerator: 1.8, 'wind turbine': 4.2, 'washing machine': 1.05, toilet: 1, bathtub: .85, shower: 2.1, door: 2.1, bed: .95, 'couch and lamp': 1.35, chair: 1.1, ladder: 2, 'fuel pump': 1.7, 'traffic light': 2.4, 'oil drum': 1.05, engine: 1};
+const REAL = {refrigerator: 1.8, 'open refrigerator': 1.8, 'open door': 2.1, 'wind turbine': 4.2, 'washing machine': 1.05, toilet: 1, bathtub: .85, shower: 2.1, door: 2.1, bed: .95, 'couch and lamp': 1.35, chair: 1.1, ladder: 2, 'fuel pump': 1.7, 'traffic light': 2.4, 'oil drum': 1.05, engine: 1};
 
 // Two things are never in the same place, and nothing hangs in the air. What stands in the room is taken as the triangles it is made of, but for grass, which gives way.
 function actRoom(w) {
@@ -252,6 +253,7 @@ function actBuild(s) {
     const free = ([x, z]) => { const b = new THREE.Box3(new THREE.Vector3(x - .2, .08, z - .2), new THREE.Vector3(x + .2, 1.6, z + .2)); return !(a.taken || []).some(v => v.min.x > -5 && v.intersectsBox(b)) && !room.near(x - .2, x + .2, z - .2, z + .2, v => v.box.intersectsBox(b) && b.intersectsTriangle(v.t)); };
     a.folk = []; for (const who of s.folk) { const at_ = spots.find(v => !taken.includes(v) && free(v)); if (!at_) break; taken.push(at_); const m = person(who); m.stand = [at_[0], 0, at_[1]]; m.turn = clamp((q0[0] - at_[0]) * .35, -.5, .5); w.add(m); a.folk.push(m); }
   }
+  if (['pours', 'writes'].includes(s.does) && a.p && a.also) { const k = .62 / Math.max(a.also.high, .01); a.also.scale.setScalar(k); a.also.position.set(a.p.position.x + .5, 0, a.p.position.z + .3); }  // What is poured goes into it.
   for (const m of [a.p, a.g, a.also, ...(a.more || []), ...(a.folk || [])]) if (m) m.userData.hero = 1;  // An art style shows them stronger than the room.
   return a;
 }

@@ -161,14 +161,21 @@ class PrivateTests(ServerTests):
         self.assertFalse(folder.exists())
 
     def test_deleting_a_chat_removes_its_traces(self):
+        def sure(path, **body):  # An answer is sent a moment before he is free again.
+            for _ in range(100):
+                if (status := self.post(path, **body)[0]) != 409:
+                    return self.assertEqual(status, 200, path)
+                time.sleep(.05)
+            self.fail(f"{path} was refused")
+
         ids = []
         for word in ("zebra", "horse"):
             self.agent.llm = FakeModel([call("list_files", path=f"{word}-folder")], [{"content": word}])
-            self.post("/api/new")
-            self.post("/api/chat", message=f"about {word}")
-            self.post("/api/feedback", good=True)
+            sure("/api/new")
+            sure("/api/chat", message=f"about {word}")
+            sure("/api/feedback", good=True)
             ids.append(self.agent.chat)
-        self.post("/api/delete", chat=ids[0])
+        sure("/api/delete", chat=ids[0])
         left = self.everything_saved()
         self.assertNotIn(b"zebra", left)
         self.assertIn(b"horse", (self.home / "actions.jsonl").read_bytes())
