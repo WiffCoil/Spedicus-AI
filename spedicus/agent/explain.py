@@ -484,17 +484,24 @@ TICS = {"sneezes": r"\bsneez|\bachoo", "coughs": r"\bcough", "yawns": r"\byawn",
         "sweats": r"\bsweat(?:s|ed|ing|y)?\b", "is dizzy": r"\bdizz|\broom (?:\w+ )?(?:to )?spin|\blight-?\s?headed", "blushes": r"\bblush|\b(?:cheeks|face) (?:\w+ )?(?:turn|go|get|went|burn)\w* (?:\w+ )?(?:red|hot)\b", "hiccups": r"\bhicc(?:up|ough)",
         "bites nails": r"\b(?:bit(?:e|es|ing)|chew\w*) (?:on )?(?:(?:your|his|her|their) )?(?:finger)?nails", "holds the belly": r"\b(?:stomach|belly|tummy|gut|womb|uterus)\b[^.,]{0,20}\b(?:hurt|ache|aching|cramp|growl|rumbl|grumbl|knot)|\b(?:stomach|belly|tummy|period|menstrual) ?(?:ache|cramp|pain)",
         "feels sick": r"\bvomit|\bthr(?:ow|ew|owing)s? up\b|\bnause|\bfe(?:el|els|lt|eling) (?:sick|queasy)\b|\b(?:sea|car|motion )sick", "has to go": r"\b(?:need|has|have|had|got|want)(?:s|ed)? to (?:pee|poop|wee|go to the (?:toilet|bathroom))\b|\bhold(?:ing)? (?:in )?your (?:pee|bladder|urine)\b|\bfull bladder\b|\bbladder is full\b",
-        "stretches": r"\b(?:you|we|they|he|she|people) stretch(?:ed)?\b(?! (?:of|from|to|across|it|the|an?)\b)", "sleeps": r"\bsnor(?:e|es|ed|ing)\b|\b(?:you|we|they|he|she|people) (?:(?!can't|cannot|never|don't|not)\w+ )?(?:sleep|slept|(?:fall|fell|are|is|was|were) (?:fast |sound )?asleep)\b"}
-FACE = {"shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushes": "embarrassed", "holds the belly": "sad", "feels sick": "disgusted", "has to go": "scared", "sleeps": "calm", "stretches": "happy"}
+        "stretches": r"\b(?:you|we|they|he|she|people) stretch(?:ed)?\b(?! (?:of|from|to|across|it|the|an?)\b)", "sleeps": r"\bsnor(?:e|es|ed|ing)\b|\b(?:you|we|they|he|she|people) (?:(?!can't|cannot|never|don't|not)\w+ )?(?:sleep|slept|(?:fall|fell|are|is|was|were) (?:fast |sound )?asleep)\b",
+        "screams": r"\b(?:you|we|he|she|i|people|everyone|everybody|nobody|who|mom|dad|sailors?|crowd)(?: \w+)? (?:scream|yell|shout|shriek)(?:s|ed|ing)?\b(?! at night)", "covers the ears": r"\b(?:cover|plug|block|hold)(?:s|ed|ing)? (?:both |up )?(?:your|his|her|their|both) ears\b|\b(?:so|too|very) loud\b",
+        "covers the nose": r"\b(?:hold|pinch|cover|plug)(?:es|s|ed|ing)? (?:your|his|her|their) noses?\b|\bstink(?:s|y|ing)?\b|\bstank\b|\bsmell(?:s|ed)? (?:so |really |very |pretty )?(?:bad|awful|terrible|horrible|rotten|gross|disgusting|weird|wrong|funny|like (?:something died|rotten|death|feet|garbage|poop))\b",
+        "wakes up": r"\b(?:you|we|they|he|she|i|people|then|and)(?: \w+)? (?:wake|wakes|woke|jolt|jolts|snap|snaps) (?:up|awake)\b", "waves": r"\bwav(?:e|es|ed|ing) (?:at|to|back|goodbye|hello|hi|your hand|his hand|her hand)\b|\b(?:say|says|said) (?:hi|hello|goodbye|bye)\b"}
+FACE = {"screams": "scared", "covers the ears": "scared", "covers the nose": "disgusted", "wakes up": "surprised", "waves": "happy", "shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushes": "embarrassed", "holds the belly": "sad", "feels sick": "disgusted", "has to go": "scared", "sleeps": "calm", "stretches": "happy"}
 
 
 # What a hand does with something small, and what it holds if the line does not say. "So drink some water" had a glass on the floor and nobody there.
 CUPS = {"glass of water", "hot beverage", "glass of milk", "wine glass", "beer mug", "cup with straw", "soda can", "water bottle", "bottle", "juice box", "milkshake", "cocktail", "energy drink", "latte", "protein shake", "milk carton", "baby bottle"}
+SCENTS = {"glass of milk", "milk carton", "flower", "rose", "cheese wedge", "running shoe", "sock", "perfume bottle", "bread", "garlic", "onion", "banana", "candle", "sandwich", "soup", "wine glass", "hot beverage", "sunflower", "tulip", "durian", "lemon", "popcorn", "cookie", "bacon", "lavender", "essential oil", "steak"}
+POURED = {"glass of milk", "milk carton", "water bottle", "kettle", "teapot", "bucket", "bottle", "pitcher", "watering can", "juice box", "champagne bottle", "salt shaker", "measuring cup", "soda can", "syrup", "ketchup bottle", "glass of water", "hot beverage"}
 HANDS = {"drinks": (r"\b(?:you|we|they|he|she|people|who)(?: \w+){0,2} (?:drink|drinks|drank|drinking|sip|sips|gulp|gulps|chug|chugs)\b(?! from the)|^(?:so |just |then |now |and |always )?(?:drink|sip)\b|\byou.*\band (?:\w+ )?(?:drink|sip|gulp)\b|^(?:so |just |then |now )?(?:get|stand|go|take|sit|stop|wait|breathe|eat|put)\b.*\band drink\b", "glass of water", CUPS),
          "brushes": (r"\bbrush(?:es|ing|ed)? (?:your|his|her|their|our) teeth\b", "toothbrush", {"toothbrush"}),
          "scrolls": (r"\bscroll(?:s|ing|ed)?\b|\b(?:check|look|star|glanc|tap|unlock|grab|pick)\w* (?:\w+ )?(?:your|his|her|their) (?:phone|smartphone|screen)\b|\btext(?:s|ing|ed)? (?:your|his|her|a|the|someone|somebody|back)\b", "mobile phone", {"mobile phone"}),
          "reads": (r"\b(?:you|we|they|he|she|people|to|and|who) read(?:s|ing)?\b(?! (?:your|his|her|the|my) (?:mind|lips|room|face))|^(?:so |just )?read\b|\breading (?:a|the|your|his|her|in)\b", "open book", {"open book", "newspaper", "glossy magazine", "love letter", "envelope"}),
          "writes": (r"\b(?:you|we|they|he|she|people|to|and|who) (?:write|writes|wrote|writing)\b|^(?:so |just )?write\b", "pencil", {"pencil", "pen", "quill pen"}),
+         "smells": (r"\b(?:you|we|they|he|she|people|to|and|just)(?: \w+)? (?:smell|smells|smelled|sniff|sniffs|sniffed) (?:the|a|an|your|it|his|her|that|this|at)\b", "", SCENTS),
+         "pours": (r"\b(?:you|we|they|he|she|people|to|and|who)(?: \w+)? (?:pour|pours|poured|dump|dumps)\b|^(?:so |just |then |now )?(?:pour|dump)\b", "", POURED),
          "stirs": (r"\b(?:you|we|they|he|she|people|to|and|who) (?:stir|stirs|stirred|cook|cooks|cooked|fry|fries|fried)\b|^(?:so |just )?(?:stir|fry)\b", "frying pan", {"frying pan", "soup ladle", "spoon", "cooking pot"})}
 # What one sits or lies on. He sat down in the air beside the couch.
 SEATS = {"couch and lamp", "bed", "hospital bed", "chair", "bench", "stool", "throne", "toilet", "hammock", "dentist chair", "swing"}
@@ -503,11 +510,11 @@ LIES = re.compile(r"\b(?:you|we|they|he|she|people|to|and|who|just) (?:lie|lies|
 
 
 def hand(say, own=()):
-    """What a hand does in a line, and with what: ("drinks", "glass of water"), or ("", "")."""
+    """What a hand does in a line, and with what: ("drinks", "glass of water"), or ("", ""). One smells or pours only what the line names."""
     if art.subjects(say) or any(alive(n) for n in own):  # A camel holds no glass.
         return "", ""
     found = [(m.start(), does, usual, may) for does, (words, usual, may) in HANDS.items() if (m := re.search(words, say, re.I)) and not storyboard.NOT.search(re.split(r"[.,;:?!]", say[:m.start()])[-1])]
-    return next(((does, next((n for n in own if n in may), usual)) for _, does, usual, may in sorted(found, key=lambda f: f[0])), ("", ""))
+    return next(((does, held) for _, does, usual, may in sorted(found, key=lambda f: f[0]) if (held := next((n for n in own if n in may), usual))), ("", ""))
 
 
 def seat(say, thing):
@@ -520,6 +527,8 @@ def tic(say):
     found = sorted((m.start(), act) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
     if not found or storyboard.NOT.search(re.split(r"[.,;:?!]", say[:found[0][0]])[-1]):
         return ""
+    if len(found) > 1 and found[0][1] == "wakes up":  # "You wake up dizzy."
+        found = found[1:]
     return "" if re.search(r"\b(?:ground|earth|floor|house|walls?|windows?|building|mountain|volcano|engine|leaf|leaves|air)\b", say[:found[0][0]], re.I) or (art.subjects(say) or any(alive(q[2]) for q in standing(say))) and not role(say) and not re.search(r"\b(?:you|we|people|he|she|i|bites?|stings?)\b", say, re.I) else found[0][1]
 
 
@@ -1458,6 +1467,9 @@ class Film(cartoon.Cartoon):
                 shot.pop("im", None)
                 if not does:
                     shot["on"] = seat(say, on)
+            elif tic(say) == "wakes up" and not own and shot["who"] != "nobody" and shot["place"] in ("bedroom", "living room", "kitchen", "bathroom", "hospital"):  # One wakes up in a bed.
+                shot.update(place="hospital" if shot["place"] == "hospital" else "bedroom", thing="hospital bed" if shot["place"] == "hospital" else "bed", also="", thing_does="sits", many=0, on="lies", does="wakes up", size="big")
+                shot.pop("im", None)
             last = shot["who"] if shot["who"] not in ("nobody", "you") else last
         return shots
 
