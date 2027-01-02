@@ -103,6 +103,15 @@ class Wild(unittest.TestCase):
                            ("Ice floats on water.", "ice cube"), ("You drink water.", "glass of water"), ("You eat a bag of chips.", "bag of chips"), ("Sugar rots your teeth.", "sugar cubes")):
             self.assertEqual(explain.built(line), name, line)
 
+    def test_little_words_bring_no_picture(self):
+        """One toe and two toes were looked up as "to", so that a foot came whenever somebody went to school."""
+        for said in "to do go be he we me my no so it is in on at by of or if as us am up the and you his her was are for not but all one our out day get has him how new now old see two who did its say she too use that with have this will from".split():
+            self.assertEqual(explain.standing(f"They went {said} there."), [], said)
+
+    def test_what_a_part_or_a_state_is(self):
+        for said, name in {"Your toes curl.": "toes", "The sole of your foot tickles.": "foot sole", "Your hair is wet.": "wet hair", "The crater of a volcano glows.": "volcano crater", "You eat ramen.": "ramen", "The observatory opens at night.": "observatory"}.items():
+            self.assertEqual(explain.standing(said)[0][2], name, said)
+
     def test_a_word_with_two_meanings_brings_the_right_one(self):
         for line, name in (("You swing the bat.", "baseball bat"), ("A bat flies out of the cave.", "bat"), ("The train leaves the station.", "steam locomotive"), ("The leaves turn red.", "fallen leaf"), ("You chew gum.", "chewing gum"),
                            ("Your gums bleed.", "bleeding gums"), ("The giraffe has a long neck.", ""), ("In the Victorian period, they wore wigs.", "wig"), ("Your period starts today.", "period calendar"), ("You catch a cold.", "cold face"), ("A cold wind blows.", "gust of wind"), ("Put it in a jar.", "glass jar"), ("It climbs a blade of grass.", "grass"), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket"),
