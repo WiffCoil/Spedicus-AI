@@ -120,6 +120,23 @@ class SchemesTest(unittest.TestCase):
                           ("Why does your dog sneeze?", ""), ("The muscle stretches like rubber.", ""), ("You never sleep.", ""), ("Your leg falls asleep.", ""), ("He wore a sweater.", ""), ("You start from scratch.", ""), ("The ground trembles.", "")):
             self.assertEqual(explain.tic(say), does, say)
 
+    def test_people_do_what_the_line_says(self):
+        """"You walk a few steps" showed a drop of sweat, and "you cut an onion" an onion with somebody beside it."""
+        for say, does, thing in (("You eat a burrito.", "eats", "burrito"), ("You cut an onion.", "cuts", "knife"), ("You mop the floor.", "sweeps", "mop"), ("You sweep the floor.", "sweeps", "broom"), ("You play the guitar.", "plays", "guitar"), ("You lift weights.", "lifts", "dumbbell"),
+                                 ("You take a photo.", "takes a photo", "camera"), ("You blow out the candles.", "blows on", "candle"), ("You type on your laptop.", "types", "laptop"), ("You cut class.", "", ""), ("You cut your finger.", "", ""), ("Your dog eats a sock.", "", ""), ("You never eat pizza.", "", ""), ("What type of pizza do you like?", "", "")):
+            self.assertEqual(explain.hand(say, [q[2] for q in explain.standing(say)]), (does, thing), say)
+        for say, does in (("Why do onions make you cry?", "cries"), ("You burst into tears.", "cries"), ("You clap your hands.", "claps"), ("You shake your head.", "shakes the head"), ("You take a deep breath.", "breathes"), ("You whisper to your friend.", "whispers"), ("You rub your eyes.", "rubs the eyes"),
+                          ("You look up at the stars.", "looks up"), ("You look up the answer.", ""), ("The baby is crying.", "")):
+            self.assertEqual(explain.tic(say), does, say)
+        for say, does in (("You walk a few steps.", "walks"), ("You jump into the pool.", "jumps"), ("You slip on a banana peel.", "falls"), ("He runs down the stairs.", "runs"), ("You climb a tree.", "climbs"), ("You run out of milk.", ""), ("You jump to conclusions.", ""), ("You fall in love.", ""), ("Your heart jumps.", ""),
+                          ("You see a dog walk by.", ""), ("You press the button.", "points"), ("You don't walk there.", "")):
+            self.assertEqual(explain.gait(say), does, say)
+
+    def test_nobody_means_the_door_of_next_door(self):
+        for say, things in (("The bees live next door.", ["honeybee"]), ("He flies home for dinner.", []), ("A burglar is in the house.", []), ("You build a house.", ["house building"]), ("The lock keeper opens the gate.", ["wooden gate"]), ("Two arms slide under you.", []), ("You slip on the ice.", ["icy road"]), ("You fry an egg.", ["fried egg"]), ("You find a message in a bottle.", ["bottle message"]),
+                            ("Your pockets are empty.", ["empty wallet"]), ("You raise a toast.", []), ("A tear rolls down your cheek.", ["teardrop"]), ("You tear the paper up.", ["torn paper"])):
+            self.assertEqual([q[2] for q in explain.standing(say)], things, say)
+
     def test_hands_and_seats(self):
         """"So drink some water" had a glass on the floor, and "you lie on the couch" somebody who sat in the air beside it."""
         for say, does, thing in (("So drink some water.", "drinks", "glass of water"), ("You read a newspaper.", "reads", "newspaper"), ("You check your phone at night.", "scrolls", "mobile phone"), ("You brush your teeth.", "brushes", "toothbrush"),
@@ -136,9 +153,9 @@ class SchemesTest(unittest.TestCase):
             for text in (act[:act.index("const actFrame") if "const actFrame" in act else 3000], scheme):
                 self.assertIn(f"'{does}'", text, does)
         for does in schemes.HANDS:
-            self.assertRegex(act, rf"\b{does}\(p, t", does)
-            self.assertRegex(scheme, rf"\b{does}: \(\) =>", does)
-            self.assertRegex(pixel, rf"\b{does}: '", does)
+            self.assertRegex(act, rf"(?:\b{does}|'{does}')\(p, t", does)
+            self.assertRegex(scheme, rf"(?:\b{does}|'{does}'): \(\) =>", does)
+            self.assertRegex(pixel, rf"(?:\b{does}|'{does}'): '", does)
         for thing in explain.SEATS:
             self.assertRegex(scheme[scheme.index("const SEAT = {"):], rf"(?:\b{thing}|'{thing}'): \[", thing)
         for name, style in schemes.ALL.items():
