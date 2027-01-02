@@ -97,6 +97,16 @@ class Wild(unittest.TestCase):
         for said, name in {"Your veins get wider.": "blood vessel", "White blood cells rush in.": "white blood cell", "Bacteria love sugar.": "bacteria", "Your sweat glands open.": "skin", "You have a cavity.": "sick tooth", "The pipes freeze.": "pipes", "Your skin turns red.": "", "The cells divide.": "body cell"}.items():
             self.assertEqual(explain.built(said), name, said)
 
+    def test_everyday_words_bring_their_own_picture(self):
+        for line, name in (("Snow falls on the roof.", "snow pile"), ("The snowman melts.", "snowman"), ("Lightning hits the tree.", "lightning bolt"), ("Steam rises from the pot.", "steam"), ("Blood rushes to your face.", "blood cell"),
+                           ("Ice floats on water.", "ice cube"), ("You drink water.", "glass of water"), ("You eat a bag of chips.", "bag of chips"), ("Sugar rots your teeth.", "sugar cubes")):
+            self.assertEqual(explain.built(line), name, line)
+
+    def test_a_word_with_two_meanings_brings_the_right_one(self):
+        for line, name in (("You swing the bat.", "baseball bat"), ("A bat flies out of the cave.", "bat"), ("The train leaves the station.", "steam locomotive"), ("The leaves turn red.", "fallen leaf"), ("You chew gum.", "chewing gum"),
+                           ("Your gums bleed.", ""), ("You bite your nails.", ""), ("You step on a nail.", "nails"), ("You make up a story.", ""), ("The glue sticks to your fingers.", "glue bottle"), ("Your jacket is orange.", "jacket")):
+            self.assertEqual(explain.built(line), name, line)
+
     def test_a_thing_that_fills_its_picture_keeps_its_own_color(self):
         self.assertIn("It lost all its green", (STAGE / "solid.js").read_text(encoding="utf-8"))
 

@@ -120,6 +120,9 @@ def find(name, home=None, loose=True):
     return None
 
 
+NO_PROP = {"snow", "ice", "smoke", "steam", "wind", "breeze", "storm", "thunder", "lightning", "dust", "sand", "mud", "blood", "fumes", "skin", "throat", "waterfall", "tunnel"}  # An explainer shows them. In a story nobody carries them about.
+
+
 def heard(text, home=None):
     """The things in a line that there is a picture of: "the giant mushroom" is, "you match" and "it rings" are not."""
     said, there = re.findall(r"[a-z'-]+", text.lower()), []
@@ -128,7 +131,7 @@ def heard(text, home=None):
     while n < len(said):
         for size in (3, 2, 1):
             name = " ".join(said[n:n + size])
-            if len(said) < n + size or not find(name, home, loose=False) or said[n + size:n + size + 1] in (["ticket"], ["station"], ["stop"], ["shop"], ["store"], ["song"], ["noise"]):  # A train ticket is no train.
+            if len(said) < n + size or not find(name, home, loose=False) or name in NO_PROP or said[n + size:n + size + 1] in (["ticket"], ["station"], ["stop"], ["shop"], ["store"], ["song"], ["noise"]):  # A train ticket is no train.
                 continue
             if n and (said[n - 1] in before or n > 1 and said[n - 2] in before and not find(said[n - 1], home, loose=False)):
                 there.append(plain(name))

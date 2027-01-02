@@ -310,7 +310,7 @@ LOOSE = {"plug", "mind", "head", "wind", "present", "page", "letter", "bill", "c
          "stem", "root", "screen", "chemical", "glass", "network", "outlet", "drop", "library", "nerve", "medicine", "mail", "beam"}
 CALLED = {tuple(one(w) for w in shorts.bare(call).split()): name for name, others in BUILT.items() for call in (*(o for o in others.split("; ") if o and o not in LOOSE), name)}
 CALLED |= {("plant",): "potted plant", ("houseplant",): "potted plant"}
-PASSING = {"foot", "iron", "swing", "gut", "nerve", "shades", "nose", "ear", "star", "table", "desk", "stairs", "bowl", "spoon", "fence", "mask", "towel", "bag", "puddle", "stomach", "helmet", "heater", "sink", "belly", "gene", "genes", "cap", "coat", "speaker", "die", "paint", "brush", "savings", "checkout", "shell", "straw", "arrow", "arrows", "grave", "boot", "painting", "sweets", "puzzle", "treasure", "stew", "pasta", "banner", "dress", "mole", "robin", "canary", "cricket", "ogre", "manta", "plate", "dashboard", "rover", "wreck", "lander", "reef", "skin", "throat", "joint", "joints", "drill", "drills", "root", "virus"}  # Words that mostly mean something else, or that lines only name in passing.
+PASSING = {"foot", "iron", "swing", "gut", "nerve", "shades", "nose", "ear", "star", "table", "desk", "stairs", "bowl", "spoon", "fence", "mask", "towel", "bag", "puddle", "stomach", "helmet", "heater", "sink", "belly", "gene", "genes", "cap", "coat", "speaker", "die", "paint", "brush", "savings", "checkout", "shell", "straw", "arrow", "arrows", "grave", "boot", "painting", "sweets", "puzzle", "treasure", "stew", "pasta", "banner", "dress", "mole", "robin", "canary", "cricket", "ogre", "manta", "plate", "dashboard", "rover", "wreck", "lander", "reef", "skin", "throat", "joint", "joints", "drill", "drills", "root", "virus", "nails", "hook", "matches", "belt", "buttons", "stool", "shorts", "pen"}  # Words that mostly mean something else, or that lines only name in passing.
 # What was painted by stage/wild_things.js and has no solid shape.
 PAINTED = json.loads((Path(__file__).with_name("stage") / "painted.json").read_text(encoding="utf-8"))
 CALLED = {**{tuple(one(w) for w in shorts.bare(call).split()): name for name in PAINTED for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}, **CALLED, **{tuple(one(w) for w in shorts.bare(name).split()): name for name in PAINTED if name not in PASSING}}  # "Pillow" once brought a bed.
@@ -318,7 +318,8 @@ CALLED = {**{tuple(one(w) for w in shorts.bare(call).split()): name for name in 
 WILD = {*json.loads((Path(__file__).with_name("stage") / "wild_eyes.json").read_text(encoding="utf-8"))}  # All that were painted.
 RARE = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", (Path(__file__).with_name("stage") / "wild_rare.js").read_text(encoding="utf-8"), re.M)}
 CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in RARE for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}
-NO_ANIMAL = re.compile(r"\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b))", re.I)  # No fairy is in a fairy tale.
+NO_ANIMAL = re.compile(r"\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b))", re.I)  # No fairy is in a fairy tale.
+SWUNG = re.compile(r"\b(?:swings?|swinging|swung|baseball|batters?|home runs?|(?:hits?|hitting) (?:the|a) ball|(?:grabs?|picks? up|holds?|raises?) (?:the|a|his|her|your) bat)\b", re.I)  # Then a bat is no animal.
 DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest".split()}  # "You watch" is no wristwatch.
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
 
@@ -333,7 +334,7 @@ def standing(text):
             if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or len(row) > 2 and (
                     row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we"))):
                 continue
-            found.append((n, n + size, CALLED[said]))
+            found.append((n, n + size, "baseball bat" if CALLED[said] == "bat" and SWUNG.search(text) else CALLED[said]))
     return found
 
 

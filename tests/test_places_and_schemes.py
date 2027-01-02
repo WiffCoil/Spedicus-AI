@@ -67,6 +67,11 @@ class PlacesTest(unittest.TestCase):
         for say, place in (("You walk into a dark cave.", "cave"), ("The swamp is full of frogs.", "swamp"), ("The lava flows down.", "lava field"), ("The house is haunted.", "haunted house"), ("You dive into the sea.", "sea")):
             self.assertEqual(explain.where(say), place, say)
 
+    def test_lines_lead_to_the_newer_places(self):
+        for line, place in (("We go to the movies.", "cinema"), ("You go to the dentist.", "dentist"), ("The cowboy rides into town.", "wild west"), ("You jump into the pool.", "swimming pool"), ("You take the subway to work.", "subway station"),
+                            ("She skis down the ski slope.", "ski slope"), ("He plays games in the arcade.", "arcade"), ("The painter's studio is full of color.", "art studio"), ("You car pool with a friend.", "")):
+            self.assertEqual(explain.where(line), place, line)
+
     def test_films_choose_from_all_places(self):
         self.assertLessEqual(set(places.PLACES), set(explain.PLACES))
 
