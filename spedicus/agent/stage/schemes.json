@@ -6,7 +6,7 @@
   "scenery": {"acts": true, "is": "a wide landscape slides by in layers, the sun comes up, and somebody is there with the thing", "needs": "", "marks": 0, "often": true, "both": true},
   "pasted": {"acts": true, "is": "somebody pastes the poster on a wall, sheet by sheet", "needs": "", "marks": 1},
   "suitcase": {"is": "an old suitcase with the thing on it, and a sticker for every word. For its parts", "needs": "thing", "marks": 4},
-  "route": {"is": "a train goes down the line, and every stop is a step. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "route": {"is": "a train goes down the line, and every stop is a step. For first this, then that", "needs": "steps", "marks": 4, "alone": true, "land": true},
   "window": {"is": "out of the window of a train the country changes while we go. For what changes with time", "needs": "change", "marks": 3, "alone": true},
   "halves": {"becomes": true, "is": "half of the poster is day, and the other half is night. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
   "flaps": {"acts": true, "later": true, "is": "the board in the station flips its letters from the wrong word to the right one", "needs": "truth", "marks": 2, "alone": true},
@@ -38,7 +38,7 @@
  "people": "long loose figures drawn in one go, with one flat color beside the line and a few strokes for the face",
  "scenes": {
   "oneline": {"acts": true, "is": "the pen runs along and becomes somebody and something", "needs": "", "marks": 0, "often": true, "both": true},
-  "journey": {"is": "the line winds through hills from somebody to the thing. For a way, a place, or where something comes from", "needs": "", "marks": 1},
+  "journey": {"is": "the line winds through hills from somebody to the thing. For a way, a place, or where something comes from", "needs": "", "marks": 1, "land": true},
   "mobile": {"is": "the thing hangs on lines like a mobile, and at each end there is a word. For its parts", "needs": "thing", "marks": 4},
   "loops": {"is": "the line loops from one step to the next. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "rise": {"is": "a curve that goes up, and the thing stands on it at every point. For what grows or changes with time", "needs": "change", "marks": 3, "alone": true},
@@ -73,7 +73,7 @@
  "scenes": {
   "stitched": {"acts": true, "is": "somebody and the thing are sewn onto the cloth, stitch after stitch", "needs": "", "marks": 0, "often": true, "both": true},
   "hoop": {"acts": true, "is": "a wooden hoop holds the cloth tight, and the thing alone grows inside it", "needs": "thing", "marks": 1},
-  "tapestry": {"acts": true, "is": "a long old tapestry goes by, with hills, trees and somebody walking. For what was long ago, or a way that somebody goes", "needs": "", "marks": 2, "both": false},
+  "tapestry": {"acts": true, "is": "a long old tapestry goes by, with hills, trees and somebody walking. For what was long ago, or a way that somebody goes", "needs": "", "marks": 2, "both": false, "land": true},
   "patches": {"is": "patches are sewn on a pair of jeans one after another, each with its word. For parts or kinds of the thing", "needs": "thing", "marks": 4},
   "wrongside": {"is": "the neat picture is turned round, and one sees the mess of threads that makes it. For what nobody sees", "needs": "thing", "marks": 2},
   "thread": {"is": "one thread runs from the spool to station after station. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
@@ -109,7 +109,7 @@
   "scroll": {"acts": true, "is": "a scroll is unrolled from the ceiling, with the thing on it and its name. To introduce it", "needs": "thing", "marks": 1},
   "fan": {"acts": true, "is": "a fan snaps open, and the thing is painted on it, very large", "needs": "thing", "marks": 1},
   "blocks": {"is": "blocks of wood stamp one color after another on the thing, and every color names one part. For what it is made of", "needs": "thing", "marks": 3},
-  "journey": {"is": "a long scroll is drawn past, with a sign at each station of the road. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
+  "journey": {"is": "a long scroll is drawn past, with a sign at each station of the road. For first this, then that", "needs": "steps", "marks": 4, "alone": true, "land": true},
   "wave": {"acts": true, "is": "the thing in a small boat, and behind it the great wave rises. For when something goes wrong", "needs": "trouble", "marks": 1, "alone": true},
   "mask": {"later": true, "is": "the mask of an actor with the wrong idea falls, and what is true is behind it", "needs": "truth", "marks": 2, "alone": true},
   "screen": {"becomes": true, "is": "a folding screen opens, with this on one half and that on the other. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
@@ -131,7 +131,7 @@
   "lineup": {"becomes": true, "is": "two suspects beside each other, and the light goes from one to the other. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},
   "headline": {"is": "a newspaper comes flying in, and the number is its headline", "needs": "number", "marks": 1, "alone": true},
   "witnesses": {"is": "witnesses in a row, and what each of them says. For what people think", "needs": "people", "marks": 3},
-  "chase": {"is": "a chase over the roofs in the rain, and the thing comes behind", "needs": "chase", "marks": 0}
+  "chase": {"is": "a chase over the roofs in the rain, and the thing comes behind", "needs": "chase", "marks": 0, "land": true}
  }
 },
 "blueprint": {
@@ -214,7 +214,7 @@
  "scenes": {
   "stage": {"acts": true, "is": "a puppet does something with the thing on the stage", "needs": "", "marks": 0, "often": true, "both": true},
   "looming": {"is": "the shadow of the thing grows until it fills the whole cloth, with glowing eyes. For something frightening, mighty or hidden", "needs": "thing", "marks": 0},
-  "journey": {"is": "a puppet walks and the land runs by, with signs along the way. For a way, or for time that goes by", "needs": "", "marks": 3},
+  "journey": {"is": "a puppet walks and the land runs by, with signs along the way. For a way, or for time that goes by", "needs": "", "marks": 3, "land": true},
   "hands": {"acts": true, "is": "the hands of the player show the thing, with signs that name two parts of it", "needs": "thing", "marks": 2},
   "wheel": {"is": "a big wheel of card turns and has a word at every stop. For something that goes on in steps, or again and again", "needs": "steps", "marks": 4, "alone": true},
   "lamps": {"becomes": true, "is": "two circles of light, a warm and a cold one. For a contrast, or what they think and what is true", "needs": "contrast", "marks": 2, "alone": true},
@@ -276,7 +276,7 @@
   "scenes": {
   "dance": {"acts": true, "is": "everybody bounces to the music around the thing, and even the houses swing", "needs": "", "marks": 0, "often": true, "both": true},
   "card": {"is": "a black card with the most important word in curly letters, as in films without sound", "needs": "", "marks": 1},
-  "chase": {"is": "the thing runs after somebody on hose legs, past the same trees again and again", "needs": "chase", "marks": 0},
+  "chase": {"is": "the thing runs after somebody on hose legs, past the same trees again and again", "needs": "chase", "marks": 0, "land": true},
   "spotlight": {"acts": true, "is": "the curtain opens and the thing stands in the light like a star", "needs": "thing", "marks": 1},
   "lecture": {"is": "a chart is let down, and somebody points at the parts of the thing", "needs": "thing", "marks": 4},
   "machine": {"is": "a mad machine with a belt stamps one word after the other. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
@@ -319,7 +319,7 @@
   "fridge": {"acts": true, "both": true, "becomes": true, "is": "two drawings hang on the fridge with magnets: this on the upper one, that on the lower one", "needs": "contrast", "marks": 2},
   "tally": {"is": "one crayon stroke for each while the number counts up", "needs": "number", "marks": 1, "alone": true},
   "monster": {"acts": true, "both": true, "is": "a black scrawl with teeth grows over the whole drawing. For when it goes wrong", "needs": "trouble", "marks": 1, "alone": true},
-  "runaway": {"is": "the thing hops after somebody who runs past crayon trees", "needs": "chase", "marks": 0},
+  "runaway": {"is": "the thing hops after somebody who runs past crayon trees", "needs": "chase", "marks": 0, "land": true},
   "family": {"is": "a family drawing of three people, each says a word. For what people say or think", "needs": "people", "marks": 3, "alone": true}
   }
  },

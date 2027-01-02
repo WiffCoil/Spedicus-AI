@@ -62,10 +62,17 @@ def scales(thing, also):
     apart = size(thing) - size(also)
     return {also if apart > 0 else thing: {1: .72, 2: .5}[abs(apart)]} if apart else {}
 
+# Where somebody can go through the country. "nowhere" is no place at all, so there it is only an image.
+_PLACES = json.loads((Path(__file__).with_name("stage") / "blueprints.json").read_text(encoding="utf-8"))["places"]
+WATER = {"sea", "ship deck", "swimming pool"}
+LAND = {"nowhere", *(name for name, place in _PLACES.items() if place.get("outside") and not place.get("own"))} - WATER
+
 
 def fits(scene, shot, say, words):
     """Whether a kind of scene can show this line at all."""
     need, person = scene["needs"], shot["who"] != "nobody"
+    if scene.get("land") and (place := shot.get("place", "nowhere")) not in LAND and (person or place in WATER):  # A pirate who ran down the stairs of his ship once did it between hills and pines.
+        return False
     if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"] and not (scene.get("alone") and person):  # "alone": with people it is a picture even without a thing.
         return False
     return {"": True, "thing": bool(shot["thing"]), "number": bool(shot["shout"]), "steps": bool(STEPS.search(say)) and len(words) > 2, "contrast": bool(CONTRAST.search(say)), "people": bool(BELIEF.search(say)),

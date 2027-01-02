@@ -126,6 +126,25 @@ class SchemesTest(unittest.TestCase):
         self.assertEqual(len(told), len(lines))
         return shots
 
+    def test_nobody_runs_through_the_hills_aboard_a_ship(self):
+        """The stairs of a pirate ship once stood between pines."""
+        say = "First he runs down the stairs, then he opens the chest, then he takes the gold."
+        for name, scheme in schemes.ALL.items():
+            land = {n for n, scene in scheme["scenes"].items() if scene.get("land")}
+            for place in ("ship deck", "kitchen", "sea"):
+                self.assertFalse(land & set(schemes.choices(scheme, dict(SHOT, place=place, who="pirate", thing="stairs"), say, ["x"])), (name, place))
+        self.assertIn("journey", schemes.choices(schemes.ALL["woodblock"], dict(SHOT, place="forest", who="nobody", thing="stairs"), say, ["x"]))
+
+    def test_every_style_knows_the_night(self):
+        """A pirate stood in the dark below deck, under a red sun."""
+        stage = Path(schemes.__file__).with_name("stage")
+        for name in schemes.ALL:
+            code = (stage / f"scheme_{name}.js").read_text(encoding="utf-8")
+            dark = name in ("glass", "xray", "blueprint", "chalkboard", "neon", "shadow", "noir")  # These are dark, or have no time of day.
+            self.assertTrue(dark or "dusk:" in code and "moon:" in code or "S.scenery(" in code or "q.s.night" in code, name)
+            for sun in re.findall(r"if \([^)]*!S\.dull\(q\)[^)]*\)", code):
+                self.assertTrue("night" in sun or "night" in code, (name, sun))
+
     def test_who_does_something_is_seen_doing_it(self):
         # "You wake up in the kitchen with a fork" showed a fork on black paper, and nobody.
         lines = ["You wake up in the kitchen with a fork in your hand.", "The fork is cold.", "So you climb the stairs and eat the spaghetti.", "Forks are made of steel."]

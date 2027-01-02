@@ -310,7 +310,7 @@ LOOSE = {"plug", "mind", "head", "wind", "present", "page", "letter", "bill", "c
          "stem", "root", "screen", "chemical", "glass", "network", "outlet", "drop", "library", "nerve", "medicine", "mail", "beam"}
 CALLED = {tuple(one(w) for w in shorts.bare(call).split()): name for name, others in BUILT.items() for call in (*(o for o in others.split("; ") if o and o not in LOOSE), name)}
 CALLED |= {("plant",): "potted plant", ("houseplant",): "potted plant"}
-PASSING = {"hand", "palm", "finger", "index finger", "knee", "elbow", "mouth", "lips", "hair", "hairs", "plastic", "tile", "string", "spark", "ash", "steel", "foot", "iron", "swing", "gut", "nerve", "shades", "nose", "ear", "star", "table", "desk", "stairs", "bowl", "spoon", "fence", "mask", "towel", "bag", "puddle", "stomach", "helmet", "heater", "sink", "belly", "gene", "genes", "cap", "coat", "speaker", "die", "paint", "brush", "savings", "checkout", "shell", "straw", "arrow", "arrows", "grave", "boot", "painting", "sweets", "puzzle", "treasure", "stew", "pasta", "banner", "dress", "mole", "robin", "canary", "cricket", "ogre", "manta", "plate", "dashboard", "rover", "wreck", "lander", "reef", "skin", "throat", "joint", "joints", "drill", "drills", "root", "virus", "nails", "hook", "matches", "belt", "buttons", "stool", "shorts", "pen"}  # Words that mostly mean something else, or that lines only name in passing.
+PASSING = {"shoulder", "shoulders", "thread", "spool", "hand", "palm", "finger", "index finger", "knee", "elbow", "mouth", "lips", "hair", "hairs", "plastic", "tile", "string", "spark", "ash", "steel", "foot", "iron", "swing", "gut", "nerve", "shades", "nose", "ear", "star", "table", "desk", "stairs", "bowl", "spoon", "fence", "mask", "towel", "bag", "puddle", "stomach", "helmet", "heater", "sink", "belly", "gene", "genes", "cap", "coat", "speaker", "die", "paint", "brush", "savings", "checkout", "shell", "straw", "arrow", "arrows", "grave", "boot", "painting", "sweets", "puzzle", "treasure", "stew", "pasta", "banner", "dress", "mole", "robin", "canary", "cricket", "ogre", "manta", "plate", "dashboard", "rover", "wreck", "lander", "reef", "skin", "throat", "joint", "joints", "drill", "drills", "root", "virus", "nails", "hook", "matches", "belt", "buttons", "stool", "shorts", "pen"}  # Words that mostly mean something else, or that lines only name in passing.
 # What was painted by stage/wild_things.js and has no solid shape.
 PAINTED = json.loads((Path(__file__).with_name("stage") / "painted.json").read_text(encoding="utf-8"))
 CALLED = {**{tuple(one(w) for w in shorts.bare(call).split()): name for name in PAINTED for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}, **CALLED, **{tuple(one(w) for w in shorts.bare(name).split()): name for name in PAINTED if name not in PASSING}}  # "Pillow" once brought a bed.
@@ -324,7 +324,7 @@ DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling 
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little of".split())
 
 # Parts of the body that lines mostly name in passing ("dust tickles your nose"). Where one of them does something itself, it is what the line is about: "your nose runs".
-LIMBS = {one(w): name for name, words in {"ear": "ear", "nose": "nose nostril", "skin": "skin", "foot": "foot feet toe", "stomach": "stomach belly tummy gut", "throat": "throat", "hand": "hand palm", "finger": "finger", "knee": "knee", "elbow": "elbow",
+LIMBS = {one(w): name for name, words in {"ear": "ear", "nose": "nose nostril", "skin": "skin", "foot": "foot feet toe", "stomach": "stomach belly tummy gut", "throat": "throat", "hand": "hand palm", "finger": "finger", "knee": "knee", "elbow": "elbow", "shoulder": "shoulder",
                                          "mouth": "mouth lip", "hair": "hair"}.items() for w in words.split()}
 LINKS = set("so then and but when because if that why do does did is are was were how now first once while until as since still even or what where".split())
 
@@ -337,7 +337,7 @@ def standing(text):
         for n in range(len(row) - size + 1):
             said = tuple(row[n:n + size])
             if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or whole[n] == "can" and whole[n - 1 if n else 0] not in BEFORE or len(row) > 2 and (
-                    row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we"))):
+                    row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we") and (n < 2 or whole[n - 2] not in ("give", "gives", "gave", "gets", "got", "brings", "hands", "shows")))):
                 continue
             found.append((n, n + size, "baseball bat" if CALLED[said] == "bat" and SWUNG.search(text) else CALLED[said]))
     for n, word in enumerate(row):
@@ -668,6 +668,8 @@ def echoes(say, other, most=4):
 
 
 MORNING = re.compile(r"\b(w[ao]ke up|next (day|morning)|sunrise|breakfast|lunch|noon|(this|in the) morning)\b", re.I)
+DARK = re.compile(r"\b(?:is|it's|are|was|were|gets?|becomes?|turns?) (?:\w+ly |so |very |too |as |pitch |pitch-)*(?:dark|black)\b(?! (?:and white|hole|cat|bear|pepper))|\bpitch[- ](?:dark|black)|\b(?:complete|total) darkness", re.I)  # Here and now, without the time going by.
+MOVER = re.compile(r"\b(?:s?he|you|we) (?:\w+ly )?(?:runs?|ran|jumps?|jumped|falls?|fell|slides?|slid|rolls?|rolled|hops?|hopped)\b", re.I)
 EVENING = re.compile(r"\b((at|that|by|one|last) night|midnight|bedtime|gets? dark|got dark|go(es)? to (bed|sleep))\b", re.I)  # "All night" does not turn the day into a night.
 
 
@@ -1201,7 +1203,7 @@ class Film(cartoon.Cartoon):
             # Who "it" is, his storyboard says, or the word he wrote down for the line. Otherwise it is what the line before was about.
             meant = [thing for text in (board.get("about", ""), line.get("show", "")) if (thing := next((q[2] for q in reversed(self.spans(text, cast))), "")) and not says(say, thing)]
             last = next(iter(meant), last)
-            events = storyboard.read(say, self.spans(say, cast), last)
+            events = [e for e in storyboard.read(say, self.spans(say, cast), last) if alive(e[2]) or e[1] not in ("runs", "jumps", "falls", "slides", "rolls") or not MOVER.search(say)]  # "He runs down the stairs and moves the patch to the other eye": the eye does not run.
             if not events and board.get("see"):  # The line leaves it open, and his picture says it: "it starts shooting" is corn that pops.
                 events = [e for e in storyboard.read(board["see"], self.spans(board["see"], cast), last) if e[2] in line["may"] and e[3] in ("", *line["may"])
                           and not storyboard.WHOLE[e[1]].search(told) and not (e[1] not in CALM and alive(e[2]))]  # What another line tells belongs there. His picture ran ahead.
@@ -1375,6 +1377,11 @@ class Film(cartoon.Cartoon):
             if dark is not None:
                 nights = {place: dark}  # Time went by, everywhere.
             shot["night"] = nights.setdefault(place, next(iter(nights.values()), shot["night"]))
+            if dark is None and DARK.search(say) and place not in INNER:
+                shot["night"] = True
+                if "sun" in shot["thing"].split() and shot["thing"] not in line.get("named", ()):  # "Below deck it is as dark as a cave": no sun shines there.
+                    shot.update(thing="", also="", thing_does="sits", who=shot["who"] if shot["who"] != "nobody" else next((s["who"] for s in shots if s["who"] != "nobody"), "you"))
+                    shot["does"] = "stands" if shot["does"] in ("falls", *schemes.HELD) else shot["does"]
             if shot["thing"] and shot["thing_does"] != CUT:
                 shot["size"] = sizes.setdefault(shot["thing"], "small" if shot["size"] == "small" else "giant" if place in INNER else "big")
             if shot["also"] and shot["also"] in line.get("named", ()):  # What the line itself names is seen now, whatever else stands there.
@@ -1388,7 +1395,9 @@ class Film(cartoon.Cartoon):
         own = [shot["also"] in line.get("named", ()) for shot, line in zip(shots, lines)]
         crowded = {s["place"] for s, o in zip(shots, own) if not o and hides(s)}
         for shot, line, o in zip(shots, lines, own):
-            if o and hides(shot) and not HUMAN.search(line["say"]):
+            if o and hides(shot) and deed(line["say"]) and schemes.DOER.search(line["say"]):
+                shot["also"] = ""  # "He runs down the stairs": he is what one wants to see.
+            elif o and hides(shot) and not HUMAN.search(line["say"]):
                 shot["who"] = "nobody"  # Two things that belong together tell more than somebody who points at one.
             elif o and hides(shot) and not schemes.of(self.style) or not o and shot["place"] in crowded:
                 shot["also"] = ""
