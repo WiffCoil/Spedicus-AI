@@ -240,7 +240,7 @@ SUBJECT = re.compile(r"\W*(?:(?:so|then|now|but|and|because|when|if) )*(?:the|yo
 BUILT = json.loads((Path(__file__).with_name("stage") / "things.json").read_text(encoding="utf-8"))
 
 
-ODD = {"leaves": "leaf", "knives": "knif", "teeth": "tooth", "axes": "axe", "mice": "mous", "loaves": "loaf", "wolves": "wolf", "spine": "spine", "spines": "spine"}
+ODD = {"leaves": "leaf", "knives": "knife", "teeth": "tooth", "axes": "axe", "mice": "mous", "loaves": "loaf", "wolves": "wolf"}
 
 
 # "Lions and eagles don't lay eggs": who, how it is denied, and what. A pronoun says nothing by itself, and "the egg" is one that only this film knows.
@@ -301,7 +301,7 @@ def one(word):
         return ODD[word]
     if len(word) > 3 and word[-1] == "s" and word[-2] not in "su":
         word = word[:-2] if re.search(r"(?:[sxz]|[cs]h|to)es$", word) else word[:-1]
-    word = word[:-1] if len(word) > 3 and word[-1] == "e" else word
+    word = word[:-1] if len(word) > 3 and re.search(r"(?:[sxz]|[cs]h|to|i)e$", word) else word  # Only as far as one horse and two horses need it: without its e, a cane was a can and a pine a pin.
     return word[:-1] + "i" if len(word) > 3 and word[-1] == "y" else word
 
 
@@ -331,7 +331,7 @@ def standing(text):
     for size in (3, 2, 1):
         for n in range(len(row) - size + 1):
             said = tuple(row[n:n + size])
-            if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or len(row) > 2 and (
+            if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or whole[n] == "can" and whole[n - 1 if n else 0] not in BEFORE or len(row) > 2 and (
                     row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we"))):
                 continue
             found.append((n, n + size, "baseball bat" if CALLED[said] == "bat" and SWUNG.search(text) else CALLED[said]))
@@ -982,6 +982,11 @@ class Film(cartoon.Cartoon):
         """Whether it is about a creature that lives only in old stories."""
         return bool(LEGEND.search(f"{self.topic} {self.question}"))
 
+    def goes(self, place, before):
+        """The place his model named, if it is an everyday one or a line speaks of it. A film about lightning went to an ancient city, which no line speaks of."""
+        spots = [p for p in getattr(self, "spots", ()) if p not in INNER]
+        return place if place in (*cartoon.PLACES, *INNER, *spots) else (before or {}).get("place") or next(iter(spots), "street")
+
     def stays(self):
         """Whether it happens in one place until another one is told: a legend does, and a story whose card knows its place."""
         return self.fabled() or bool(self.card.get("home"))
@@ -1201,7 +1206,8 @@ class Film(cartoon.Cartoon):
         star = self.card.get("thing") and (self.card["thing"] if self.card["thing"] in BUILT else art.by_name(self.card["thing"])) or built(self.topic) or next((e for e in animals), "") or built(self.question) or next((n for n in named if n and named.count(n) > 1), "")
         if not self.card.get("thing") and 2 * sum(bool(role(say) or crowd(say)) for say, _ in told) >= len(told):  # A story about people has no thing that goes through all of it. He put the drum of the musicians into every picture.
             star = built(self.question) or ""
-        moves = len({p for say, _ in told if (p := where(say)) and p not in INNER}) > 1
+        self.spots = [p for say, _ in told if (p := where(say))]
+        moves = len({*self.spots} - {*INNER}) > 1
 
         def fetched(name, emoji=""):
             """Whether it can be shown. If so, it is in the cast."""
@@ -1430,7 +1436,7 @@ class Film(cartoon.Cartoon):
             shot["thing"] = head
         inner = made["b_place"] in INNER and INSIDE.search(say) and shot["thing"] != self.star
         stays = before["place"] if before and self.stays() and before["place"] not in INNER and (self.fabled() or not inner) else ""  # A story goes on where it was, until the next place is told.
-        shot["place"] = where(say, self.old) or stays or (self.home if self.home and not inner else made["b_place"])
+        shot["place"] = where(say, self.old) or stays or (self.home if self.home and not inner else self.goes(made["b_place"], before))
         if not role(say) and not crowd(say) and before and before.get("folk") and before["folk"] != ["you"] and not own and re.search(r"\b(they|them)\b", say, re.I):  # "They were taken to a holy place" shows them.
             shot.update({**{k: before[k] for k in ("who", "folk")}, "does": (does := deed(say) or ("walks" if re.search(r"\b(taken|went|came|left|brought|sent)\b", say) else "stands")), "folk_does": does, "thing": "", "thing_does": "sits"})
         elif not people(shot, say, own or shot["thing"] == self.star != "") and self.home and shot["who"] not in ("nobody", "you") and shot["who"] not in shorts.bare(say):

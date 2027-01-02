@@ -72,13 +72,26 @@ class PlacesTest(unittest.TestCase):
                             ("She skis down the ski slope.", "ski slope"), ("He plays games in the arcade.", "arcade"), ("The painter's studio is full of color.", "art studio"), ("You car pool with a friend.", ""),
                             ("You walk into the circus.", "circus"), ("Ships wait in the harbor.", "harbor"), ("Workers stand in the factory.", "factory"), ("The thief sits in jail.", "police station"), ("You stop at a gas station.", "gas station"),
                             ("The goalkeeper jumps.", "stadium"), ("You check into a hotel.", "hotel"), ("The toy store is closed.", "toy store"), ("In ancient Rome, people drank from lead cups.", "ancient city"), ("Tomatoes grow in a greenhouse.", "greenhouse"),
-                            ("You put your money in the bank.", "bank"), ("You sit on the river bank.", "")):
+                            ("You put your money in the bank.", "bank"), ("You sit on the river bank.", ""),
+                            ("The baby sleeps in the nursery.", "nursery"), ("Skaters meet at the ice rink.", "ice rink"), ("You play darts in the game room.", "game room"), ("He goes to the casino.", "casino"),
+                            ("You work at a pet store.", "pet shop"), ("She practices the cello.", "music room"), ("The mailman brings a letter.", "post office"), ("The tailor cuts the cloth.", "sewing room")):
             self.assertEqual(explain.where(line), place, line)
 
     def test_a_place_with_a_phrase_can_be_found(self):
         for name, place in places.BOOK["places"].items():
             if place.get("phrases"):
                 self.assertIn("words", place, f"{name} has phrases, but without words it is not offered")
+
+    def test_a_film_goes_to_a_special_place_only_if_a_line_speaks_of_it(self):
+        """A film about lightning went to an ancient city, because his model may name any place."""
+        film = explain.Film.__new__(explain.Film)
+        film.spots, home = ["park", "ancient city"], {"place": "kitchen"}
+        self.assertEqual(film.goes("casino", home), "kitchen", "it stays where it was")
+        self.assertEqual(film.goes("casino", None), "park", "or goes where the film goes first")
+        self.assertEqual(film.goes("ancient city", home), "ancient city")
+        self.assertEqual(film.goes("street", home), "street", "an everyday place needs no words")
+        film.spots = []
+        self.assertEqual(film.goes("casino", None), "street")
 
     def test_films_choose_from_all_places(self):
         self.assertLessEqual(set(places.PLACES), set(explain.PLACES))
