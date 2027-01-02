@@ -74,6 +74,9 @@ OUT = r"(?:com(?:es?|ing)|came|gets?|leaks?|shoots?|shot|shooting|flow(?:s|ed)?|
 NOT = re.compile(r"\b(?:not|never|no|nothing|cannot|without|nobody|stops?|instead of)\b|n't\b", re.I)
 OBJECT = re.compile(r"\W*(?:(?:open|up|down|out|apart|off|on|away|against|into) )?(?:(?:the|an?|your|its|his|her|their|my|our|this|that|these|those|some|every|each|any|more|all|one|two|three|many|both)\b|it\b|them\b)", re.I)
 PASSIVE = re.compile(r"\b(?:is|are|was|were|gets?|got|been|being|be)(?: \w+)? $", re.I)
+SHUT = re.compile(r" (?:shut|closed|tight|at|back|out of|a (?:photo|picture|selfie)|your fingers)\b", re.I)  # "Your eyes snap shut": nothing breaks there.
+LIMB = re.compile(r"\b(?:necks?|joints?|knees?|knuckles?|elbows?|wrists?|ankles?|hands?|fingers?|toes?|thumbs?|foot|feet|backs?|spines?|shoulders?|hips?|jaws?|jaw bones?|ears?)$")
+BROKE = re.compile(r"\b(?:brok|break|shatter|smash|crush|burst|explo)", re.I)
 IT = {"it", "they", "them", "this", "that", "he", "she", "one"}
 WHOLE = {name: re.compile(rf"\b(?:{words})\b", re.I) for name, (words, _) in DEEDS.items()} | {"goes in": re.compile(rf"\b{INTO}\b", re.I), "comes out": re.compile(rf"\b{OUT}\b", re.I)}
 NEW = ["hangs", "cracks open", "rolls", "heats up", "freezes", "goes dark", "is built", "slides", "goes in", "comes out"]  # What a film that explains can show and a cartoon could not.
@@ -97,6 +100,9 @@ def read(say, there, last=""):
                 continue
             if hit[0].lower() == "leaking" and re.match(r" (?!(?:from|out|into|through|onto|on|in|at|all|down|and)\b)\w", say[hit.end():]):
                 continue  # "A spark met leaking hydrogen": no spark splashes there.
+            if hit[0].lower().startswith("snap") and SHUT.match(say[hit.end():]) or deed == "goes in" and re.search(r"\bout in\b", hit[0], re.I):
+                taken.append(hit.span())  # "Your hair falls out in the shower" goes into no shower.
+                continue
             clause = max((m.end() for m in re.finditer(r"[.!?;:]\s", say[:hit.start()])), default=0)
             ahead = say[clause:hit.start()]
             near = re.split(r",|\b(?:and|but|so|because|until|when|while|if|then)\b", ahead)[-1]
@@ -129,12 +135,14 @@ def read(say, there, last=""):
                     found.append((hit.start(), deed, subject, other))
                     taken.append(hit.span())
                 continue  # Without the other thing it is an ordinary movement, and one of the next ones.
-            thing, gives = subject, DEEDS[deed][1] or "off" in hit[0].lower().split()
+            thing, gives = subject, DEEDS[deed][1] and not (deed == "explodes" and re.match(r" (?:on|in|at|when|as)\b", say[hit.end():])) or "off" in hit[0].lower().split()
             if gives and not PASSIVE.search(ahead) and (own := OBJECT.match(say[hit.end():])):
                 whole = own[0].split()[-1].lower() in ("it", "them")
                 patient = next((q[2] for q in behind if q[0] - after < 5), "")
                 thing = (last or subject) if whole and not before else before[-1][2] if whole else patient
             taken.append(hit.span())
+            if LIMB.search(thing) and deed in ("cracks open", "breaks", "explodes") and not BROKE.search(hit[0]):
+                deed = "shakes"  # A neck that cracks makes a sound. It does not lie there in two halves.
             if thing:
                 found.append((hit.start(), deed, thing, ""))
     return sorted(found)

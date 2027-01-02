@@ -32,6 +32,7 @@ DOER = re.compile(r"^(?:(?:and|but|so|then|now|at night|at first|in the (?:morni
                   r"knights?|pirates?|sailors?|soldiers?|doctors?|farmers?|monks?|cooks?|workers?|scientists?|astronauts?|thieves|thief|burglars?|mom|mother|dad|father|grandma|grandpa|friends?|teachers?|judges?|wizards?))\b)(?!'d)"
                   r"(?! (?:can |may |might |could |also |just |even )?(?:see|sees|know|knows|need|needs|have to|has to|think|thinks|say|says|said|thought|believed?|hear|feel|smell|are made|want)\b)", re.I)
 PEOPLE = set("people person persons man men woman women child children kid kids boy boys girl girls everybody everyone someone somebody nobody friend friends".split())
+BODY = ("sneezes", "coughs", "yawns", "shivers", "scratches", "sweats", "is dizzy", "blushes", "hiccups", "bites nails", "holds the belly", "feels sick", "has to go", "stretches", "sleeps")  # What a body does by itself. It is seen on somebody.
 HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thing is in a hand.
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
@@ -136,7 +137,7 @@ def choices(scheme, shot, say, seen, named=None, new=False, acts=False):
         can = [n for n in can if scheme["scenes"][n].get("both") or scheme["scenes"][n]["needs"] == "contrast"] or can
     if acts:  # Something happens to the thing. A scene that only shows it, or its name, would leave that out.
         can = [n for n in scheme["scenes"] if scheme["scenes"][n].get("acts") and (scheme["scenes"][n]["needs"] in ("", "thing", "steps", "change", "contrast") or n in can) and (seen or not scheme["scenes"][n].get("later")) and (not new or scheme["scenes"][n].get("both"))] or can
-    if shot["who"] != "nobody" and not new and DOER.search(say) and (shown := [n for n in can if scheme["scenes"][n]["needs"] != "thing" and n not in seen[-1:] and seen.count(n) < (5 if scheme["scenes"][n].get("often") else 2)]):
+    if shot["who"] != "nobody" and (not new and DOER.search(say) or shot["does"] in BODY) and (shown := [n for n in can if scheme["scenes"][n]["needs"] != "thing" and n not in seen[-1:] and seen.count(n) < (5 if scheme["scenes"][n].get("often") else 2)]):
         return shown  # The line tells what somebody does.
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can

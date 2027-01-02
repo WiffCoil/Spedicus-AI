@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from spedicus.agent import cartoon, explain, places, realistic, schemes, styles
+from spedicus.agent import cartoon, explain, places, realistic, schemes, storyboard, styles
 
 STAGE = styles.STAGE
 SHOT = {"place": "kitchen", "night": False, "who": "you", "does": "points", "feels": "happy", "thing": "refrigerator", "thing_does": "sits", "size": "big", "alive": False,
@@ -99,6 +99,32 @@ class PlacesTest(unittest.TestCase):
 
 
 class SchemesTest(unittest.TestCase):
+    def test_what_a_body_does_is_seen_in_every_style(self):
+        """A line about a yawn showed somebody who stands there."""
+        stage = Path(schemes.__file__).with_name("stage")
+        act, scheme, pixel = (stage.joinpath(f).read_text(encoding="utf-8") for f in ("act.js", "scheme.js", "scheme_pixel.js"))
+        self.assertEqual(set(explain.TICS), set(schemes.BODY))
+        for does in schemes.BODY:
+            key = rf"(?:\b{does}|'{does}')"
+            if does != "sleeps":
+                self.assertRegex(act[act.index("Object.assign(POSES"):act.index("const TIC = {")], rf"{key}\(p", does)
+                self.assertRegex(pixel, rf"{key}: '", does)
+            self.assertRegex(scheme, rf"{key}: \(\) =>", does)
+            if does != "stretches":
+                self.assertRegex(act[act.index("const TIC = {"):], rf"{key}\(g", does)
+
+    def test_a_line_says_what_a_body_does(self):
+        for say, does in (("You sneeze, and your eyes snap shut.", "sneezes"), ("Your friend yawns too.", "yawns"), ("Your teeth chatter in the cold.", "shivers"), ("Your cheeks turn red when you lie.", "blushes"),
+                          ("Your stomach growls in a quiet room.", "holds the belly"), ("Period cramps feel like a fist.", "holds the belly"), ("You feel sick in the back of a car.", "feels sick"), ("You have to pee again at night.", "has to go"),
+                          ("You stretch in the morning.", "stretches"), ("You sleep next to your phone.", "sleeps"), ("You wake up dizzy.", "is dizzy"), ("You bite your nails.", "bites nails"), ("A mosquito bite itches for days.", "scratches"),
+                          ("Why does your dog sneeze?", ""), ("The muscle stretches like rubber.", ""), ("You never sleep.", ""), ("Your leg falls asleep.", ""), ("He wore a sweater.", ""), ("You start from scratch.", ""), ("The ground trembles.", "")):
+            self.assertEqual(explain.tic(say), does, say)
+
+    def test_a_neck_that_cracks_stays_whole(self):
+        for say, event in (("You crack your neck.", [("shakes", "stiff neck")]), ("You sneeze, and your eyes snap shut.", []), ("Your hair falls out in the shower.", []), ("A bone breaks.", [("breaks", "bone")]), ("The egg cracks open.", [("cracks open", "egg")]),
+                           ("The balloon pops.", [("explodes", "balloon")])):
+            self.assertEqual([e[1:3] for e in storyboard.read(say, explain.standing(say))], event, say)
+
     def test_a_line_about_people_needs_no_thing(self):
         """The dancing town of 1518 has nothing to show but people. It still gets more than one kind of picture."""
         shot, say = {"who": "friend", "folk": ["mom", "farmer"], "thing": "", "shout": "400"}, "Then dozens of people danced, and later there were 400."

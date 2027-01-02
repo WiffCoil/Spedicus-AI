@@ -463,6 +463,23 @@ def deed(say):
     return found[0][1] if found else ""
 
 
+# What a body does by itself. Most of what happens to "you" is this, and nobody saw it: people stood beside a picture of a nose.
+TICS = {"sneezes": r"\bsneez|\bachoo", "coughs": r"\bcough", "yawns": r"\byawn", "shivers": r"\bshiver|\btrembl|\bteeth (?:\w+ )?(?:to )?chatter", "scratches": r"\bscratch(?:es|ed|ing)? (?:your|his|her|their|at|an?|that|it)\b|\bitch",
+        "sweats": r"\bsweat(?:s|ed|ing|y)?\b", "is dizzy": r"\bdizz|\blight-?\s?headed", "blushes": r"\bblush|\b(?:cheeks|face) (?:\w+ )?(?:turn|go|get|went|burn)\w* (?:\w+ )?(?:red|hot)\b", "hiccups": r"\bhicc(?:up|ough)",
+        "bites nails": r"\b(?:bit(?:e|es|ing)|chew\w*) (?:on )?(?:(?:your|his|her|their) )?(?:finger)?nails", "holds the belly": r"\b(?:stomach|belly|tummy|gut|womb|uterus)\b[^.,]{0,20}\b(?:hurt|ache|aching|cramp|growl|rumbl|grumbl|knot)|\b(?:stomach|belly|tummy|period|menstrual) ?(?:ache|cramp|pain)",
+        "feels sick": r"\bvomit|\bthr(?:ow|ew|owing)s? up\b|\bnause|\bfe(?:el|els|lt|eling) (?:sick|queasy)\b|\b(?:sea|car|motion )sick", "has to go": r"\b(?:need|has|have|had|got|want)(?:s|ed)? to (?:pee|poop|wee|go to the (?:toilet|bathroom))\b|\bhold(?:ing)? (?:in )?your (?:pee|bladder|urine)\b|\bfull bladder\b|\bbladder is full\b",
+        "stretches": r"\b(?:you|we|they|he|she|people) stretch(?:ed)?\b(?! (?:of|from|to|across|it|the|an?)\b)", "sleeps": r"\bsnor(?:e|es|ed|ing)\b|\b(?:you|we|they|he|she|people) (?:(?!can't|cannot|never|don't|not)\w+ )?(?:sleep|slept|(?:fall|fell|are|is|was|were) (?:fast |sound )?asleep)\b"}
+FACE = {"shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushes": "embarrassed", "holds the belly": "sad", "feels sick": "disgusted", "has to go": "scared", "sleeps": "calm", "stretches": "happy"}
+
+
+def tic(say):
+    """What a body does in a line: it sneezes, yawns, shivers. "" if the line tells of none, or of an animal that does it."""
+    found = sorted((m.start(), act) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
+    if not found or storyboard.NOT.search(re.split(r"[.,;:?!]", say[:found[0][0]])[-1]):
+        return ""
+    return "" if re.search(r"\b(?:ground|earth|floor|house|walls?|windows?|building|mountain|volcano|engine|leaf|leaves|air)\b", say[:found[0][0]], re.I) or (art.subjects(say) or any(alive(q[2]) for q in standing(say))) and not role(say) and not re.search(r"\b(?:you|we|people|he|she|i|bites?|stings?)\b", say, re.I) else found[0][1]
+
+
 def crowd(say, who="nobody"):
     """Who else is there when a line tells of many people: ["farmer", "mom", ...], or []. Two more doctors come with "the doctors"."""
     if (hit := CROWD.search(say)) and not OPINION.search(say):
@@ -1539,6 +1556,8 @@ class Film(cartoon.Cartoon):
         if shot["thing"] and shot["thing_does"] == "sits" and shot["thing"] not in own and len(self.taken) > (2 if it else 1) and all(s["thing"] == shot["thing"] for s in self.taken[-3 if it else -2:]) and shot["place"] not in (*INNER, "nowhere"):
             # A line that does not name it, and it was seen twice in a row: now people and the place are seen. One eye filled eight of eleven pictures.
             shot.update(thing="", also="", who=shot["who"] if shot["who"] != "nobody" else last or "you", does="stands" if shot["does"] in schemes.HELD or shot["who"] == "nobody" else shot["does"])
+        if does := tic(say) or before and re.match(r"(?:you|he|she|they) (?:can't stop|do it again|keep)", say, re.I) and before["does"] in TICS and before["does"]:
+            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does, folk_does=does if shot.get("folk") and shot["folk"] != ["you"] else shot.get("folk_does", "stands"), feels=FACE.get(does, shot["feels"]))
         # What is seen gets its name written beside it the first time, if the line says that name.
         name = shorts.bare(line.get("show", ""))
         # A name stands beside the thing that has it, or beside the thing that it is a part of.
