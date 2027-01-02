@@ -66,14 +66,18 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             if self.headers.get("Host") in ours and (
                     origin is None or origin in {f"http://{h}" for h in ours}):
                 return True
-            if 0 < (size := int(self.headers.get("Content-Length") or 0)) <= MAX_REQUEST:  # Windows cuts the line if an answer comes before everything was read.
-                self.connection.settimeout(5)
-                try:
-                    self.rfile.read(size)
-                except OSError:
-                    pass
-            self._send(403, {"error": "Only Spedicus's own page can use this."})
+            self._refuse(403, "Only Spedicus's own page can use this.")
             return False
+
+        def _refuse(self, status, error):
+            """Say no to what was not read yet. Windows cuts the line if an answer comes before everything was read."""
+            try:
+                if 0 < (size := int(self.headers.get("Content-Length") or 0)) <= MAX_REQUEST:
+                    self.connection.settimeout(5)
+                    self.rfile.read(size)
+            except (OSError, ValueError):
+                pass
+            self._send(status, {"error": error})
 
         def _send_file(self, path, **more):
             """Send a video, or the part of it that the player asks for."""
@@ -198,7 +202,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             if urlsplit(self.path).path == "/api/say":
                 return self._say()
             if self.headers.get_content_type() != "application/json":
-                return self._send(415, {"error": "Expected JSON"})
+                return self._refuse(415, "Expected JSON")
             try:
                 size = int(self.headers.get("Content-Length", 0))
                 if not 0 <= size <= MAX_REQUEST:
@@ -360,7 +364,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             """A sentence as sound, in one of his voices. Without words: get ready."""
             size = int(self.headers.get("Content-Length") or 0)
             if not self.headers.get("Origin") or self.headers.get_content_type() != "application/json":
-                return self._send(403, {"error": "Only the owner can do this, on Spedicus's own page."})
+                return self._refuse(403, "Only the owner can do this, on Spedicus's own page.")
             if not 0 <= size <= 20_000:
                 return self._send(413, {"error": "That is too long to say at once."})
             try:
@@ -374,7 +378,7 @@ def make_server(agent, port=7860, desk=None, suggestions=None, graphics=None):
             """What the microphone of the page heard becomes text, here on this computer. Without sound: get ready."""
             size = int(self.headers.get("Content-Length") or 0)
             if not self.headers.get("Origin") or self.headers.get_content_type() != "audio/wav":
-                return self._send(403, {"error": "Only the owner can do this, on Spedicus's own page."})
+                return self._refuse(403, "Only the owner can do this, on Spedicus's own page.")
             if not 0 <= size <= 8_000_000:
                 return self._send(413, {"error": "That was too long to write down. Say it in shorter pieces."})
             sound = self.rfile.read(size)
