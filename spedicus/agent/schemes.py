@@ -24,7 +24,7 @@ INTO = re.compile(r"\b(turn(s|ed)?|chang(es|ed)) (it |them )?into\b|\b(becomes?|
 CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|only|without|though|whereas|\w+er and \w+er)\b|n't\b", re.I)
 CHASE = re.compile(r"\b(chas(es?|ed|ing)|follow(s|ed|ing)?|hunt(s|ed|ing)?|attacks?|escapes?|runs? (after|away)|ran (after|away)|comes? (for|after|closer)|coming|catch(es)?|danger(ous)?|monsters?)\b", re.I)
 CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
-UPS = re.compile(r"\b(wak(?:es?|ing)|woke|gets?|got|stands?|stood|gives?|gave|picks?|sits?|sat|lies?|lay|shows?|ends?|throws?|threw|looks?|made|makes?) (up|down)\b", re.I)  # Who wakes up does not grow.
+UPS = re.compile(r"\b(wak(?:es?|ing)|woke|gets?|got|stands?|stood|gives?|gave|picks?|sits?|sat|lies?|lay|shows?|ends?|throws?|threw|looks?|made|makes?|jump(?:s|ed)?|hops?|climb(?:s|ed)?|speeds?|slows?|calms?) (up|down)\b", re.I)  # Who wakes up does not grow.
 TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
 TURNS = re.compile(r"\b(but|actually|really|in fact|nope|instead|truth is)\b", re.I)  # After this comes what is true.
 # Somebody does something: "You wake up in the kitchen with a fork". Then that somebody has to be seen, and not the fork by itself.
@@ -35,7 +35,8 @@ PEOPLE = set("people person persons man men woman women child children kid kids 
 BODY = ("sneezes", "coughs", "yawns", "shivers", "scratches", "sweats", "is dizzy", "blushes", "hiccups", "bites nails", "holds the belly", "feels sick", "has to go", "stretches", "sleeps")  # What a body does by itself. It is seen on somebody.
 VAGUE = re.compile(r"(?:ed|ing|ly)$|^(?:always|between|stays?|alive|catch(?:es)?|together|each|slips?|past|travels?|feels?|become|becomes|dries|sends?|ends?|says?|hear|hears|own|like|big|small|good|bad|great|more|less|much|many|several)$", re.I)  # Words that are poor labels.
 BUST = re.compile(r"\b(?:neck|head|face|forehead|chin|belly|back|nose|mouth|ear|eye|throat|hair|scalp|cheeks?|shoulder|knee|elbow|foot|hand|wrist|ankle|jaw bone|concussion|ponytail|braid)$")  # Nobody holds somebody else's head in both hands.
-HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thing is in a hand.
+HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs", "drinks", "brushes", "scrolls", "reads", "writes", "stirs")
+HANDS = HELD[6:]  # What a hand does with something small.  # The thing is in a hand.
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
@@ -139,6 +140,9 @@ def choices(scheme, shot, say, seen, named=None, new=False, acts=False):
         can = [n for n in can if scheme["scenes"][n].get("both") or scheme["scenes"][n]["needs"] == "contrast"] or can
     if acts:  # Something happens to the thing. A scene that only shows it, or its name, would leave that out.
         can = [n for n in scheme["scenes"] if scheme["scenes"][n].get("acts") and (scheme["scenes"][n]["needs"] in ("", "thing", "steps", "change", "contrast") or n in can) and (seen or not scheme["scenes"][n].get("later")) and (not new or scheme["scenes"][n].get("both"))] or can
+    if shot.get("on") or shot["who"] != "nobody" and shot["does"] in HANDS:  # Somebody sits on a chair or drinks: that needs the whole stage. Not for ever the same one, if another scene shows people as well.
+        whole = [n for n in can if scheme["scenes"][n].get("often")] or [n for n, scene in scheme["scenes"].items() if scene.get("often")]
+        return whole + ([] if shot.get("on") else [n for n in can if scheme["scenes"][n]["needs"] == "" and scheme["scenes"][n].get("both") and n not in [*whole, *seen[-1:]]])
     if shot["who"] != "nobody" and (not new and DOER.search(say) or shot["does"] in BODY) and (shown := [n for n in can if scheme["scenes"][n]["needs"] != "thing" and n not in seen[-1:] and seen.count(n) < (5 if scheme["scenes"][n].get("often") else 2)]):
         return shown  # The line tells what somebody does.
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]

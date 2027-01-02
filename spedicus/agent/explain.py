@@ -483,6 +483,33 @@ TICS = {"sneezes": r"\bsneez|\bachoo", "coughs": r"\bcough", "yawns": r"\byawn",
 FACE = {"shivers": "scared", "sweats": "tired", "is dizzy": "surprised", "blushes": "embarrassed", "holds the belly": "sad", "feels sick": "disgusted", "has to go": "scared", "sleeps": "calm", "stretches": "happy"}
 
 
+# What a hand does with something small, and what it holds if the line does not say. "So drink some water" had a glass on the floor and nobody there.
+CUPS = {"glass of water", "hot beverage", "glass of milk", "wine glass", "beer mug", "cup with straw", "soda can", "water bottle", "bottle", "juice box", "milkshake", "cocktail", "energy drink", "latte", "protein shake", "milk carton", "baby bottle"}
+HANDS = {"drinks": (r"\b(?:you|we|they|he|she|people|who)(?: \w+){0,2} (?:drink|drinks|drank|drinking|sip|sips|gulp|gulps|chug|chugs)\b(?! from the)|^(?:so |just |then |now |and |always )?(?:drink|sip)\b|\byou.*\band (?:\w+ )?(?:drink|sip|gulp)\b", "glass of water", CUPS),
+         "brushes": (r"\bbrush(?:es|ing|ed)? (?:your|his|her|their|our) teeth\b", "toothbrush", {"toothbrush"}),
+         "scrolls": (r"\bscroll(?:s|ing|ed)?\b|\b(?:check|look|star|glanc|tap|unlock|grab|pick)\w* (?:\w+ )?(?:your|his|her|their) (?:phone|smartphone|screen)\b|\btext(?:s|ing|ed)? (?:your|his|her|a|the|someone|somebody|back)\b", "mobile phone", {"mobile phone"}),
+         "reads": (r"\b(?:you|we|they|he|she|people|to|and|who) read(?:s|ing)?\b(?! (?:your|his|her|the|my) (?:mind|lips|room|face))|^(?:so |just )?read\b|\breading (?:a|the|your|his|her|in)\b", "open book", {"open book", "newspaper", "glossy magazine", "love letter", "envelope"}),
+         "writes": (r"\b(?:you|we|they|he|she|people|to|and|who) (?:write|writes|wrote|writing)\b|^(?:so |just )?write\b", "pencil", {"pencil", "pen", "quill pen"}),
+         "stirs": (r"\b(?:you|we|they|he|she|people|to|and|who) (?:stir|stirs|stirred|cook|cooks|cooked|fry|fries|fried)\b|^(?:so |just )?(?:stir|fry)\b", "frying pan", {"frying pan", "soup ladle", "spoon", "cooking pot"})}
+# What one sits or lies on. He sat down in the air beside the couch.
+SEATS = {"couch and lamp", "bed", "hospital bed", "chair", "bench", "stool", "throne", "toilet", "hammock", "dentist chair", "swing"}
+SITS = re.compile(r"\b(?:sit|sits|sat|sitting|sink|sinks|sank|slump|slumps|plop|plops) (?:\w+ ){0,2}(?:on|in|into|onto)\b", re.I)
+LIES = re.compile(r"\b(?:you|we|they|he|she|people|to|and|who|just) (?:lie|lies|lay|lying|sleep|sleeps|slept|nap|naps|doze|dozes|rest|rests|fall asleep|falls asleep) (?:\w+ ){0,2}(?:on|in|into)\b|\b(?:lying|sleeping) (?:on|in) (?:the|your|a|his|her)\b", re.I)
+
+
+def hand(say, own=()):
+    """What a hand does in a line, and with what: ("drinks", "glass of water"), or ("", "")."""
+    if art.subjects(say) or any(alive(n) for n in own):  # A camel holds no glass.
+        return "", ""
+    found = [(m.start(), does, usual, may) for does, (words, usual, may) in HANDS.items() if (m := re.search(words, say, re.I)) and not storyboard.NOT.search(re.split(r"[.,;:?!]", say[:m.start()])[-1])]
+    return next(((does, next((n for n in own if n in may), usual)) for _, does, usual, may in sorted(found, key=lambda f: f[0])), ("", ""))
+
+
+def seat(say, thing):
+    """Whether somebody sits ("sits") or lies ("lies") on the thing of a line, or ""."""
+    return "" if thing not in SEATS else "lies" if thing in ("bed", "hospital bed", "couch and lamp", "hammock", "bench") and LIES.search(say) else "sits" if SITS.search(say) else ""
+
+
 def tic(say):
     """What a body does in a line: it sneezes, yawns, shivers. "" if the line tells of none, or of an animal that does it."""
     found = sorted((m.start(), act) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
@@ -1573,6 +1600,10 @@ class Film(cartoon.Cartoon):
             shot.update(thing="", also="", who=shot["who"] if shot["who"] != "nobody" else last or "you", does="stands" if shot["does"] in schemes.HELD or shot["who"] == "nobody" else shot["does"])
         if does := tic(say) or before and re.match(r"(?:you|he|she|they) (?:can't stop|do it again|keep)", say, re.I) and before["does"] in TICS and before["does"]:
             shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does, folk_does=does if shot.get("folk") and shot["folk"] != ["you"] else shot.get("folk_does", "stands"), feels=FACE.get(does, shot["feels"]))
+        elif (does := hand(say, own))[0] and not shot.get("folk") and shot["place"] not in INNER:
+            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], does=does[0], thing=does[1], also="", thing_does="sits", many=0)
+        if (on := next((n for n in own if seat(say, n)), "")) and not shot.get("folk"):
+            shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], thing=on, also="", thing_does="sits", many=0, on=seat(say, on), does="sleeps" if seat(say, on) == "lies" else "sits down")
         # What is seen gets its name written beside it the first time, if the line says that name.
         name = shorts.bare(line.get("show", ""))
         # A name stands beside the thing that has it, or beside the thing that it is a part of.

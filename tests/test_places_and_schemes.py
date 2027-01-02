@@ -120,6 +120,31 @@ class SchemesTest(unittest.TestCase):
                           ("Why does your dog sneeze?", ""), ("The muscle stretches like rubber.", ""), ("You never sleep.", ""), ("Your leg falls asleep.", ""), ("He wore a sweater.", ""), ("You start from scratch.", ""), ("The ground trembles.", "")):
             self.assertEqual(explain.tic(say), does, say)
 
+    def test_hands_and_seats(self):
+        """"So drink some water" had a glass on the floor, and "you lie on the couch" somebody who sat in the air beside it."""
+        for say, does, thing in (("So drink some water.", "drinks", "glass of water"), ("You read a newspaper.", "reads", "newspaper"), ("You check your phone at night.", "scrolls", "mobile phone"), ("You brush your teeth.", "brushes", "toothbrush"),
+                                 ("She writes to him.", "writes", "pencil"), ("You stir the soup.", "stirs", "frying pan"), ("A cold drink hits your mouth.", "", ""), ("Never drink sea water.", "", ""), ("A camel drinks for ten minutes.", "", ""),
+                                 ("Dogs can read your face.", "", ""), ("The sign reads stop.", "", "")):
+            own = list(dict.fromkeys(q[2] for q in explain.standing(say)))
+            self.assertEqual(explain.hand(say, own), (does, thing), say)
+        for say, thing, how in (("You lie on the couch.", "couch and lamp", "lies"), ("You sit on a chair for hours.", "chair", "sits"), ("You sleep in your bed.", "bed", "lies"), ("The chair breaks.", "chair", ""), ("You sit on a cake.", "cake", "")):
+            self.assertEqual(explain.seat(say, thing), how, say)
+        stage = Path(schemes.__file__).with_name("stage")
+        act, scheme, pixel = (stage.joinpath(f).read_text(encoding="utf-8") for f in ("act.js", "scheme.js", "scheme_pixel.js"))
+        self.assertEqual(set(explain.HANDS), set(schemes.HANDS))
+        for does in schemes.HELD:
+            for text in (act[:act.index("const actFrame") if "const actFrame" in act else 3000], scheme):
+                self.assertIn(f"'{does}'", text, does)
+        for does in schemes.HANDS:
+            self.assertRegex(act, rf"\b{does}\(p, t", does)
+            self.assertRegex(scheme, rf"\b{does}: \(\) =>", does)
+            self.assertRegex(pixel, rf"\b{does}: '", does)
+        for thing in explain.SEATS:
+            self.assertRegex(scheme[scheme.index("const SEAT = {"):], rf"(?:\b{thing}|'{thing}'): \[", thing)
+        for name, style in schemes.ALL.items():
+            shot = {"who": "you", "does": "sits down", "thing": "chair", "also": "", "on": "sits", "shout": "", "place": "office", "thing_does": "sits"}
+            self.assertTrue(all(style["scenes"][n].get("often") for n in schemes.choices(style, shot, "You sit on a chair.", ["x", "y"])), name)
+
     def test_a_neck_that_cracks_stays_whole(self):
         for say, event in (("You crack your neck.", [("shakes", "stiff neck")]), ("You sneeze, and your eyes snap shut.", []), ("Your hair falls out in the shower.", []), ("A bone breaks.", [("breaks", "bone")]), ("The egg cracks open.", [("cracks open", "egg")]),
                            ("The balloon pops.", [("explodes", "balloon")])):
