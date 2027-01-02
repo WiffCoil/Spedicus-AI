@@ -69,8 +69,16 @@ class PlacesTest(unittest.TestCase):
 
     def test_lines_lead_to_the_newer_places(self):
         for line, place in (("We go to the movies.", "cinema"), ("You go to the dentist.", "dentist"), ("The cowboy rides into town.", "wild west"), ("You jump into the pool.", "swimming pool"), ("You take the subway to work.", "subway station"),
-                            ("She skis down the ski slope.", "ski slope"), ("He plays games in the arcade.", "arcade"), ("The painter's studio is full of color.", "art studio"), ("You car pool with a friend.", "")):
+                            ("She skis down the ski slope.", "ski slope"), ("He plays games in the arcade.", "arcade"), ("The painter's studio is full of color.", "art studio"), ("You car pool with a friend.", ""),
+                            ("You walk into the circus.", "circus"), ("Ships wait in the harbor.", "harbor"), ("Workers stand in the factory.", "factory"), ("The thief sits in jail.", "police station"), ("You stop at a gas station.", "gas station"),
+                            ("The goalkeeper jumps.", "stadium"), ("You check into a hotel.", "hotel"), ("The toy store is closed.", "toy store"), ("In ancient Rome, people drank from lead cups.", "ancient city"), ("Tomatoes grow in a greenhouse.", "greenhouse"),
+                            ("You put your money in the bank.", "bank"), ("You sit on the river bank.", "")):
             self.assertEqual(explain.where(line), place, line)
+
+    def test_a_place_with_a_phrase_can_be_found(self):
+        for name, place in places.BOOK["places"].items():
+            if place.get("phrases"):
+                self.assertIn("words", place, f"{name} has phrases, but without words it is not offered")
 
     def test_films_choose_from_all_places(self):
         self.assertLessEqual(set(places.PLACES), set(explain.PLACES))

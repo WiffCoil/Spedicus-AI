@@ -120,7 +120,7 @@ def find(name, home=None, loose=True):
     return None
 
 
-NO_PROP = {"snow", "ice", "smoke", "steam", "wind", "breeze", "storm", "thunder", "lightning", "dust", "sand", "mud", "blood", "fumes", "skin", "throat", "waterfall", "tunnel"}  # An explainer shows them. In a story nobody carries them about.
+NO_PROP = {"snow", "ice", "smoke", "steam", "wind", "breeze", "storm", "thunder", "lightning", "dust", "sand", "mud", "blood", "fumes", "skin", "throat", "waterfall", "tunnel", "brick wall", "brick walls", "wall of bricks", "explosion", "explosions", "traffic jam", "crater"}  # An explainer shows them. In a story nobody carries them about.
 
 
 def heard(text, home=None):
