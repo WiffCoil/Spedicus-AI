@@ -442,9 +442,9 @@ class ExplainTests(Base):
         """He had no picture for a nose that runs, because lines so often name a nose in passing."""
         names = lambda say: [name for _, _, name in sorted(explain.standing(say))]
         for say, name in (("Why does your nose run?", "nose"), ("Your stomach growls.", "stomach"), ("Your foot falls asleep.", "foot"), ("When your throat is dry, you cough.", "throat"), ("So your hands shake.", "hand"),
-                          ("Your mouth waters.", "mouth"), ("Goosebumps rise on your skin.", "goosebumps")):
+                          ("Your mouth waters.", "mouth"), ("Cold air hits your throat.", "throat"), ("It dries out your nose.", "nose"), ("Goosebumps rise on your skin.", "goosebumps")):
             self.assertEqual(names(say)[0], name, say)
-        for say, name in (("Dust tickles your nose.", "nose"), ("You hold a fork in your hand.", "hand"), ("The foot of the mountain is cold.", "foot"), ("The hand cream is cold.", "hand"), ("Cold air hits your throat.", "throat")):
+        for say, name in (("Dust tickles your nose.", "nose"), ("You hold a fork in your hand.", "hand"), ("The foot of the mountain is cold.", "foot"), ("The hand cream is cold.", "hand")):
             self.assertNotIn(name, names(say), say)
         self.assertEqual([names(s) for s in ("The pirate rolls a barrel.", "A barrel of oil is heavy.", "An alien lands.", "She writes on the whiteboard.")], [["wooden barrel"], ["oil drum"], ["alien"], ["whiteboard"]])
 
@@ -946,7 +946,7 @@ class ExplainTests(Base):
         self.assertFalse(explain.alive("coin") or explain.alive(""))
 
     def test_things_are_found_by_what_people_call_them(self):
-        for text, thing in (("The turbine turns in the wind.", "wind turbine"), ("It plugs up your nose.", ""), ("You watch it fall.", ""), ("You water your plant every day.", "potted plant"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
+        for text, thing in (("The turbine turns in the wind.", "wind turbine"), ("It plugs up your nose.", "nose"), ("You watch it fall.", ""), ("You water your plant every day.", "potted plant"), ("cocoa beans", "beans"), ("Your car's tires", "automobile"), ("toilet paper", "roll of paper"),
                             ("copper wires", "wires"), ("It melts.", "")):
             self.assertEqual(explain.built(text), thing)
 

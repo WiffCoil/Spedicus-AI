@@ -90,7 +90,7 @@ class Wild(unittest.TestCase):
         for name in {*explain.PAINTED} - explain.PASSING:
             self.assertEqual(explain.built(name), name)
         self.assertIn("(job.painted || []).includes(name)", (STAGE / "scheme.js").read_text(encoding="utf-8"))  # Or a pirate ship is a steamship, and a cupcake a whole cake.
-        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "mittens", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": "", "A fire truck races past.": "fire truck", "Your pillow is wet.": "pillow", "You swing your foot.": "", "The iron is heavy.": "", "The fire goes out.": "fire"}.items():
+        for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "mittens", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "nose", "Get well soon.": "", "You will die.": "", "A fire truck races past.": "fire truck", "Your pillow is wet.": "pillow", "You swing your foot.": "", "The iron is heavy.": "", "The fire goes out.": "fire"}.items():
             self.assertEqual(explain.built(said), name, said)
 
     def test_the_parts_of_the_body_are_found_by_their_usual_names(self):
