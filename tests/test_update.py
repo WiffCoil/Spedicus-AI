@@ -28,6 +28,9 @@ ROOT = Path(__file__).resolve().parents[1]
 A, B, C, D = ("a" * 40, 1000), ("b" * 40, 2000), ("c" * 40, 3000), ("d" * 40, 4000)
 FILES = [ROOT / name for name in ("Spedicus.py", "Spedicus.cmd", "README.md")] + [
     p for p in (ROOT / "spedicus").rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+# Each test writes several versions of the whole program. A thousand pictures in each of them took Windows a quarter of an hour, so these copies have only a few.
+PICTURES = sorted((ROOT / "spedicus" / "agent" / "stage" / "real").glob("*.webp"))
+FILES = [p for p in FILES if p not in set(PICTURES[10:])]
 
 
 def spoiled(line):
