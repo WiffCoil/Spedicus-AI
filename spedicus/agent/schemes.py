@@ -46,7 +46,7 @@ TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpi
            "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn tick louse leech".split())
 CHILDREN = {"piglet", "kitten", "puppy", "puppie", "lamb", "duckling", "chick"}
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
-                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could enough nobody somebody anybody everybody anyone everyone want wants wanted got only met near later took take takes without".split())
+                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could enough nobody somebody anybody everybody anyone everyone want wants wanted got only met near later took take takes without thing things after before still board".split())
 
 
 def of(style):
