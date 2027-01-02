@@ -33,6 +33,8 @@ DOER = re.compile(r"^(?:(?:and|but|so|then|now|at night|at first|in the (?:morni
                   r"(?! (?:can |may |might |could |also |just |even )?(?:see|sees|know|knows|need|needs|have to|has to|think|thinks|say|says|said|thought|believed?|hear|feel|smell|are made|want)\b)", re.I)
 PEOPLE = set("people person persons man men woman women child children kid kids boy boys girl girls everybody everyone someone somebody nobody friend friends".split())
 BODY = ("sneezes", "coughs", "yawns", "shivers", "scratches", "sweats", "is dizzy", "blushes", "hiccups", "bites nails", "holds the belly", "feels sick", "has to go", "stretches", "sleeps")  # What a body does by itself. It is seen on somebody.
+VAGUE = re.compile(r"(?:ed|ing|ly)$|^(?:always|between|stays?|alive|catch(?:es)?|together|each|slips?|past|travels?|feels?|become|becomes|dries|sends?|ends?|says?|hear|hears|own|like|big|small|good|bad|great|more|less|much|many|several)$", re.I)  # Words that are poor labels.
+BUST = re.compile(r"\b(?:neck|head|face|forehead|chin|belly|back|nose|mouth|ear|eye|throat|hair|scalp|cheeks?|shoulder|knee|elbow|foot|hand|wrist|ankle|jaw bone|concussion|ponytail|braid)$")  # Nobody holds somebody else's head in both hands.
 HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thing is in a hand.
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
@@ -47,7 +49,7 @@ TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpi
            "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn tick louse leech".split())
 CHILDREN = {"piglet", "kitten", "puppy", "puppie", "lamb", "duckling", "chick"}
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
-                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could enough nobody somebody anybody everybody anyone everyone want wants wanted got only met near later took take takes without thing things after before still board".split())
+                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could enough nobody somebody anybody everybody anyone everyone want wants wanted got only met near later took take takes without thing things after before still board never let lets don't won't can't isn't hide hides hidden keep keeps put puts start starts stop stops come comes go goes went make makes made give gives find finds happen happens need needs use uses try tries sit sits stand stands close open turn turns".split())
 
 
 def of(style):
@@ -181,7 +183,9 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
         most = scheme["scenes"][name]["marks"]
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
-            words = marks([*words, *sorted((w for w in words_of(say) if about(w)), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
+            more = sorted((w for w in words_of(say) if about(w)), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), bool(VAGUE.search(w)), -len(w)))
+            sure_ = [w for w in more if named(w) and w.lower() not in {x.lower() for x in words}]
+            words = marks([*words, *(sure_ + [w for w in more if w not in sure_])[:min(most, max(len(sure_), 2 - len(words)))]], say, most)  # What names a thing, and else two words at most: "never" and "let" are no labels.
         shot.update(scene=name, marks=words)
         if shot["who"] != "nobody" and shot["does"] not in HELD and shot["thing"] and shot["thing"] not in HUGE and re.search(r"\bin (your|his|her|their|one|each|both|the) hands?\b", say, re.I):
             shot["does"] = "holds"  # "You wake up with a fork in your hand": no fork as tall as a man beside him.
@@ -189,7 +193,7 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
             hand, two = GRAB.search(say), shot["also"] and shot["also"] != shot["thing"] and shot["also"] in line.get("named", ())
             if hand and two and shot["thing"] in HUGE and shot["also"] not in HUGE:
                 shot.update(thing=shot["also"], also=shot["thing"])  # "You hold a griffin egg": the egg is in the hand.
-            elif shot["thing"] in HUGE or two and not hand and scheme["scenes"][name].get("both"):
+            elif shot["thing"] in HUGE or BUST.search(shot["thing"] or "") or two and not hand and scheme["scenes"][name].get("both"):
                 shot["does"] = "points"  # Nobody holds an ostrich in one hand, and what is held hides what stands beside it.
         if scheme["scenes"][name]["needs"] == "steps":  # A picture for each word.
             shot["shows"] = [named(w) for w in words]
