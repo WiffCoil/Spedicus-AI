@@ -324,7 +324,7 @@ RARE = {name.replace("_", " ") for name in re.findall(r"^    (\w+)\(\) \{", (Pat
 CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in RARE for call in (*filter(None, json.loads((realistic.READY / "also.json").read_text(encoding="utf-8")).get(name, "").split("; ")), name) if call not in PASSING}
 NO_ANIMAL = re.compile(r"(?<=\bin )hives\b|(?<=\braise a )toast\b|(?<=\braises a )toast\b|(?<=\bmake a )toast\b|\broof(?= of (?:your|the|his|her|my) mouths?\b)|(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
 SWUNG = re.compile(r"\b(?:swings?|swinging|swung|baseball|batters?|home runs?|(?:hits?|hitting) (?:the|a) ball|(?:grabs?|picks? up|holds?|raises?) (?:the|a|his|her|your) bat)\b", re.I)  # Then a bat is no animal.
-DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick home".split()}  # "You watch" is no wristwatch.
+DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick home trap".split()}  # "You watch" is no wristwatch.
 ACTING = {word: {".", *after.split()} for word, after in {"leaves": "a an the at for from you your him her them us it its no some spots marks traces stains behind home town early late without on to with only nothing every", "jams": "and when again up the",
                                                             "sticks": "to out together up in and around with like when"}.items()}  # Words that are a thing or a deed, and what follows the deed.
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little heavy of".split())
@@ -345,7 +345,7 @@ STATES = [(name, re.compile(rf"\b{words}\b")) for name, words in {
     "messy hair": r"(hair) (?:is|looks) (?:a mess|messy|tangled|wild)|(hair) (?:sticks|stands) out", "chapped lips": rf"(lips) (?:{IS} (?:dry|cracked|chapped)|crack|dry out)", "wilted flower": rf"(flowers?|roses?|tulips?) (?:wilts?|wilted|droops?|dies|die|{IS} dead)",
     "burnt toast": rf"(toast) (?:burns|burned|{IS} (?:burnt|burned|black))", "spilled coffee": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(coffee|tea)", "spilled milk": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(milk)",
     "broken glass": r"(?:the|a|your) (glass) (?:breaks|shatters|shattered|broke)", "icy road": r"(?:slip|slips|slipped|slide|slides|walk|walks|fall|falls) on (?:the |some )?(ice)", "fried egg": r"(?:fry|fries|fried|frying) (?:an |the |your |some |two )?(eggs?)", "boiled egg": r"(?:boil|boils|boiled|boiling) (?:an |the |your |some |two )?(eggs?)", "bottle message": r"(?:message|letter|note) in a (bottle)", "sliced onion": r"(?:slice|slices|sliced|chop|chops|chopped|dice|dices) (?:an |the |your |some )?(onions?)",
-    "empty wallet": r"(?:your|his|her|the|their|my) (wallet|pockets|purse) (?:is|are|was|were|gets?|stays?) empty", "teardrop": r"(?:a|the|your|his|her|their|those|salty) (tears?) (?:\w+ )?(?:roll|rolls|fall|falls|run|runs|stream|streams|drip|drips|wash|washes|come|comes)", "olive oil": r"(?:cook|cooks|cooked|fry|fries|fried) (?:\w+ ){0,3}(?:in|with) (?:hot |some |the )?(oil)", "cheese wheel": r"(?:press|presses|pressed|shape|shapes|shaped) (?:\w+ ){0,3}into (?:\w+ )?(wheels?)"}.items()]
+    "empty wallet": r"(?:your|his|her|the|their|my) (wallet|pockets|purse) (?:is|are|was|were|gets?|stays?) empty", "teardrop": r"(?:a|the|your|his|her|their|those|salty) (tears?) (?:\w+ )?(?:roll|rolls|fall|falls|run|runs|stream|streams|drip|drips|wash|washes|come|comes)", "olive oil": r"(?:cook|cooks|cooked|fry|fries|fried) (?:\w+ ){0,3}(?:in|with) (?:hot |some |the )?(oil)", "megaphone": r"(?:sound|sounds|sounded|raise|raises|raised) the (alarm)", "cheese wheel": r"(?:press|presses|pressed|shape|shapes|shaped) (?:\w+ ){0,3}into (?:\w+ )?(wheels?)"}.items()]
 
 
 # Places and people in whose name a thing stands, and nobody means the thing: "next door" is no door, and whoever is "in the house" does not see it from the garden.
@@ -414,7 +414,7 @@ def unseen(say, names, topic=()):
     gone = set()
     for name in filter(None, names):
         word = re.escape(one(shorts.bare(name).split()[-1]))
-        if re.search(rf"\b{word}(?:e?s)? (?:is|was|are|were) (?:missing|gone|not there|nowhere)\b", say, re.I):  # "Only the griffin was missing."
+        if re.search(rf"\b{word}(?:e?s)? (?:is|was|are|were) (?:missing|gone|not there|nowhere)\b|\b(?:has|have|had|is|are|was|were|got|with|need|needs) no (?:\w+ )?{word}(?:e?s)?\b", say, re.I) or word == "tooth" and re.search(r"\bno teeth\b", say, re.I):  # "Only the griffin was missing." "It has no claws."
             gone.add(name)
         elif name in topic and re.search(rf"\b{word} {re.escape(one(topic[name].split()[-1]))}", say, re.I) and len(re.findall(rf"\b{word}(?:e?s)?\b", say, re.I)) == 1:
             gone.add(name)  # In a film about a griffin egg, the egg is seen. The griffin has its own picture, when the film tells about it.
@@ -582,14 +582,15 @@ def seat(say, thing):
 
 def tic(say):
     """What a body does in a line: it sneezes, yawns, shivers. "" if the line tells of none, or of an animal that does it."""
-    found = sorted((m.start(), act) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
-    if not found or storyboard.NOT.search(re.split(r"[.,;:?!]", say[:found[0][0]])[-1]):
+    say = re.sub(r"\b(?:can't|cannot|can not|couldn't|could not|never|won't|don't) stops?\b", "keep", say, flags=re.I)  # "You can't stop crying."
+    found = sorted((m.start(), act, m[0]) for act, words in TICS.items() if (m := re.search(words, say, re.I)))
+    if not found or storyboard.NOT.search(re.split(r"[.,;:?!]", say[:found[0][0]])[-1] + found[0][2]):  # "And nobody cries."
         return ""
     if found[0][1] == "cries" and re.search(r"\b(?:baby|babies|newborns?)\b", say[:found[0][0] + 1], re.I):  # Then the baby is seen.
         return ""
     if len(found) > 1 and found[0][1] == "wakes up":  # "You wake up dizzy."
         found = found[1:]
-    return "" if re.search(r"\b(?:ground|earth|floor|house|walls?|windows?|building|mountain|volcano|engine|leaf|leaves|air)\b", say[:found[0][0]], re.I) or (art.subjects(say) or any(alive(q[2]) for q in standing(say))) and not role(say) and not re.search(r"\b(?:you|we|people|he|she|i|bites?|stings?)\b", say, re.I) else found[0][1]
+    return "" if re.search(r"\b(?:ground|earth|floor|house|walls?|windows?|building|mountain|volcano|engine|leaf|leaves|air)\b", re.split(r"[.,;:?!]", say[:found[0][0]])[-1], re.I) or (art.subjects(say) or any(alive(q[2]) for q in standing(say))) and not role(say) and not re.search(r"\b(?:you|we|people|he|she|i|bites?|stings?)\b", say, re.I) else found[0][1]
 
 
 def crowd(say, who="nobody"):

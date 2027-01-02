@@ -126,7 +126,7 @@ class SchemesTest(unittest.TestCase):
                                  ("You take a photo.", "takes a photo", "camera"), ("You blow out the candles.", "blows on", "candle"), ("You type on your laptop.", "types", "laptop"), ("You cut class.", "", ""), ("You cut your finger.", "", ""), ("Your dog eats a sock.", "", ""), ("You never eat pizza.", "", ""), ("What type of pizza do you like?", "", "")):
             self.assertEqual(explain.hand(say, [q[2] for q in explain.standing(say)]), (does, thing), say)
         for say, does in (("Why do onions make you cry?", "cries"), ("You burst into tears.", "cries"), ("You clap your hands.", "claps"), ("You shake your head.", "shakes the head"), ("You take a deep breath.", "breathes"), ("You whisper to your friend.", "whispers"), ("You rub your eyes.", "rubs the eyes"),
-                          ("You look up at the stars.", "looks up"), ("You look up the answer.", ""), ("The baby is crying.", "")):
+                          ("You look up at the stars.", "looks up"), ("You look up the answer.", ""), ("The baby is crying.", ""), ("Then you eat your soup, and nobody cries.", ""), ("You can't stop crying.", "cries"), ("And open a window, and take a deep breath.", "breathes"), ("You don't cry.", "")):
             self.assertEqual(explain.tic(say), does, say)
         for say, does in (("You walk a few steps.", "walks"), ("You jump into the pool.", "jumps"), ("You slip on a banana peel.", "falls"), ("He runs down the stairs.", "runs"), ("You climb a tree.", "climbs"), ("You run out of milk.", ""), ("You jump to conclusions.", ""), ("You fall in love.", ""), ("Your heart jumps.", ""),
                           ("You see a dog walk by.", ""), ("You press the button.", "points"), ("You don't walk there.", "")):
@@ -134,8 +134,12 @@ class SchemesTest(unittest.TestCase):
 
     def test_nobody_means_the_door_of_next_door(self):
         for say, things in (("The bees live next door.", ["honeybee"]), ("He flies home for dinner.", []), ("A burglar is in the house.", []), ("You build a house.", ["house building"]), ("The lock keeper opens the gate.", ["wooden gate"]), ("Two arms slide under you.", []), ("You slip on the ice.", ["icy road"]), ("You fry an egg.", ["fried egg"]), ("You find a message in a bottle.", ["bottle message"]),
-                            ("Your pockets are empty.", ["empty wallet"]), ("You raise a toast.", []), ("A tear rolls down your cheek.", ["teardrop"]), ("You tear the paper up.", ["torn paper"])):
+                            ("Your pockets are empty.", ["empty wallet"]), ("You raise a toast.", []), ("So it keeps a trap inside.", ["mousetrap"]), ("Your skin traps the heat.", ["skin"]), ("A tear rolls down your cheek.", ["teardrop"]), ("You tear the paper up.", ["torn paper"])):
             self.assertEqual([q[2] for q in explain.standing(say)], things, say)
+
+    def test_what_is_not_there_is_not_shown(self):
+        self.assertEqual(explain.unseen("An onion grows in the ground, and it has no teeth.", ["onion", "tooth"]), {"tooth"})
+        self.assertEqual(explain.unseen("A snake has no legs, and a big mouth.", ["snake", "mouth"]), set())
 
     def test_hands_and_seats(self):
         """"So drink some water" had a glass on the floor, and "you lie on the couch" somebody who sat in the air beside it."""
