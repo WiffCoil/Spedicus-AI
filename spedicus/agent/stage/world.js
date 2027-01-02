@@ -551,7 +551,7 @@ const WORLD = {
     // An artery along the ground, cut open, with the blood running in it.
     w_put(mesh(new THREE.CylinderGeometry(.36, .36, 9, 40, 1, true, 1.35, 4.2), flesh(3, '#a8403c', '#5c1418', [6, 1]), {at: [0, .36, -1.35], turn: [0, 0, 1.5708]}), mesh(new THREE.CylinderGeometry(.31, .31, 9, 40, 1, true, 1.35, 4.2), '#7a1f24', {both: 1, at: [0, .36, -1.35], turn: [0, 0, 1.5708], rough: .3})); { const a0 = 1.35, a1 = 1.35 + 4.2; w_put([a0, a1].map(a => { const y = .36 + Math.sin(a) * .335, z = -1.35 + Math.cos(a) * .335; return can(.032, .032, 9, '#c9807c', {at: [0, y, z], turn: [0, 0, 1.5708], rough: .4}); })); }
     for (let i = 0; i < 20; i++) { const w = i % 7 == 4, c = w ? ball(.1, '#e9dfd0', {bumpy: .006, rough: .7}) : lathe([[0, .012], [.05, .016], [.085, .042], [.11, .036], [.12, 0], [.11, -.036], [.085, -.042], [.05, -.016], [0, -.012]], '#b5282a', {rough: .35}); if (!w) c.scale.setScalar(.85); w_put(c); w_move(T => { c.position.set((T * .75 + i * .31) % 6.2 - 3.1, .34 + Math.sin(i * 2.6 + T) * .13, -1.2 + Math.cos(i * 1.7) * .1); c.rotation.set(T * 1.3 + i, i, T + i * 2); }); }
-    w_light(0, 2.4, 1.6, '#ffc9b4', o.night ? 6 : 2.5); return w_done({stand: [-.5, 0], thing: [.55, 0, 0], cam: {at: [.3, 1.95, 6.3], look: [.06, 1.4, -.8]}});
+    if (o.set) b_pieces(o.set); w_light(0, 2.4, 1.6, '#ffc9b4', o.night ? 6 : 2.5); return w_done({stand: [-.5, 0], thing: [.55, 0, 0], cam: {at: [.3, 1.95, 6.3], look: [.06, 1.4, -.8]}});
   },
   nowhere(o) {
     // A photo studio: one sheet of paper that bends up behind the actors, and dust in the light.

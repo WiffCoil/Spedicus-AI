@@ -52,7 +52,7 @@ class PlacesTest(unittest.TestCase):
 
     def test_the_sea_and_space_are_furnished_and_keep_their_own_picture(self):
         """They were nearly empty in most art styles, and a car had no seats."""
-        for place in ("sea", "space", "car", "bus"):
+        for place in ("sea", "space", "car", "bus", "cave", "inside the body", "under the ground", "inside a machine"):
             for seed in range(4):
                 plan = places.plan(place, seed, None, (), ())
                 self.assertEqual(plan["own"], 1, place)

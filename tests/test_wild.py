@@ -93,6 +93,13 @@ class Wild(unittest.TestCase):
         for said, name in {"She plays the violin.": "violin", "You put on your mittens.": "glove", "The red blood cells carry oxygen.": "blood cell", "It smells, so you hold your nose.": "", "Get well soon.": "", "You will die.": "", "A fire truck races past.": "fire truck", "Your pillow is wet.": "pillow", "You swing your foot.": "", "The iron is heavy.": "", "The fire goes out.": "fire"}.items():
             self.assertEqual(explain.built(said), name, said)
 
+    def test_the_parts_of_the_body_are_found_by_their_usual_names(self):
+        for said, name in {"Your veins get wider.": "blood vessel", "White blood cells rush in.": "white blood cell", "Bacteria love sugar.": "bacteria", "Your sweat glands open.": "skin", "You have a cavity.": "sick tooth", "The pipes freeze.": "pipes", "Your skin turns red.": "", "The cells divide.": "body cell"}.items():
+            self.assertEqual(explain.built(said), name, said)
+
+    def test_a_thing_that_fills_its_picture_keeps_its_own_color(self):
+        self.assertIn("It lost all its green", (STAGE / "solid.js").read_text(encoding="utf-8"))
+
     def test_the_clear_corners_of_a_picture_are_cut_off(self):
         js = (STAGE / "scheme.js").read_text(encoding="utf-8")
         self.assertIn("return {w: W1, h: H1, k,", js)
