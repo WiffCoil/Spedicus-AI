@@ -314,6 +314,19 @@ class SchemesTest(unittest.TestCase):
             can = schemes.choices(scheme, dict(SHOT, who="kid", thing="brain"), say, ["x"], None, False, True)
             self.assertFalse([n for n in can if scheme["scenes"][n]["needs"] == "trouble"], name)
 
+    def test_who_is_named_comes_in_their_own_clothes(self):
+        """A dentist, a pilot and a clown were nobody, and a Roman wore the helmet of a firefighter."""
+        for said, who in {"The cowboy rides away.": "cowboy", "Vikings sailed here.": "viking", "A ninja hides.": "ninja", "The clown cries.": "clown", "A spy listens.": "detective", "The pilot lands.": "pilot", "The bride runs.": "bride", "A diver goes down.": "diver",
+                          "The samurai bows.": "samurai", "Santa Claus eats cookies.": "santa", "The Romans built it.": "roman", "An artist paints.": "artist", "Hikers get lost.": "explorer", "Cavemen had fire.": "caveman", "The prisoner digs.": "prisoner", "The waiter trips.": "waiter",
+                          "A ballerina spins.": "dancer", "A dentist looks.": "doctor", "The plumber comes.": "worker", "An old man sits down.": "grandpa", "A pilot light burns.": "", "The Roman Empire fell.": "", "A clown fish hides.": ""}.items():
+            self.assertEqual(explain.role(said), who, said)
+        drawn, pixels, solid = ((STAGE / f).read_text(encoding="utf-8") for f in ("scheme.js", "scheme_pixel.js", "solid.js"))
+        for role in ("viking", "ninja", "clown", "detective", "pilot", "bride", "nun", "diver", "samurai", "santa", "roman", "artist", "explorer", "caveman", "prisoner"):
+            self.assertEqual(explain.CREW[role]["gear"], role)
+            self.assertIn(f"{role}: [[", drawn)
+            self.assertIn(f"{role}: () =>", pixels)
+            self.assertIn(f"{role}: () =>", solid)
+
     def test_every_role_has_its_own_headgear_in_every_style(self):
         code = (STAGE / "scheme.js").read_text(encoding="utf-8")
         for gear in ("knight", "space", "doctor", "goggles", "soldier", "sailor", "judge", "pirate", "police", "fire", "wizard", "crown", "chef"):

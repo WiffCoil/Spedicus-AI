@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from spedicus.agent import explain, realistic, silent
+from spedicus.agent import art, explain, realistic, schemes, silent
 
 STAGE = Path(silent.__file__).with_name("stage")
 
@@ -102,6 +102,49 @@ class Wild(unittest.TestCase):
         for line, name in (("Snow falls on the roof.", "snow pile"), ("The snowman melts.", "snowman"), ("Lightning hits the tree.", "lightning bolt"), ("Steam rises from the pot.", "steam"), ("Blood rushes to your face.", "blood cell"),
                            ("Ice floats on water.", "ice cube"), ("You drink water.", "glass of water"), ("You eat a bag of chips.", "bag of chips"), ("Sugar rots your teeth.", "sugar cubes")):
             self.assertEqual(explain.built(line), name, line)
+
+    def test_who_falls_over_stays_down_until_it_gets_up(self):
+        """An opossum that played dead fell out of the sky, and then stood there with its eyes open for the whole film."""
+        down, told = set(), []
+        for say in ("A coyote runs at an opossum, and the opossum drops dead.", "Its tongue hangs out.", "It is slow, and it has small teeth.", "The coyote sniffs it.", "So the coyote walks away into the forest.", "It gets up, and it eats an apple.", "It is happy."):
+            seen, down = explain.lying(say, "opossum", down)
+            told.append(seen.get("opossum"))
+        self.assertEqual(told, [["falls", "drops"], ["lies", ""], None, ["lies", ""], ["lies", ""], ["rises", "gets"], None])
+        for say in ("You faint when you see blood.", "The cat falls from the roof.", "The opossum does not play dead.", "The tower falls over."):
+            self.assertEqual(explain.lying(say, "tower" if "tower" in say else "opossum", set()), ({}, set()), say)
+        shots = [{"thing": "opossum", "also": "", "thing_does": "falls"}, {"thing": "coyote", "also": "opossum", "thing_does": "runs"}, {"thing": "red apple", "also": "", "thing_does": "sits"}]
+        explain.Film.down(type("Film", (), {"star": "opossum"})(), shots, [{"say": "The opossum drops dead."}, {"say": "The coyote sniffs it."}, {"say": "An apple lies there."}])
+        self.assertEqual([(s["thing_does"], s.get("down")) for s in shots], [("sits", {"opossum": ["falls", "drops"]}), ("runs", {"opossum": ["lies", ""]}), ("sits", None)])
+
+    def test_animals_have_their_sizes_beside_each_other(self):
+        """A coyote was as small as the opossum it hunted, and the apple bigger than both."""
+        small = lambda a, b: (sorted(schemes.scales(a, b).items()) or [("", 1)])[0]
+        self.assertEqual([small("coyote", "opossum")[0], small("red apple", "opossum")[0], small("mouse", "cat")[0], small("elephant", "lion")[0], small("horse", "cow")[0]], ["opossum", "red apple", "mouse", "lion", ""])
+        self.assertLess(small("elephant", "mouse")[1], small("cat", "mouse")[1])
+        self.assertLess(small("opossum", "red apple")[1], .5)
+        for name in schemes.BEASTS:
+            self.assertTrue(explain.beast(name) or art.by_name(name), name)
+
+    def test_it_is_the_animal_of_the_film(self):
+        """"Its tongue hangs out" showed the tongue of a man, and "it eats an apple" a man who eats."""
+        own = lambda say: list(dict.fromkeys(q[2] for q in explain.standing(say)))
+        for star, said, seen, move in (("opossum", "Its tongue hangs out.", ("opossum", ""), ""), ("opossum", "The coyote sniffs it.", ("coyote", "opossum"), "shakes"), ("opossum", "It gets up, and it eats an apple.", ("opossum", "red apple"), ""),
+                                       ("opossum", "It drops dead.", ("opossum", ""), "falls"), ("elephant", "The elephant lifts its trunk.", ("elephant", ""), ""), ("opossum", "The elephant lifts its trunk.", None, ""), ("onion", "It makes you cry.", None, ""), ("opossum", "It bites you.", None, "")):
+            self.assertEqual((explain.its(said, star, own(said)), explain.moves(said)), (seen, move), said)
+
+        class Film:
+            star, exact = "opossum", explain.Film.exact
+        shot = explain.Film.hands(Film(), [{"who": "you", "folk": [], "does": "eats", "thing": "red apple", "also": "", "place": "forest", "thing_does": "sits", "many": 0, "size": "big"}], [{"say": "It gets up, and it eats an apple."}])[0]
+        self.assertEqual((shot["who"], shot["thing"], shot["also"]), ("nobody", "opossum", "red apple"))
+
+    def test_little_words_bring_no_picture(self):
+        """One toe and two toes were looked up as "to", so that a foot came whenever somebody went to school."""
+        for said in "to do go be he we me my no so it is in on at by of or if as us am up the and you his her was are for not but all one our out day get has him how new now old see two who did its say she too use that with have this will from".split():
+            self.assertEqual(explain.standing(f"They went {said} there."), [], said)
+
+    def test_what_a_part_or_a_state_is(self):
+        for said, name in {"Your toes curl.": "toes", "The sole of your foot tickles.": "foot sole", "Your hair is wet.": "wet hair", "The crater of a volcano glows.": "volcano crater", "You eat ramen.": "ramen", "The observatory opens at night.": "observatory"}.items():
+            self.assertEqual(explain.standing(said)[0][2], name, said)
 
     def test_a_word_with_two_meanings_brings_the_right_one(self):
         for line, name in (("You swing the bat.", "baseball bat"), ("A bat flies out of the cave.", "bat"), ("The train leaves the station.", "steam locomotive"), ("The leaves turn red.", "fallen leaf"), ("You chew gum.", "chewing gum"),

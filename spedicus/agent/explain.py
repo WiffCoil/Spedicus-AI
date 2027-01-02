@@ -18,11 +18,16 @@ WORKERS = ["farmer", "worker", "scientist", "cook", "king"]
 PEOPLE = [*cartoon.PEOPLE[:-1], *WORKERS, "nobody"]
 # Who can be named in a line, one of them and several of them. The looks of most are in stage/people.js, the others come with the film.
 ROLES = {"musician": ("musician|drummer|singer|fiddler", "musicians|a band|the band"), "friend": ("neighbou?r|villager|visitor|passenger", ""), "judge": ("judge", "judges in"), "queen": ("queen|empress|princess|daughter of the king", "queens"), "king": ("king|czar|tsar|emperor|sultan", "kings|emperors|nobles"),
-         "knight": ("knight|hero|warrior", "knights|heroes|warriors"), "doctor": ("doctor|physician|surgeon|nurse", "doctors|physicians|surgeons|nurses"),
+         "knight": ("knight|hero|warrior", "knights|heroes|warriors"), "doctor": ("doctor|physician|surgeon|nurse|dentist|paramedic", "doctors|physicians|surgeons|nurses|dentists|paramedics"),
          "sailor": ("sailor|captain|fisherman", "sailors|fishermen"), "soldier": ("soldier|general", "soldiers|the army"), "burglar": ("thief|robber|burglar|smuggler", "thieves|robbers|burglars|smugglers"),
          "monk": ("monk|priest|bishop", "monks|priests|bishops"), "teacher": ("teacher|professor", "teachers|professors"), "police officer": ("police officer|policeman|cop", "police officers|the police"),
-         "scientist": ("scientist|researcher|engineer|inventor|chemist|expert", "scientists|researchers|engineers|inventors|chemists|experts"), "farmer": ("farmer", "farmers"), "pirate": ("pirate", "pirates"),
-         "astronaut": ("astronaut", "astronauts"), "firefighter": ("firefighter|fireman", "firefighters|firemen"), "cook": ("cook|chef|baker", "chefs|bakers"), "worker": ("worker|builder|miner", "workers|builders|miners"),
+         "scientist": ("scientist|researcher|engineer|inventor|chemist|expert", "scientists|researchers|engineers|inventors|chemists|experts"), "farmer": ("farmer|gardener", "farmers|gardeners"), "pirate": ("pirate", "pirates"),
+         "astronaut": ("astronaut", "astronauts"), "firefighter": ("firefighter|fireman", "firefighters|firemen"), "cook": ("cook|chef|baker|butcher", "chefs|bakers|butchers"), "worker": ("worker|builder|miner|plumber|electrician|carpenter|mechanic|janitor", "workers|builders|miners|plumbers|electricians|carpenters|mechanics"),
+         "cowboy": ("cowboy|cowgirl|sheriff", "cowboys"), "viking": ("viking(?! ship)", "vikings"), "ninja": ("ninja", "ninjas"), "clown": ("clown(?! ?fish)|jester", "clowns"), "detective": ("detective|spy|secret agent", "detectives|spies"), "pilot": ("pilot(?! light| episode| whale| study)", "pilots"),
+         "bride": ("bride", "brides"), "nun": ("nun", "nuns"), "diver": ("diver", "divers"), "samurai": ("samurai", ""), "santa": ("santa", "santa(?: claus)?"), "roman": ("gladiator|centurion|roman (?:soldier|general|emperor)", "the romans|gladiators|roman soldiers"), "artist": ("artist|sculptor", "artists"),
+         "explorer": ("explorer|hiker|tourist|camper|archaeologist", "explorers|hikers|tourists|campers|archaeologists"), "caveman": ("caveman|neanderthal", "cavemen|neanderthals"), "prisoner": ("prisoner|convict", "prisoners|inmates"),
+         "waiter": ("waiter|waitress|bartender|barista|barber|hairdresser|cashier|shopkeeper", "waiters|waitresses|barbers|hairdressers"), "dancer": ("dancer|ballerina", "ballerinas"), "student": ("student|teenager", "students|teenagers"), "athlete": ("athlete|runner(?!-?up| up)|swimmer|cyclist|surfer|boxer(?! shorts| dog)|sprinter", "athletes|runners|swimmers|cyclists|surfers|boxers(?! shorts)|sprinters"),
+         "superhero": ("superhero", "superheroes"), "grandpa": ("old man|grandpa|grandfather", ""), "grandma": ("old woman|old lady|grandma|grandmother", ""), "boss": ("boss|lawyer|manager|mayor|businessman", "lawyers|managers|businessmen"),
          "wizard": ("wizard|magician", "wizards|magicians"), "mom": ("woman who|woman began|woman started|woman asked", ""), "kid": ("child|kid|boy|girl", "children|kids")}
 MANY = {who: many or "-" for who, (_, many) in ROLES.items()}
 ROLES = {who: re.compile(rf"\b(?:an?|the|one|his|her|their|some|this|that|another|every|called|named) (?:\w+ )?(?:{one_})\b" + (rf"|\b(?:{many})\b" if many else ""), re.I) for who, (one_, many) in ROLES.items()}
@@ -30,7 +35,26 @@ CREW = {"musician": {"age": "adult", "build": "slim", "hair": "#8a4a22", "cut": 
         "judge": {"gear": "judge", "age": "old", "build": "round", "hair": "#e9e7ef", "cut": "curly", "top": "#2b2b38", "top2": "#c23a3a", "legs": "#2a2d40", "shoe": "#1c1c28", "wear": "robe", "extras": ["specs", "wrinkles"]},
         "sailor": {"gear": "sailor", "age": "adult", "build": "broad", "hair": "#8a4a22", "cut": "short", "hat": "beanie", "top": "#2f5f9a", "top2": "#f4f1e8", "legs": "#e9e2d0", "shoe": "#4a3428", "wear": "sweater", "extras": ["beard"]},
         "soldier": {"gear": "soldier", "age": "adult", "build": "broad", "hair": "#3a2a22", "cut": "short", "hat": "beanie", "top": "#6f7a4a", "top2": "#4f5a34", "legs": "#5f6a40", "shoe": "#3a2a1c", "wear": "uniform"},
-        "monk": {"age": "adult", "build": "round", "hair": "#6b4a2f", "cut": "bald", "top": "#7a5236", "top2": "#c9a86a", "legs": "#5a3b22", "shoe": "#4a3428", "wear": "robe"}}
+        "monk": {"age": "adult", "build": "round", "hair": "#6b4a2f", "cut": "bald", "top": "#7a5236", "top2": "#c9a86a", "legs": "#5a3b22", "shoe": "#4a3428", "wear": "robe"},
+        "cowboy": {"age": "adult", "build": "slim", "hair": "#8a5a2a", "cut": "short", "hat": "cowboy", "top": "#b5482f", "top2": "#7d4c26", "legs": "#3f5f8f", "shoe": "#5a3418", "wear": "shirt", "extras": ["scarf", "mustache"]},
+        "viking": {"gear": "viking", "age": "adult", "build": "broad", "hair": "#c9652a", "cut": "braids", "hat": "beanie", "top": "#6f5a3c", "top2": "#8f9aa6", "legs": "#4a3a2e", "shoe": "#3a2a1c", "wear": "sweater", "extras": ["beard"]},
+        "ninja": {"gear": "ninja", "age": "adult", "build": "slim", "hair": "#1c1c28", "cut": "short", "hat": "beanie", "top": "#2a2c3a", "top2": "#c8332b", "legs": "#23242f", "shoe": "#1c1c28", "wear": "robe"},
+        "clown": {"gear": "clown", "age": "adult", "build": "round", "hair": "#ff7a1f", "skin": "#fbeee2", "cut": "curly", "hat": "party", "top": "#ffd83b", "top2": "#e8432e", "legs": "#3f7fc4", "shoe": "#e8332b", "wear": "overalls", "extras": ["bow"]},
+        "detective": {"gear": "detective", "age": "adult", "build": "average", "hair": "#3a2a22", "cut": "side", "hat": "cowboy", "top": "#b99a6a", "top2": "#8a6f48", "legs": "#4a4438", "shoe": "#33251f", "wear": "coat", "extras": ["tie"]},
+        "pilot": {"gear": "pilot", "age": "adult", "build": "average", "hair": "#2b2330", "skin": "#c98a5c", "cut": "short", "hat": "police", "top": "#22304f", "top2": "#ffd24a", "legs": "#22304f", "shoe": "#1c1c28", "wear": "uniform", "extras": ["tie", "badge"]},
+        "bride": {"gear": "bride", "age": "adult", "build": "slim", "hair": "#6b4a2f", "cut": "long", "top": "#fbf9ff", "top2": "#e6dff2", "legs": "#f4f1fa", "shoe": "#fdfdfd", "wear": "dress", "extras": ["lash", "earrings"]},
+        "nun": {"gear": "nun", "age": "adult", "build": "average", "hair": "#2a2c3a", "cut": "short", "hat": "beanie", "top": "#2a2c3a", "top2": "#fbfaf5", "legs": "#23242f", "shoe": "#1c1c28", "wear": "robe"},
+        "diver": {"gear": "diver", "age": "adult", "build": "slim", "hair": "#25303f", "cut": "short", "hat": "beanie", "top": "#25303f", "top2": "#ff8a1f", "legs": "#25303f", "shoe": "#ff8a1f", "wear": "sport"},
+        "samurai": {"gear": "samurai", "age": "adult", "build": "broad", "hair": "#1c1c28", "cut": "short", "hat": "beanie", "top": "#a92a1c", "top2": "#2b2b38", "legs": "#33363f", "shoe": "#1c1c28", "wear": "robe", "extras": ["mustache"]},
+        "santa": {"gear": "santa", "age": "old", "build": "round", "hair": "#f4f1e8", "cut": "long", "hat": "beanie", "top": "#d9342b", "top2": "#fbfaf5", "legs": "#c02a22", "shoe": "#1c1c28", "wear": "coat", "extras": ["beard"]},
+        "roman": {"gear": "roman", "age": "adult", "build": "broad", "hair": "#3a2a22", "cut": "short", "hat": "fire", "top": "#c8332b", "top2": "#d3a24a", "legs": "#c98a5c", "shoe": "#7a4a26", "wear": "robe"},
+        "artist": {"gear": "artist", "age": "adult", "build": "slim", "hair": "#8a3b1e", "cut": "bob", "hat": "beanie", "top": "#fbfaf5", "top2": "#4fb0b8", "legs": "#2f3550", "shoe": "#1c1c28", "wear": "apron", "extras": ["scarf"]},
+        "explorer": {"gear": "explorer", "age": "adult", "build": "average", "hair": "#a8622a", "cut": "ponytail", "hat": "cowboy", "top": "#c9a86a", "top2": "#8a6a3a", "legs": "#7a6a48", "shoe": "#5a3b22", "wear": "shirt", "extras": ["scarf"]},
+        "caveman": {"gear": "caveman", "age": "adult", "build": "broad", "hair": "#4a2f1e", "skin": "#d09a6c", "cut": "spiky", "top": "#a8743a", "top2": "#7a5026", "legs": "#a8743a", "shoe": "#d09a6c", "wear": "robe", "extras": ["beard"]},
+        "prisoner": {"gear": "prisoner", "age": "adult", "build": "average", "hair": "#3a2a22", "cut": "short", "hat": "beanie", "top": "#ff8a1f", "top2": "#d96a08", "legs": "#ff8a1f", "shoe": "#33363f", "wear": "overalls"},
+        "waiter": {"age": "adult", "build": "slim", "hair": "#2b2330", "cut": "side", "top": "#33363f", "top2": "#f4f1e8", "legs": "#23242f", "shoe": "#1c1c28", "wear": "apron", "extras": ["bow", "mustache"]},
+        "dancer": {"age": "adult", "build": "slim", "hair": "#3a2a22", "skin": "#8f5a3c", "cut": "bun", "top": "#ff9fbf", "top2": "#f5d3e2", "legs": "#fbe3ec", "shoe": "#ff7fa8", "wear": "dress", "extras": ["lash"]},
+        "student": {"age": "teen", "build": "slim", "hair": "#2b2330", "skin": "#e0a878", "cut": "side", "top": "#7a5fd0", "top2": "#5a44a8", "legs": "#3f4f7a", "shoe": "#fdfdfd", "wear": "hoodie", "extras": ["freckles"]}}
 # What makes no sense when it is true: things that hug, talk or chase somebody.
 SILLY = {"chases", "hits", "talks", "swallows", "climbs on", "opens the door", "knocks at the door", "grabs", "hides behind", "follows",
          "sits in your chair", "waves", "stinks"}
@@ -241,7 +265,7 @@ SUBJECT = re.compile(r"\W*(?:(?:so|then|now|but|and|because|when|if) )*(?:the|yo
 BUILT = json.loads((Path(__file__).with_name("stage") / "things.json").read_text(encoding="utf-8"))
 
 
-ODD = {"leaves": "leaf", "knives": "knife", "teeth": "tooth", "axes": "axe", "mice": "mous", "loaves": "loaf", "wolves": "wolf"}
+ODD = {"toes": "toe", "leaves": "leaf", "knives": "knife", "teeth": "tooth", "axes": "axe", "mice": "mous", "loaves": "loaf", "wolves": "wolf"}
 
 
 # "Lions and eagles don't lay eggs": who, how it is denied, and what. A pronoun says nothing by itself, and "the egg" is one that only this film knows.
@@ -327,7 +351,7 @@ CALLED |= {tuple(one(w) for w in shorts.bare(call).split()): name for name in {n
            if call and call not in {*PASSING, "beast", "creature", "ram", "ewe", "puffer", "undead", "dragon face", "unicorn face", "lamb", "doe"} and tuple(one(w) for w in shorts.bare(call).split()) not in CALLED}
 NO_ANIMAL = re.compile(r"(?<=\bin )hives\b|\b(?:python(?= (?:programs?|code|scripts?|library|developers?)\b)|bugs?(?= in (?:the|your|a|this|my) (?:code|programs?|software|games?|apps?|system)\b)|(?:bulls?|bears?)(?= markets?\b)|stag(?= (?:party|night|do)\b)|falcon(?= (?:rockets?|heavy|nine|9)\b)|raptors?(?= engines?\b))|(?<=\bdrive a )jaguar\b|(?<=\bdrives a )jaguar\b|(?<=\braise a )toast\b|(?<=\braises a )toast\b|(?<=\bmake a )toast\b|\broof(?= of (?:your|the|his|her|my) mouths?\b)|(?:(?<=\bin )|(?<=\bin a )|(?<=\bin the )|(?<=\bin an old )|(?<=\bin their )|(?<=\binto )|(?<=\binto a )|(?<=\binto the )|(?<=\binto an old )|(?<=\binto their )|(?<=\binside )|(?<=\binside a )|(?<=\binside the )|(?<=\binside an old )|(?<=\binside their )|(?<=\bto )|(?<=\bto a )|(?<=\bto the )|(?<=\bto an old )|(?<=\bto their )|(?<=\bat )|(?<=\bat a )|(?<=\bat the )|(?<=\bat an old )|(?<=\bat their ))(?:church|cathedral|chapel)\b|\b(?:fairy(?= ?tales?\b)|fairy(?= (?:lights?|floss|dust)\b)|flea(?= markets?\b)|witch(?= hunts?\b)|crow(?:'?s)?(?= (?:feet|bars?|nest)\b)|wasp(?= waists?\b)|troll(?= (?:posts?|comments?|accounts?)\b)|(?<!the )(?<!of )leaves(?= (?:the|an?|your?|its?|them|us|me|him|her|home|for|behind|no|only|nothing|marks?|early|late|without)\b)|ice(?= (?:age|hockey)\b)|sugar(?= (?:crash|rush|levels?)\b)|steam(?= engines?\b)|(?<!your )(?<!bleeding )gums|smok(?:es?|ed|ing)(?= (?:an?|cigarettes?|cigars?|too|every|for)\b)|sticks?(?= (?:to|out|up|together|around|in|on)\b)|cranes?(?= (?:fl(?:y|ies|ew)|stands? on|dances?|migrates?|nests?|(?:your|his|her|my|their) neck)\b)|(?<=\byour )temples?|stocking(?= (?:the|up)\b)|tires?(?= (?:of|out|you|us|them|me|him|her)\b)|logs?(?= (?:in|into|on|out|off)\b)|hail(?= (?:a|the|another) (?:cab|taxi)\b)|head (?=chef|teacher|coach|nurse|start|count|waiter|guard)|arms race|(?<=\btable )legs?\b|(?<=\bchair )legs?\b|(?<=\bwooden )legs?\b|(?<=\bpeg )legs?\b|(?:legs?|arms?|head)(?= of (?:the|a|an|my|our|this)\b))", re.I)  # No fairy is in a fairy tale.
 SWUNG = re.compile(r"\b(?:swings?|swinging|swung|baseball|batters?|home runs?|(?:hits?|hitting) (?:the|a) ball|(?:grabs?|picks? up|holds?|raises?) (?:the|a|his|her|your) bat)\b", re.I)  # Then a bat is no animal.
-DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick home trap".split()}  # "You watch" is no wristwatch.
+DOES = {one(w) for w in "watch saw pick lock drum rock cooking fire key bowling ship box shower toast steer book ring bat house switch nest sneeze yawn snore burp fan dream kiss stick home trap hip curl".split()}  # "You watch" is no wristwatch.
 ACTING = {word: {".", *after.split()} for word, after in {"leaves": "a an the at for from you your him her them us it its no some spots marks traces stains behind home town early late without on to with only nothing every", "jams": "and when again up the",
                                                             "sticks": "to out together up in and around with like when"}.items()}  # Words that are a thing or a deed, and what follows the deed.
 BEFORE = set("a an the your his her its my our their this that these those one two three no every each another old new big small tiny little heavy of".split())
@@ -348,7 +372,7 @@ STATES = [(name, re.compile(rf"\b{words}\b")) for name, words in {
     "messy hair": r"(hair) (?:is|looks) (?:a mess|messy|tangled|wild)|(hair) (?:sticks|stands) out", "chapped lips": rf"(lips) (?:{IS} (?:dry|cracked|chapped)|crack|dry out)", "wilted flower": rf"(flowers?|roses?|tulips?) (?:wilts?|wilted|droops?|dies|die|{IS} dead)",
     "burnt toast": rf"(toast) (?:burns|burned|{IS} (?:burnt|burned|black))", "spilled coffee": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(coffee|tea)", "spilled milk": r"(?:spill|spills|spilled|spilt) (?:\w+ ){0,2}(milk)",
     "broken glass": r"(?:the|a|your) (glass) (?:breaks|shatters|shattered|broke)", "icy road": r"(?:slip|slips|slipped|slide|slides|walk|walks|fall|falls) on (?:the |some )?(ice)", "fried egg": r"(?:fry|fries|fried|frying) (?:an |the |your |some |two )?(eggs?)", "boiled egg": r"(?:boil|boils|boiled|boiling) (?:an |the |your |some |two )?(eggs?)", "bottle message": r"(?:message|letter|note) in a (bottle)", "sliced onion": r"(?:slice|slices|sliced|chop|chops|chopped|dice|dices) (?:an |the |your |some )?(onions?)",
-    "salmon fillet": r"\b(?:eat|eats|ate|eating|cook|cooks|cooked|fry|fries|grill|grills|order|orders|smoked|grilled|raw|slice of|piece of) (?:some |the |your |a |fresh |raw )*(salmon|trout|cod)\b", "acorn": r"\bsquirrels?\b[^.!?]*\b(nuts?)\b", "sports car": r"\bdrives? a (jaguar)\b",
+    "foot sole": r"\b(soles?|bottoms?) of (?:your|his|her|their|the|my) (?:foot|feet)\b", "volcano crater": r"\b(crater) of (?:a|the|this) volcano\b", "wet hair": r"\b(?:your|his|her|their|my|the) (hair) (?:is|gets|stays|was|got) (?:still |all |soaking )?wet\b", "salmon fillet": r"\b(?:eat|eats|ate|eating|cook|cooks|cooked|fry|fries|grill|grills|order|orders|smoked|grilled|raw|slice of|piece of) (?:some |the |your |a |fresh |raw )*(salmon|trout|cod)\b", "acorn": r"\bsquirrels?\b[^.!?]*\b(nuts?)\b", "sports car": r"\bdrives? a (jaguar)\b",
     "empty wallet": r"(?:your|his|her|the|their|my) (wallet|pockets|purse) (?:is|are|was|were|gets?|stays?) empty", "teardrop": r"(?:a|the|your|his|her|their|those|salty) (tears?) (?:\w+ )?(?:roll|rolls|fall|falls|run|runs|stream|streams|drip|drips|wash|washes|come|comes)", "olive oil": r"(?:cook|cooks|cooked|fry|fries|fried) (?:\w+ ){0,3}(?:in|with) (?:hot |some |the )?(oil)", "megaphone": r"(?:sound|sounds|sounded|raise|raises|raised) the (alarm)", "cheese wheel": r"(?:press|presses|pressed|shape|shapes|shaped) (?:\w+ ){0,3}into (?:\w+ )?(wheels?)"}.items()]
 
 
@@ -448,6 +472,63 @@ def alive(thing):
     """Whether it is an animal or a creature of the old stories."""
     emoji = art.by_name(thing) if thing else ""
     return bool(thing and (thing in RARE or LEGEND.search(thing) or emoji and ord(emoji[0]) in art.ANIMALS and not built(thing)))
+
+
+def beast(thing):
+    """Whether it is an animal, a solid one too."""
+    return bool(thing) and (alive(thing) or thing in WILD or thing in ("octopus", "snail", "spider"))
+
+
+# The parts of a body that are drawn as those of a person. "Its tongue hangs out", said of an opossum, showed the tongue of a man, and "its trunk" a tree.
+OF_ONE = {"sticking tongue", "ear", "eye", "nose", "tooth", "mouth", "foot", "hand", "finger", "knee", "elbow", "skin", "hair", "throat", "stomach", "human head", "leg", "arm", "jaw bone", "toes", "foot sole", "cat paw", "cat whiskers", "deciduous tree", "seashell"}
+GOES = {act: re.compile(rf"\b(?:{words})\b", re.I) for act, words in {
+    "falls": "drops? dead|plays? dead|faints?|collapses?|falls? (?:over|down)|tips? over|passes out", "jumps": "jumps?|leaps?|hops?|pounces?|springs?", "runs": "runs?|walks?|crawls?|sneaks?|races?|hurries|flees?|escapes?|chases?|charges?|marches",
+    "shakes": "twitch(?:es)?|shivers?|trembles?|shakes?|wags?|wiggles?|sniffs?", "grows": "swells?(?: up)?|puffs? (?:itself )?up|blows? itself up"}.items()}
+
+
+def moves(say):
+    """How an animal moves in a line, or ""."""
+    return min(((m.start(), act) for act, look in GOES.items() if (m := look.search(say)) and not storyboard.NOT.search(re.split(r"[.,;:?!]", say[:m.start()])[-1])), default=(0, ""))[1]
+
+
+def its(say, star, own):
+    """(the animal, what else is seen) of a line about an animal: the one that it names, or the star of the film for "it" and "its". None for a line about something else or about people."""
+    named = [n for n in own if beast(n)]
+    if beast(star) and re.match(r"(?:(?:so|then|now|but|and|because|when|if|sometimes),? )*its?\b", say, re.I):  # "It cannot win a fight against a coyote."
+        named = [star, *(n for n in named if n != star)]
+    mine = (art.by_name(star) or "") if star else ""
+    others = [e for e in art.subjects(say) if e[:1] != mine[:1]]
+    if mine and not named and not others and any(e[:1] == mine[:1] for e in art.subjects(say)):  # A lion or an elephant is found by its emoji.
+        named = [star]
+    who = named[0] if named else star if re.search(r"\b(?:it|its)\b", say, re.I) and beast(star) and not others else ""
+    if not who or re.search(r"\b(?:you|your|we|our|he|she|his|her|i|my|people|somebody|someone|everyone|m[ae]n|wom[ae]n|farmers?|scientists?|hunters?)\b", say, re.I):
+        return None
+    rest = [n for n in own if n != who and not (n in OF_ONE and re.search(r"\b(?:its|their|has|have)\b", say, re.I) or at_place(say, n))]
+    if not rest and star != who and beast(star) and re.search(r"\w (?:it|at it|on it)\b", say, re.I):  # "The coyote sniffs it."
+        rest = [star]
+    return who, rest[0] if rest else ""
+
+
+# An opossum that played dead stood there for the whole film. Who falls over stays down until it gets up again.
+DOWN = re.compile(r"\b(?:(?:drop(?:s|ped)?|play(?:s|ed|ing)?) (?:dead|possum)|f[ae]lls? (?:over|down)|faint(?:s|ed)?|collapse[sd]?|(?:keels|tips) over|pass(?:es|ed) out|(?:is|was|lies|lay) (?:already )?dead|(?:lies|lay) (?:still|there|down|on its (?:back|side)))\b", re.I)
+RISEN = re.compile(r"\b(?:gets?|got|stands?|stood|jumps?|wakes?|woke) (?:back )?up\b|\b(?:walks?|runs?|ran) (?:away|off|on|home)\b", re.I)
+ALWAYS = re.compile(r"(?:it|they) (?:is|are|has|have|can|cannot|can't|does not|doesn't|do not|don't) (?!choose|move|breathe|blink|wake|react)", re.I)  # "It is slow, and it has small teeth" tells what it is like on any other day.
+
+
+def lying(say, star, down):
+    """(which animal lies on the ground in a line: {name: [how, at which word]}, how is "falls", "lies" or "rises", and which one still does afterwards). down: who did before."""
+    def who(until):
+        found = [q[2] for q in standing(say[:until]) if beast(q[2])]
+        near = re.split(r"[.,;:?!]", say[:until])[-1]
+        return "" if re.search(r"\b(?:you|we|people|he|she|i)\b", near, re.I) or storyboard.NOT.search(near) else star if re.match(r"(?: and| then| so| but)* it\b", near, re.I) else found[-1] if found else star
+    seen, left = {name: ["lies", ""] for name in down}, set(down)
+    for m in sorted([*DOWN.finditer(say), *RISEN.finditer(say)], key=lambda m: m.start()):
+        name, up = who(m.start()), bool(RISEN.fullmatch(m[0]))
+        if not beast(name) or up and name not in left:
+            continue
+        seen[name] = ["rises" if up else "lies" if name in left or re.search(r"dead$|^(?:lies|lay)", m[0], re.I) and not re.search("drop", m[0], re.I) else "falls", m[0].split()[0].lower()]
+        (left.discard if up else left.add)(name)
+    return {} if ALWAYS.match(say) and not DOWN.search(say) else seen, left
 
 
 # The young of an animal look like it and are smaller. A piglet drawn from what he found online looked like a dog.
@@ -1518,7 +1599,7 @@ class Film(cartoon.Cartoon):
         shots = self.steady(shots, lines)
         if put_right := put_right + storyboard.fresh(shots, schemes.HUGE):
             self.diary += ["\nHe compared every picture with its line, and put right:", *put_right]
-        return self.hands(shots, lines)
+        return Film.down(self, self.hands(shots, lines), lines)
 
     def exact(self, shot, say, shots):
         """The thing as this line means it: into a wheel of cheese, and not into the wheel of a cart."""
@@ -1548,6 +1629,11 @@ class Film(cartoon.Cartoon):
             say, _ = plain(line["say"])
             Film.exact(self, shot, say, shots)
             own = list(dict.fromkeys(q[2] for q in standing(say)))
+            if (one_ := its(say, getattr(self, "star", ""), own)) and not [w for w in shot.get("folk") or () if w != "you"] and (shot["place"] not in INNER or home) and shot["thing_does"] != CUT and (
+                    shot["who"] != "nobody" or shot["thing"] in OF_ONE or shot["also"] in OF_ONE or re.match(r"(?:\w+,? ){0,2}its?\b", say, re.I) and one_[0] not in (shot["thing"], shot["also"])):
+                shot.update(who="nobody", does="stands", place=home if shot["place"] in INNER else shot["place"], thing_does=moves(say) or (shot["thing_does"] if shot["thing"] == one_[0] else "sits"), thing=one_[0], also=one_[1], many=0 if shot["thing"] != one_[0] else shot["many"], size="big")
+                shot.pop("im", None)
+                continue
             (does, held), on = hand(say, own), next((n for n in own if seat(say, n)), "")
             if (does or on) and not [w for w in shot.get("folk") or () if w != "you"] and not tic(say) and (shot["place"] not in INNER or home):
                 shot.update(who=last or "you" if shot["who"] == "nobody" else shot["who"], place=home if shot["place"] in INNER else shot["place"], thing=held or on, also="", thing_does="sits", many=0, does=does or ("sleeps" if seat(say, on) == "lies" else "sits down"), size="big")
@@ -1573,6 +1659,20 @@ class Film(cartoon.Cartoon):
             if shot["thing"] in SHOWN.get(tic(say), ()) and shot["does"] == tic(say) and shot["thing_does"] != CUT:
                 shot.update(thing=shot["also"], also="", thing_does="sits", many=0)
             last = shot["who"] if shot["who"] not in ("nobody", "you") else last
+        return shots
+
+    def down(self, shots, lines):
+        """Who fell over lies there in the next pictures as well."""
+        star, left = getattr(self, "star", ""), set()
+        for shot, line in zip(shots, lines):
+            seen, left = lying(plain(line["say"])[0], star, left)
+            shot.pop("down", None)
+            if seen := {name: how for name, how in seen.items() if name in (shot["thing"], shot["also"])}:
+                shot["down"] = seen
+                if shot["thing"] in seen and shot["thing_does"] in ("falls", "jumps", "runs", "grows"):
+                    shot["thing_does"] = "sits"
+            if not schemes.of(getattr(self, "style", None) or {"id": ""}) and (sizes := schemes.scales(shot["thing"], shot["also"])) and {shot["thing"], shot["also"]} & {*schemes.BEASTS}:  # A scheme gives the sizes itself.
+                shot["scales"] = sizes
         return shots
 
     def steady(self, shots, lines):
