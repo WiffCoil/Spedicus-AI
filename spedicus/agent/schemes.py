@@ -195,7 +195,7 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
                 shot.update(thing=shot["also"], also=shot["thing"])  # "You hold a griffin egg": the egg is in the hand.
             elif shot["thing"] in HUGE or BUST.search(shot["thing"] or "") or two and not hand and scheme["scenes"][name].get("both"):
                 shot["does"] = "points"  # Nobody holds an ostrich in one hand, and what is held hides what stands beside it.
-        if scheme["scenes"][name]["needs"] == "steps":  # A picture for each word.
+        if scheme["scenes"][name]["needs"] == "steps" or scheme["scenes"][name].get("each"):  # A picture for each word.
             shot["shows"] = [named(w) for w in words]
         if number == 1:  # The first moment belongs to the title.
             shot["label"] = ""

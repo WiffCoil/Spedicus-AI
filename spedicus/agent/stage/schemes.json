@@ -57,7 +57,7 @@
   "wash": {"acts": true, "is": "somebody and the thing, first in pencil, and then the paint runs into them", "needs": "", "marks": 0, "often": true, "both": true},
   "postcard": {"acts": true, "is": "a painted postcard from a place, with a stamp on it. For where something is or comes from", "needs": "", "marks": 1},
   "sketchbook": {"is": "the book of somebody who studies nature: the thing from all sides and cut open, with notes beside it", "needs": "thing", "marks": 4},
-  "paintbox": {"is": "a box of paints, a brush goes from pan to pan, and each has its word. For parts or kinds of the thing", "needs": "thing", "marks": 4},
+  "paintbox": {"is": "a box of paints, a brush goes from pan to pan, and each has its word. For parts or kinds of the thing", "needs": "thing", "marks": 4, "each": true},
   "stroke": {"is": "one long brush stroke, and at every step a pool of colour. For first this, then that", "needs": "steps", "marks": 4, "alone": true},
   "layers": {"is": "one layer of paint over the other, and with each the picture is further along. For what changes with time", "needs": "change", "marks": 3, "alone": true},
   "taped": {"becomes": true, "is": "the tape is pulled off, and the sheet has two sides. For a contrast, or before and after", "needs": "contrast", "marks": 2, "alone": true},

@@ -20,6 +20,8 @@ stars in its own material. A lamp, a candle or a fire then lights its surroundin
 give a style the shapes, and it brings its own two brushes; `S.laid(q, y, wallColour, floorColour)` does it in two tones of the colour that is there. A new kind goes into `WALLS` or `FLOORS`
 in `scheme.js` (and into `world.js` for the 3D stage), and then every style has it.
 **A way through the country needs country.** `"land": true` marks scenes with hills, trees or a railway. Nobody runs through them aboard a ship or in a kitchen.
+
+**A picture for every word.** `"each": true` gives a scene `q.s.shows`, the thing that each of its words names, as every scene for steps has it.
 `"words"` and `"phrases"` say by which words of a line the place is known, `"seasons"` and `"times"` when it can be (no snow in the desert), and `"grass"` gives the ground another green.
 What a place `must` have is drawn first, also in the flat styles, which have room for three to six pieces. `"own": 1` is for the sea, space, the car,
 the bus, the cave, the inside of the body and of a machine, and under the ground: every style, and the 3D stage, keeps its own picture of them, and the blueprint only says what stands in it (`S.own(set)` in `scheme.js`, `o.set` in `world.js`).
