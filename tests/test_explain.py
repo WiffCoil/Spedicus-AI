@@ -431,6 +431,16 @@ class ExplainTests(Base):
         self.assertEqual(explain.where("Why does everybody eat popcorn at the movies?"), "cinema")
         self.assertEqual(explain.where("Why do we get bored at school?"), "school")
 
+    def test_a_part_of_the_body_is_shown_when_the_line_is_about_it(self):
+        """He had no picture for a nose that runs, because lines so often name a nose in passing."""
+        names = lambda say: [name for _, _, name in sorted(explain.standing(say))]
+        for say, name in (("Why does your nose run?", "nose"), ("Your stomach growls.", "stomach"), ("Your foot falls asleep.", "foot"), ("When your throat is dry, you cough.", "throat"), ("So your hands shake.", "hand"),
+                          ("Your mouth waters.", "mouth"), ("Goosebumps rise on your skin.", "goosebumps")):
+            self.assertEqual(names(say)[0], name, say)
+        for say, name in (("Dust tickles your nose.", "nose"), ("You hold a fork in your hand.", "hand"), ("The foot of the mountain is cold.", "foot"), ("The hand cream is cold.", "hand"), ("Cold air hits your throat.", "throat")):
+            self.assertNotIn(name, names(say), say)
+        self.assertEqual([names(s) for s in ("The pirate rolls a barrel.", "A barrel of oil is heavy.", "An alien lands.", "She writes on the whiteboard.")], [["wooden barrel"], ["oil drum"], ["alien"], ["whiteboard"]])
+
     def test_in_a_film_about_a_storm_it_rains(self):
         """A film about lightning had the moon in a clear sky."""
         self.assertEqual([explain.weather(s) for s in ("How does a storm make lightning?", "It is raining again.", "The snow falls.", "You sleep.")], ["rain", "rain", "snow", ""])
