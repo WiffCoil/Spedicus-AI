@@ -317,6 +317,9 @@ def outside(place, r, season, hour, wants, avoid):
             "cam": {"at": [round(r.uniform(-.4, .7), 2), round(r.uniform(1.6, 2.3), 2), round(r.uniform(5.7, 6.4), 2)], "look": [.08, round(r.uniform(1.25, 1.45), 2), -.8]}}
 
 
+WEATHER = {"rain": ("dark cloud", "falling rain"), "snow": ("dark cloud", "falling snow")}  # What hangs in the sky and falls from it. Every style draws it its own way.
+
+
 def pictures(sets):
     """The painted pictures that stand in these places: the camels of a desert, the ferris wheel of an amusement park."""
     return sorted({p.get("picture") or p["beast"] for made in sets.values() for p in made["pieces"] if p.get("picture") or p.get("beast")})
@@ -326,6 +329,7 @@ def plan(place, seed, wish=None, avoid=(), used=()):
     """The plan of one place. seed: the same one gives the same place. wish: what he filled in. avoid: what the story brings along itself. used: the looks it had lately."""
     r, wish = random.Random(f"{seed}|{place}"), wish or {}
     wants = [w for w in wish.get("b_special", []) if w in PARTS]
+    wish = {k: v for k, v in wish.items() if k not in ("c_season", "d_time") or v in (*SEASONS, *TIMES)}  # A season that does not exist is left to chance.
     if PLACES[place].get("outside"):
         return outside(place, r, wish.get("c_season") or r.choice(PLACES[place].get("seasons") or list(SEASONS)[:3] * 3 + ["winter"]), wish.get("d_time") or r.choice(PLACES[place].get("times") or list(TIMES)), wants, avoid)
     looks = [n for n in PLACES[place].get("looks", COMMON) if n not in used] or PLACES[place].get("looks", COMMON)

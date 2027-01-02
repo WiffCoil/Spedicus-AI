@@ -90,7 +90,7 @@ function actThing(name) {
 }
 // A place that was designed for this film comes first, then the fixed one of that name.
 let actSets = {};
-const actPlace = (s) => { const set = s.set || actSets[s.place]; const twin = p => p.h >= .9 && !['row', 'far'].includes(p.at) && [p.part, p.picture, p.thing].some(n => n && (n == s.thing || n == s.also)); if (set && !set.own) return buildPlace({...set, pieces: set.pieces.filter(p => !twin(p))}, {night: !!s.night});  // What the line is about does not stand there a second time.
+const actPlace = (s) => { const set = s.set || actSets[s.place]; const twin = p => p.h >= .9 && !['row', 'far'].includes(p.at) && [p.part, p.picture, p.thing].some(n => n && (n == s.thing || n == s.also)); if (set && !set.own) return buildPlace({...set, weather: s.weather, pieces: set.pieces.filter(p => !twin(p))}, {night: !!s.night});  // What the line is about does not stand there a second time.
   const make = typeof WORLD == 'object' && (WORLD[s.place] || WORLD.nowhere); if (make) return make({night: !!s.night, set: set && set.outside ? set : null});  // In the sea and in space the plan only says what is there.
   const w = TOON.scene({night: s.night}); w.add(mesh(new THREE.BoxGeometry(30, .2, 30), meadow('#8ccb5e', '#5e9c3c', [12, 12]), {at: [0, -.1, 0]})); return {tick: null, stand: [-.5, 0], thing: [.55, 0, .1], cam: {at: [0, 1.5, 6], look: [0, 1.05, 0]}}; };
 

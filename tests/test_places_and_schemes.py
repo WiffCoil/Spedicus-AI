@@ -251,6 +251,17 @@ class SchemesTest(unittest.TestCase):
             if "S.cast(" not in text:
                 self.assertIn("S.real(", text, file.name)
 
+    def test_the_weather_is_drawn_by_every_style(self):
+        """Its clouds, rain and snow are pictures in the room of a style, so a style that shows places shows the weather as well."""
+        painted = json.loads((STAGE / "painted.json").read_text(encoding="utf-8"))
+        for names in places.WEATHER.values():
+            for name in names:
+                self.assertIn(name, painted)
+                self.assertTrue(realistic.find(name, loose=False), name)
+        for file in STAGE.glob("scheme_*.js"):
+            self.assertIn("S.room(", file.read_text(encoding="utf-8"), file.name)
+        self.assertIn(places.plan("park", 1, {"c_season": "tea", "d_time": "tea"})["season"], places.SEASONS)
+
     def test_what_burst_lies_there_in_pieces(self):
         """Popcorn exploded, and then the picture was empty for the rest of the line."""
         for file in STAGE.glob("scheme_*.js"):

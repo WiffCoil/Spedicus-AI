@@ -302,7 +302,8 @@ function b_land(s) { const [a, b] = s.tones.grass, sun = s.time, r = b_seed(s.pi
   if (s.air.includes('clouds')) w_sky(w_n(2 + Math.floor(r() * 2), i => [-5 + i * 4.5 + r() * 2, 7.5 + r() * 4, 5 + r() * 4])); else if (w_now.night) w_sky([]);
   if (s.air.includes('butterflies') && !w_now.night && !snow) w_flies(3, 0, .2, 1.4, -.8); if (s.air.includes('leaves')) w_falling(7, s.tones.leaf, 4);
   for (const k of ['birds', 'gulls', 'pigeons']) if (s.air.includes(k) && !w_now.night) for (let i = 0; i < 4; i++) { const c = k == 'gulls' ? '#fbfbf7' : k == 'birds' ? '#3a3f4a' : '#7f8696', wing = [-1, 1].map(q => horn([[0, 0, 0], [q * .13, .1, 0], [q * .24, .09, 0], [q * .36, 0, 0]], .024, .006, c)), b = group(ball(.045, c, {size: [1.5, .8, .8]}), wing); w_put(b); w_move(T => { b.position.set(((T * .8 + i * 1.3 + s.pieces.length) % 9) - 4.5, 3.3 + i * .35 + Math.sin(T + i) * .15, -5 - i * .4); wing.forEach(w => { w.scale.y = .5 + Math.sin(T * 8 + i * 2) * .9; }); }); }
-  if (snow) for (let i = 0; i < 46; i++) { const f = ball(.014 + r() * .012, '#ffffff', {light: 1}); const x = (r() - .5) * 4.4, z = -3 + r() * 5, v = .22 + r() * .16; w_put(w_soft_(f)); w_move(T => { const u = (T * v + i * .137) % 1; f.position.set(x + Math.sin(T + i) * .12, 4 * (1 - u), z); }); }
+  if (s.weather == 'rain') for (let i = 0; i < 5; i++) { const g = w_fuse(w_n(60, k => { const x = (r() - .5) * 5.4, z = -3.4 + r() * 4.6, y = r() * 4.5; return [[w_B(.011, .24, .011), [x, y, z]], [w_B(.011, .24, .011), [x, y + 4.5, z]]]; }).flat(), '#c4dcf2', {light: 1}); w_put(g); w_move(T => { g.position.y = -((T * 7 + i * .9) % 4.5); }); }
+  if (snow || s.weather == 'snow') for (let i = 0; i < 46; i++) { const f = ball(.014 + r() * .012, '#ffffff', {light: 1}); const x = (r() - .5) * 4.4, z = -3 + r() * 5, v = .22 + r() * .16; w_put(w_soft_(f)); w_move(T => { const u = (T * v + i * .137) % 1; f.position.set(x + Math.sin(T + i) * .12, 4 * (1 - u), z); }); }
 }
 // What the blueprint chose, one after the other. Something with a model of its own comes before its painted picture.
 function b_pieces(s, c = {...s.colours, night: w_now.night, place: s.place}) {
@@ -312,7 +313,7 @@ function b_pieces(s, c = {...s.colours, night: w_now.night, place: s.place}) {
 }
 // The whole place. It answers like the places of world.js.
 function buildPlace(s, {night = false} = {}) {
-  const c = {...s.colours, night, place: s.place}, sky = s.outside ? s.sky : [b_light(c.wall, .4), b_light(c.wall, .7)], r = b_seed(s.pieces.reduce((n, p) => n + p.seed, 7));
+  const c = {...s.colours, night, place: s.place}, sky = s.outside ? s.weather && !night ? s.sky.map(q => b_mix(q, s.weather == 'snow' ? '#b4bec9' : '#76828f', .78)) : s.sky : [b_light(c.wall, .4), b_light(c.wall, .7)], r = b_seed(s.pieces.reduce((n, p) => n + p.seed, 7));
   w_start({night}, {sky, light: [r() > .5 ? 3 : -3, s.outside && ['morning', 'sunset'].includes(s.time) ? 4.5 : 8, 7], wide: s.outside ? 7 : 6}); if (s.outside) b_land(s); else b_wall(s);
   const lamps = b_pieces(s, c);
   if (!s.outside) { const w = s.pieces.find(p => /window/.test(p.part)); if (w) w_beam(w.x - .1, .2, .9, 1.2); } if (night) { const q = new THREE.Color(c.wall), l = (q.r + q.g + q.b) / 3; w_light(-.3, 2.3, 2.3, s.outside ? '#c9d6ff' : '#ffd9b0', s.outside ? 6 : 6 + 9 * Math.max(0, .5 - l) + (lamps ? 0 : 2)); }
