@@ -38,7 +38,7 @@ BUST = re.compile(r"\b(?:neck|head|face|forehead|chin|belly|back|nose|mouth|ear|
 HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs", "drinks", "brushes", "scrolls", "reads", "writes", "stirs", "smells", "pours", "types", "lifts", "plays", "cuts", "sweeps", "takes a photo", "blows on")
 HANDS = (*HELD[6:], "eats")  # What a hand does with something small.  # The thing is in a hand.
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
-HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
+HUGE = set("orca narwhal beluga manatee yak wildebeest okapi emu cougar antelope ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
 # How tall things are in the world, in metres. The blueprints know it: a door is taller than a man, in every style.
 TALL = {part.get("picture") or part.get("thing") or part.get("beast") or name: round(sum(part["h"]) / 2, 2) for name, part in json.loads((Path(__file__).with_name("stage") / "blueprints.json").read_text(encoding="utf-8"))["parts"].items()}
