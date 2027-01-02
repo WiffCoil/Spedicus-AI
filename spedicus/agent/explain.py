@@ -509,6 +509,28 @@ def its(say, star, own):
     return who, rest[0] if rest else ""
 
 
+# An opossum that played dead stood there for the whole film. Who falls over stays down until it gets up again.
+DOWN = re.compile(r"\b(?:(?:drop(?:s|ped)?|play(?:s|ed|ing)?) (?:dead|possum)|f[ae]lls? (?:over|down)|faint(?:s|ed)?|collapse[sd]?|(?:keels|tips) over|pass(?:es|ed) out|(?:is|was|lies|lay) (?:already )?dead|(?:lies|lay) (?:still|there|down|on its (?:back|side)))\b", re.I)
+RISEN = re.compile(r"\b(?:gets?|got|stands?|stood|jumps?|wakes?|woke) (?:back )?up\b|\b(?:walks?|runs?|ran) (?:away|off|on|home)\b", re.I)
+ALWAYS = re.compile(r"(?:it|they) (?:is|are|has|have|can|cannot|can't|does not|doesn't|do not|don't) (?!choose|move|breathe|blink|wake|react)", re.I)  # "It is slow, and it has small teeth" tells what it is like on any other day.
+
+
+def lying(say, star, down):
+    """(which animal lies on the ground in a line: {name: [how, at which word]}, how is "falls", "lies" or "rises", and which one still does afterwards). down: who did before."""
+    def who(until):
+        found = [q[2] for q in standing(say[:until]) if beast(q[2])]
+        near = re.split(r"[.,;:?!]", say[:until])[-1]
+        return "" if re.search(r"\b(?:you|we|people|he|she|i)\b", near, re.I) or storyboard.NOT.search(near) else star if re.match(r"(?: and| then| so| but)* it\b", near, re.I) else found[-1] if found else star
+    seen, left = {name: ["lies", ""] for name in down}, set(down)
+    for m in sorted([*DOWN.finditer(say), *RISEN.finditer(say)], key=lambda m: m.start()):
+        name, up = who(m.start()), bool(RISEN.fullmatch(m[0]))
+        if not beast(name) or up and name not in left:
+            continue
+        seen[name] = ["rises" if up else "lies" if name in left or re.search(r"dead$|^(?:lies|lay)", m[0], re.I) and not re.search("drop", m[0], re.I) else "falls", m[0].split()[0].lower()]
+        (left.discard if up else left.add)(name)
+    return {} if ALWAYS.match(say) and not DOWN.search(say) else seen, left
+
+
 # The young of an animal look like it and are smaller. A piglet drawn from what he found online looked like a dog.
 YOUNG = {"piglet": "pig", "kitten": "cat", "puppy": "dog", "calf": "cow", "lamb": "sheep", "foal": "horse", "cub": "bear", "duckling": "duck", "fawn": "deer"}
 COUNTS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "several": 4, "dozen": 10, "many": 6, "hundred": 10, "thousand": 10, "million": 10}
@@ -1577,7 +1599,7 @@ class Film(cartoon.Cartoon):
         shots = self.steady(shots, lines)
         if put_right := put_right + storyboard.fresh(shots, schemes.HUGE):
             self.diary += ["\nHe compared every picture with its line, and put right:", *put_right]
-        return self.hands(shots, lines)
+        return Film.down(self, self.hands(shots, lines), lines)
 
     def exact(self, shot, say, shots):
         """The thing as this line means it: into a wheel of cheese, and not into the wheel of a cart."""
@@ -1637,6 +1659,20 @@ class Film(cartoon.Cartoon):
             if shot["thing"] in SHOWN.get(tic(say), ()) and shot["does"] == tic(say) and shot["thing_does"] != CUT:
                 shot.update(thing=shot["also"], also="", thing_does="sits", many=0)
             last = shot["who"] if shot["who"] not in ("nobody", "you") else last
+        return shots
+
+    def down(self, shots, lines):
+        """Who fell over lies there in the next pictures as well."""
+        star, left = getattr(self, "star", ""), set()
+        for shot, line in zip(shots, lines):
+            seen, left = lying(plain(line["say"])[0], star, left)
+            shot.pop("down", None)
+            if seen := {name: how for name, how in seen.items() if name in (shot["thing"], shot["also"])}:
+                shot["down"] = seen
+                if shot["thing"] in seen and shot["thing_does"] in ("falls", "jumps", "runs", "grows"):
+                    shot["thing_does"] = "sits"
+            if not schemes.of(getattr(self, "style", None) or {"id": ""}) and (sizes := schemes.scales(shot["thing"], shot["also"])) and {shot["thing"], shot["also"]} & {*schemes.BEASTS}:  # A scheme gives the sizes itself.
+                shot["scales"] = sizes
         return shots
 
     def steady(self, shots, lines):

@@ -48,6 +48,13 @@ CARRIED = {"spear", "flag", "surfboard", "cello", "ladder", "harp", "sewing dumm
 HUGE |= {name for name, tall in TALL.items() if tall >= 1.3} - CARRIED
 TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpillar cricket coin key ring gem pill seed bean kernel chestnut cherry cherries strawberry olive candy lollipop button needle pin nail screw bolt tooth droplet snowflake dice "
            "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn tick louse leech".split())
+# How big animals are beside each other. Without this a coyote was as small as the opossum it hunted, and an apple bigger than both.
+BEASTS = {1.3: "mouse rat hamster mole frog toad lizard sparrow robin canary chick crab shrimp goldfish hummingbird quail salamander chameleon bat", 1.7: "squirrel hedgehog guinea+pig pigeon dove crow magpie parrot blue+jay red+cardinal kingfisher puffin seagull falcon hawk ferret naked+mole+rat kiwi+bird snake turtle duck octopus",
+          2: "cat opossum raccoon rabbit skunk chicken rooster owl eagle goose meerkat armadillo fox badger otter platypus pelican heron stork flamingo turkey lemur wombat koala penguin porcupine pangolin sloth monkey", 2.7: "dog coyote jackal wolf hyena lynx sheep goat pig boar swan seal kangaroo deer donkey reindeer leopard cheetah "
+          "black+panther chimpanzee baboon orangutan llama panda tapir aardvark anteater capybara",
+          3.2: "horse cow ox camel bear lion tiger gorilla crocodile moose zebra walrus cougar antelope ostrich emu okapi yak wildebeest manatee beluga narwhal unicorn pegasus swordfish", 3.8: "elephant giraffe whale orca shark mammoth rhinoceros hippopotamus dinosaur triceratops stegosaurus dragon griffin"}
+BEASTS = {name.replace("+", " "): size for size, names in BEASTS.items() for name in names.split()}
+MORSEL = re.compile(r"\b(apple|pear|plum|peach|lemon|orange fruit|lime|banana|fig|mushroom|carrot|tomato|potato|onion|egg|acorn|walnuts?|peanuts?|almonds?|cookie|bread|cheese|sandwich|hamburger|hot dog|slice of pizza|doughnut|cut of meat|poultry leg|bone|heart|brain|lungs|stomach|liver|kidneys?|eye|ear|tooth|nose|tongue)\b")
 CHILDREN = {"piglet", "kitten", "puppy", "puppie", "lamb", "duckling", "chick"}
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
                               "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could enough nobody somebody anybody everybody anyone everyone want wants wanted got only met near later took take takes without thing things after before still board never let lets don't won't can't isn't hide hides hidden keep keeps put puts start starts stop stops come comes go goes went make makes made give gives find finds happen happens need needs use uses try tries sit sits stand stands close open turn turns".split())
@@ -63,6 +70,9 @@ def scales(thing, also):
     if not thing or not also or thing == also:
         return {}
     size = lambda name: 3 if name in HUGE else 1 if name.split()[-1] in TINY or name.rstrip("s") in CHILDREN else 2
+    if thing in BEASTS or also in BEASTS:
+        one, two = (BEASTS.get(name) or (-.3 if MORSEL.search(name) else 3.6 if name in HUGE else size(name)) for name in (thing, also))
+        return {also if one > two else thing: round(max(.3, .68 ** abs(one - two)), 2)} if abs(one - two) > .25 else {}
     apart = size(thing) - size(also)
     return {also if apart > 0 else thing: {1: .72, 2: .5}[abs(apart)]} if apart else {}
 
@@ -180,7 +190,7 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
         say = line["say"]
         tells = ALIKE.sub("", say)  # "You cry like you lost your best friend": no friend stands there in big letters.
         named = lambda text, say=say: thing if (thing := called(text)) and stands(say, thing) else ""
-        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or apart(say, shot["thing"], shot["also"], named) or shot["thing_does"] in ("goes in", "comes out")), bool(line.get("plan")) and not INTO.search(say))
+        can = choices(scheme, shot, say, seen, named, bool(shot["also"]) and (shot["also"] in line.get("named", ()) and shot["also"] not in known or apart(say, shot["thing"], shot["also"], named) or shot["thing_does"] in ("goes in", "comes out") or shot["who"] == "nobody" and shot["thing"] in BEASTS), bool(line.get("plan")) and not INTO.search(say))
         known |= {shot["thing"], shot["also"]}
         form = cartoon.form(a_shows={"type": "string", "maxLength": 200}, b_scene=can, c_marks={"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 18}})
         made = (ask(number, request(scheme, shot, say, number, len(lines), can, seen), form) if len(can) > 1 or scheme["scenes"][can[0]]["marks"] else None) or {}

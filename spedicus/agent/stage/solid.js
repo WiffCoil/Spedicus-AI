@@ -492,6 +492,7 @@ function cutOut(g, N, l, t) {
 }
 // How a painted animal lives: in the drawn styles its picture is bent, and on the 3D stage its body.
 const ALIVE = (() => {
+  const down = {};  // Who lies on the ground on the 3D stage, from 0 to 1.
   const TAU = Math.PI * 2, AIR = /\b(bat|butterfly|dove|dragon|eagle|fly|parrot|moth|phoenix|fairy|dragonfly|pterodactyl|stingray)\b/, HOVER = /\b(bee|honeybee|mosquito|wasp|hummingbird|firefly|lady beetle|ladybug|ghost|genie)\b/, WATER = /\b(fish|goldfish|blowfish|clownfish|shark|whale|dolphin|jellyfish|octopus|squid|shrimp|seal|seahorse|piranha|anglerfish|eel|ray|mermaid|slime|kraken|orca|narwhal|beluga|manatee|swordfish|salmon|nautilus|krill|blobfish)\b/, CRAWL = /\b(snake|worm|snail|caterpillar|slug|leech|rattlesnake|centipede|silkworm)\b/, LEG = .76;
   const cl = x => Math.max(0, Math.min(1, x)), ss = (t, a, b) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); }, hash = s => { let h = 7; for (const q of String(s)) h = (h * 31 + q.codePointAt(0)) % 99991; return h; };
   // How the one of that name is bent at the time T. go: it is on its way somewhere. n: which one of many. calm: 0 if somebody else lets it breathe and blink.
@@ -502,12 +503,12 @@ const ALIVE = (() => {
     else if (WATER.test(name)) { const a = go ? .03 : .011, f = go ? 9 : 2.6; b.side = v => calm * a * Math.sin(T * f - v * 5 + id * 6) * (.3 + v); }
     else if (CRAWL.test(name)) { const a = go ? .03 : .008, f = go ? 8 : 2; b.up = u => a * Math.sin(T * f - u * 7 + id * 6); }
     else if (go) { b.foot = u => .5 * Math.max(0, w * (u < .5 ? 1 : -1)) * ss(Math.abs(2 * u - 1), 0, .22); if (calm) b.side = v => .035 * w * (1 - v); }
-    if (calm) { const u = (T * .29 + id) % 1; b.shut = u < .05 ? 1 - Math.abs(u / .05 * 2 - 1) ** 3 : 0; }
+    if (calm) { const u = (T * .29 + id) % 1; b.shut = u < .05 ? 1 - Math.abs(u / .05 * 2 - 1) ** 3 : 0; if (down[name] > .5) b.shut = 1; }
     return b; };
   /* e: where the eyes are. k: how far they are shut, from 0 to 1. */ const lids = (g, s, pic, k, X, Y, e) => { if (!e) return; if (!pic.skin) { const t = pic.getContext('2d'), E = e.map(([ex, ey, er]) => [12 + ex * (s.w - 24), 12 + ey * (s.h - 24), er * (s.w - 24)]); let best = null, least = 1e9;  /* The lids of both eyes have one colour: that of a spot beside them where both sides look alike. */
       for (const [n, [dx, dy]] of [[0, -1.45], [1.25, -.9], [-1.25, -.9], [0, -1.8], [0, 1.5]].entries()) { const all = E.map(([x, y, r], k) => t.getImageData(Math.round(pic.pad + x + (k ? -dx : dx) * r), Math.round(pic.pad + y + dy * r), 1, 1).data); if (all.some(d => d[3] < 200 || d[0] + d[1] + d[2] < 130)) continue; const far = all.reduce((m, d) => m + Math.abs(d[0] - all[0][0]) + Math.abs(d[1] - all[0][1]) + Math.abs(d[2] - all[0][2]), n * 12); if (far < least) { least = far; best = all[0]; } } pic.skin = best ? E.map(q => [...q, best]) : []; }
     for (const q of pic.skin) { const [x, y, r, d] = q, R = r * 1.12, low = -R + 2 * R * k; g.save(); g.translate(X + x, Y + y); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`; g.fillRect(-R, -R, R * 2, R + low); g.strokeStyle = `rgb(${d[0] * .35 | 0},${d[1] * .33 | 0},${d[2] * .36 | 0})`; g.lineWidth = Math.max(2.5, r * .17); g.lineCap = 'round'; g.beginPath(); g.ellipse(0, low - R * .55, R * .82, R * .42, 0, .25, Math.PI - .25); g.stroke(); g.restore(); } };
-  return {way, lids, LEG};
+  return {way, lids, LEG, down};
 })();
 // A picture of anything, blown up like a cushion, so that it can stand among solid things.
 // name and eyes: an animal that lives. It walks, flaps, waves and blinks as ALIVE.way says, and its lids are painted into a second picture.

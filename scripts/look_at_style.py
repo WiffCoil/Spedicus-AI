@@ -48,6 +48,7 @@ def main():
     ask.add_argument("--seed", type=int, default=3, help="another number builds the place anew")
     ask.add_argument("--thing", default="egg")
     ask.add_argument("--also", default="nest", help="the second thing, or nothing")
+    ask.add_argument("--down", action="store_true", help="the thing is an animal that fell over")
     ask.add_argument("--only", default="", help="the names of a few scenes with commas, to see those larger")
     ask.add_argument("--browser")
     ask.add_argument("--ffmpeg", default=shutil.which("ffmpeg"))
@@ -67,6 +68,10 @@ def main():
         if not told.only or "end" in told.only.split(","):
             rows.append(("end", {"end": "See you soon!"}))
     shots = [{**SHOT, "place": told.place, "thing": told.thing, "also": told.also.replace("nothing", ""), **own} for _, own in rows]
+    for shot in shots:
+        shot["scales"] = schemes.scales(shot["thing"], shot["also"]) if scenes.get(shot.get("scene"), {}).get("both") else {}
+        if told.down:
+            shot["down"] = {shot["thing"]: ["lies", ""]}
     drawn = {name: realistic.art(file) for shot in shots for name in (shot["thing"], shot["also"]) if name and (file := realistic.find(name, loose=False))}  # As the films have them.
     sets = {told.place: places.plan(told.place, told.seed, None, (), ())} if told.place in places.PLACES else {}
     drawn |= {name: realistic.art(file) for name in places.pictures(sets) if name not in drawn and (file := realistic.find(name, loose=False))}
