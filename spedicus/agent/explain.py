@@ -57,7 +57,7 @@ INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|fi
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [*(a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")), "dances"]
 LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
-        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
+        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang\b|blow(?:s|ing)? up|blew up|blown up|boom|pop(?:s|ped|ping)?\b)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
 YEAR = re.compile(r"\b(?:in|since|around|until|by|of|year|about|before|after|from) (?:1\d{3}|20\d\d)\b(?! (?:people|men|kilomet|miles|meters|degrees|times|of|years|pounds|tons))", re.I)
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
@@ -1235,7 +1235,9 @@ class Film(cartoon.Cartoon):
         if not fetched(self.star, star):
             self.star = ""
         self.old = bool(AGE.search(whole))
-        self.home = "" if moves and not self.stays() else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
+        asked = next((p for text in (self.question or "", self.topic) if (p := where(text)) and p not in INNER), "")  # "Why do we eat popcorn at the movies?" played in a kitchen, because popcorn belongs there.
+        often = next((p for p in self.spots if p not in INNER and self.spots.count(p) > 1), "")
+        self.home = "" if moves and not self.stays() else self.card.get("home") or asked or often or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
         room = 1 if self.box.card_room() == 0 else NEW
 
         def learned(word, say):

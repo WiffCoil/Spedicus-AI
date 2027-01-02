@@ -418,6 +418,19 @@ class ExplainTests(Base):
         told = [l["say"] for l in self.story(says, set(says))[1]["lines"]]
         self.assertIn("Workers roast them until they smell sweet and turn brown.", told)
 
+    def test_popcorn_does_not_burst_by_its_name(self):
+        """ "You drop your popcorn" blew it up, because "pop" stands in popcorn."""
+        loud = lambda say: bool(re.search(explain.LOUD["explodes"], say, re.I))
+        for say in ("You drop your popcorn in the dark.", "A popular song.", "The wind blows.", "She has bangs."):
+            self.assertFalse(loud(say), say)
+        for say in ("The balloon pops.", "The kernel popped.", "The star explodes.", "It blew up.", "A pipe burst."):
+            self.assertTrue(loud(say), say)
+
+    def test_a_film_plays_where_its_question_plays(self):
+        """ "Why does everybody eat popcorn at the movies?" played in a kitchen, because popcorn belongs there."""
+        self.assertEqual(explain.where("Why does everybody eat popcorn at the movies?"), "cinema")
+        self.assertEqual(explain.where("Why do we get bored at school?"), "school")
+
     def test_the_ground_is_no_thing_to_draw(self):
         """For a line about an egg in the dirt he painted "dirt", which took ten minutes and lay beside the egg."""
         film, asked, ask = self.film(), [], None
