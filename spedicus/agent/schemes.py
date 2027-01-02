@@ -24,8 +24,14 @@ INTO = re.compile(r"\b(turn(s|ed)?|chang(es|ed)) (it |them )?into\b|\b(becomes?|
 CONTRAST = re.compile(r"\b(but|not|instead|than|while|more|less|before|after|or|only|without|though|whereas|\w+er and \w+er)\b|n't\b", re.I)
 CHASE = re.compile(r"\b(chas(es?|ed|ing)|follow(s|ed|ing)?|hunt(s|ed|ing)?|attacks?|escapes?|runs? (after|away)|ran (after|away)|comes? (for|after|closer)|coming|catch(es)?|danger(ous)?|monsters?)\b", re.I)
 CHANGE = re.compile(r"\b(more|less|grows?|grew|shr[iu]nks?|faster|slower|hotter|colder|warmer|bigger|smaller|higher|lower|longer|shorter|stronger|weaker|rises?|falls?|drops?|climbs?|up|down|until|fuller|empty|empties)\b", re.I)
+UPS = re.compile(r"\b(wak(?:es?|ing)|woke|gets?|got|stands?|stood|gives?|gave|picks?|sits?|sat|lies?|lay|shows?|ends?|throws?|threw|looks?|made|makes?) (up|down)\b", re.I)  # Who wakes up does not grow.
 TROUBLE = re.compile(r"\b(dies?|dead|broken?|breaks?|ruin(s|ed)?|fails?|lost|loses?|stops?|stuck|never|too late|wrong|worse|hurts?|kills?|gone|empty|nothing|bad|trouble|trap(ped)?|cannot|can't)\b", re.I)
 TURNS = re.compile(r"\b(but|actually|really|in fact|nope|instead|truth is)\b", re.I)  # After this comes what is true.
+# Somebody does something: "You wake up in the kitchen with a fork". Then that somebody has to be seen, and not the fork by itself.
+DOER = re.compile(r"^(?:(?:and|but|so|then|now|at night|at first|in the (?:morning|evening|end)|it is (?:\w+ )?\w+ to|one (?:day|night)|every (?:day|night|morning)),? )*(?:(?<= to )(?=\w)|(?:you|he|she|they|we|(?:some |most |many |the |a |an |two |three |your )?(?:people|men|man|women|woman|children|child|kids?|boys?|girls?|king|queen|"
+                  r"knights?|pirates?|sailors?|soldiers?|doctors?|farmers?|monks?|cooks?|workers?|scientists?|astronauts?|thieves|thief|burglars?|mom|mother|dad|father|grandma|grandpa|friends?|teachers?|judges?|wizards?))\b)(?!'d)"
+                  r"(?! (?:can |may |might |could |also |just |even )?(?:see|sees|know|knows|need|needs|have to|has to|think|thinks|say|says|said|thought|believed?|hear|feel|smell|are made|want)\b)", re.I)
+PEOPLE = set("people person persons man men woman women child children kid kids boy boys girl girls everybody everyone someone somebody nobody friend friends".split())
 HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thing is in a hand.
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
@@ -40,7 +46,7 @@ TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpi
            "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn".split())
 CHILDREN = {"piglet", "kitten", "puppy", "puppie", "lamb", "duckling", "chick"}
 LITTLE = cartoon.COMMON | set("look looks see sees watch belongs because when until who she her his him they their them this that these those with from your you about into than then does did doing very really just even still been have has had was were will "
-                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's".split())
+                              "would could should what where which there here every some any all its it's a an the and but or so not strange weird crazy part here's while why how often once alone ever yet also again almost maybe may might can could".split())
 
 
 def of(style):
@@ -63,7 +69,7 @@ def fits(scene, shot, say, words):
     if need and need != "people" and scene["marks"] > 1 and len(words) < 2 or need not in ("", "people", "belief", "truth") and not shot["thing"] and not (scene.get("alone") and person):  # "alone": with people it is a picture even without a thing.
         return False
     return {"": True, "thing": bool(shot["thing"]), "number": bool(shot["shout"]), "steps": bool(STEPS.search(say)) and len(words) > 2, "contrast": bool(CONTRAST.search(say)), "people": bool(BELIEF.search(say)),
-            "chase": bool(shot["thing"]) and bool(CHASE.search(say)), "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say) and right(say)), "change": bool(CHANGE.search(say)), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
+            "chase": bool(shot["thing"]) and bool(CHASE.search(say)), "belief": bool(BELIEF.search(say)), "truth": bool(BELIEF.search(say) and TRUTH.search(say) and right(say)), "change": bool(CHANGE.search(UPS.sub("", say))), "trouble": bool(TROUBLE.search(say)), "person": person}[need]
 
 
 def words_of(say):
@@ -122,7 +128,9 @@ def choices(scheme, shot, say, seen, named=None, new=False, acts=False):
     if new:  # "Look at the big nest where an ostrich lays her egg": both have to be there, and most scenes have room for one.
         can = [n for n in can if scheme["scenes"][n].get("both") or scheme["scenes"][n]["needs"] == "contrast"] or can
     if acts:  # Something happens to the thing. A scene that only shows it, or its name, would leave that out.
-        can = [n for n in scheme["scenes"] if scheme["scenes"][n].get("acts") and (seen or not scheme["scenes"][n].get("later")) and (not new or scheme["scenes"][n].get("both"))] or can
+        can = [n for n in scheme["scenes"] if scheme["scenes"][n].get("acts") and (scheme["scenes"][n]["needs"] in ("", "thing", "steps", "change", "contrast") or n in can) and (seen or not scheme["scenes"][n].get("later")) and (not new or scheme["scenes"][n].get("both"))] or can
+    if shot["who"] != "nobody" and not new and DOER.search(say) and (shown := [n for n in can if scheme["scenes"][n]["needs"] != "thing" and n not in seen[-1:] and seen.count(n) < (5 if scheme["scenes"][n].get("often") else 2)]):
+        return shown  # The line tells what somebody does.
     fresh = [n for n in can if n not in seen[-2:] and seen.count(n) < (4 if scheme["scenes"][n].get("often") else 2)]
     return fresh or [n for n in can if n not in seen[-1:]] or can
 
@@ -158,14 +166,17 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
         sure = [n for n in can if scheme["scenes"][n]["needs"] != "truth"]  # What is wrong and what is true, only he can say. Words that a rule picked could turn that round.
         name = made.get("b_scene") if made.get("b_scene") in can else chance.choice([n for n in sure if not scheme["scenes"][n].get("often")] or sure)
         one = scheme["scenes"][name]["needs"] == "thing"  # A word on a picture of one thing names that thing or a part of it. "Egg" on an ostrich is wrong.
-        words = marks([w for w in made.get("c_marks") or [] if not one or named(str(w)) in ("", shot["thing"])], say, scheme["scenes"][name]["marks"])
+        about = lambda w: not one or named(w) in ("", shot["thing"]) and w.lower() not in PEOPLE
+        words = marks([w for w in made.get("c_marks") or [] if about(str(w))], say, scheme["scenes"][name]["marks"])
         if name not in sure and (len(words) < 2 or f" {shorts.bare(words[1])} " not in f" {shorts.bare(right(say))} "):  # Green is only what the line calls true.
             name = chance.choice(sure)
         most = scheme["scenes"][name]["marks"]
         words = words[:most]
         if len(words) < min(most, 2):  # He copied too little. The words of the line itself are right in any case.
-            words = marks([*words, *sorted((w for w in words_of(say) if not one or named(w) in ("", shot["thing"])), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
+            words = marks([*words, *sorted((w for w in words_of(say) if about(w)), key=lambda w: (not named(w), shorts.stem(w.lower()) not in shorts.bare(shot["thing"] or ""), -len(w)))[:most]], say, most)
         shot.update(scene=name, marks=words)
+        if shot["who"] != "nobody" and shot["does"] not in HELD and shot["thing"] and shot["thing"] not in HUGE and re.search(r"\bin (your|his|her|their|one|each|both|the) hands?\b", say, re.I):
+            shot["does"] = "holds"  # "You wake up with a fork in your hand": no fork as tall as a man beside him.
         if shot["does"] in HELD:
             hand, two = GRAB.search(say), shot["also"] and shot["also"] != shot["thing"] and shot["also"] in line.get("named", ())
             if hand and two and shot["thing"] in HUGE and shot["also"] not in HUGE:

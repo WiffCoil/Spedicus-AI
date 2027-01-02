@@ -26,9 +26,9 @@ ROLES = {"musician": ("musician|drummer|singer|fiddler", "musicians|a band|the b
 MANY = {who: many or "-" for who, (_, many) in ROLES.items()}
 ROLES = {who: re.compile(rf"\b(?:an?|the|one|his|her|their|some|this|that|another|every|called|named) (?:\w+ )?(?:{one_})\b" + (rf"|\b(?:{many})\b" if many else ""), re.I) for who, (one_, many) in ROLES.items()}
 CREW = {"musician": {"age": "adult", "build": "slim", "hair": "#8a4a22", "cut": "long", "hat": "beanie", "top": "#c23a3a", "top2": "#ffd83b", "legs": "#2f5f9a", "shoe": "#4a3428", "wear": "jacket"},
-        "judge": {"age": "old", "build": "round", "hair": "#e9e7ef", "cut": "curly", "top": "#2b2b38", "top2": "#c23a3a", "legs": "#2a2d40", "shoe": "#1c1c28", "wear": "robe", "extras": ["specs", "wrinkles"]},
-        "sailor": {"age": "adult", "build": "broad", "hair": "#8a4a22", "cut": "short", "hat": "beanie", "top": "#2f5f9a", "top2": "#f4f1e8", "legs": "#e9e2d0", "shoe": "#4a3428", "wear": "sweater", "extras": ["beard"]},
-        "soldier": {"age": "adult", "build": "broad", "hair": "#3a2a22", "cut": "short", "hat": "beanie", "top": "#6f7a4a", "top2": "#4f5a34", "legs": "#5f6a40", "shoe": "#3a2a1c", "wear": "uniform"},
+        "judge": {"gear": "judge", "age": "old", "build": "round", "hair": "#e9e7ef", "cut": "curly", "top": "#2b2b38", "top2": "#c23a3a", "legs": "#2a2d40", "shoe": "#1c1c28", "wear": "robe", "extras": ["specs", "wrinkles"]},
+        "sailor": {"gear": "sailor", "age": "adult", "build": "broad", "hair": "#8a4a22", "cut": "short", "hat": "beanie", "top": "#2f5f9a", "top2": "#f4f1e8", "legs": "#e9e2d0", "shoe": "#4a3428", "wear": "sweater", "extras": ["beard"]},
+        "soldier": {"gear": "soldier", "age": "adult", "build": "broad", "hair": "#3a2a22", "cut": "short", "hat": "beanie", "top": "#6f7a4a", "top2": "#4f5a34", "legs": "#5f6a40", "shoe": "#3a2a1c", "wear": "uniform"},
         "monk": {"age": "adult", "build": "round", "hair": "#6b4a2f", "cut": "bald", "top": "#7a5236", "top2": "#c9a86a", "legs": "#5a3b22", "shoe": "#4a3428", "wear": "robe"}}
 # What makes no sense when it is true: things that hug, talk or chase somebody.
 SILLY = {"chases", "hits", "talks", "swallows", "climbs on", "opens the door", "knocks at the door", "grabs", "hides behind", "follows",
