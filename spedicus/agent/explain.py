@@ -337,7 +337,7 @@ def standing(text):
         for n in range(len(row) - size + 1):
             said = tuple(row[n:n + size])
             if said not in CALLED or any(n < b and a < n + size for a, b, _ in found) or size == 1 and (whole[n] == "glass" or whole[n] == "can" and whole[n - 1 if n else 0] not in BEFORE or len(row) > 2 and (
-                    row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and whole[n - 1] in ("you", "they", "we") and (n < 2 or whole[n - 2] not in ("give", "gives", "gave", "gets", "got", "brings", "hands", "shows")))):
+                    row[n] in DOES and whole[n - 1 if n else 0] not in BEFORE or n and (whole[n - 1] in ("you", "they", "we") or whole[n - 1] in ("he", "she", "it") and whole[n].endswith("s")) and (n < 2 or whole[n - 2] not in ("give", "gives", "gave", "gets", "got", "brings", "hands", "shows")))):
                 continue
             found.append((n, n + size, "baseball bat" if CALLED[said] == "bat" and SWUNG.search(text) else CALLED[said]))
     for n, word in enumerate(row):

@@ -16,6 +16,9 @@ To add a place: write its blueprint, and build parts that are new in `build.js`.
 **Night.** The colours of `S.scenery` are those of the night by themselves, with a moon and stars among its shapes; `moonlit: 1` is for a style that has a moon of its own, and
 `moonx` puts it elsewhere. A style that does not paint its sky from there says `dusk` (the colour that everything gets at night) and `moon(path, big)`, which makes the moon and the
 stars in its own material. A lamp, a candle or a fire then lights its surroundings by itself. No sun at night.
+**Walls and floors.** A room's blueprint look says what they are made of: brick, planks, tiles, flowered paper, a checkered floor. `S.walls(q, y, fill, line)` and `S.floors(q, y, fill, line)`
+give a style the shapes, and it brings its own two brushes; `S.laid(q, y, wallColour, floorColour)` does it in two tones of the colour that is there. A new kind goes into `WALLS` or `FLOORS`
+in `scheme.js` (and into `world.js` for the 3D stage), and then every style has it.
 **A way through the country needs country.** `"land": true` marks scenes with hills, trees or a railway. Nobody runs through them aboard a ship or in a kitchen.
 `"words"` and `"phrases"` say by which words of a line the place is known, `"seasons"` and `"times"` when it can be (no snow in the desert), and `"grass"` gives the ground another green.
 What a place `must` have is drawn first, also in the flat styles, which have room for three to six pieces. `"own": 1` is for the sea, space, the car,
