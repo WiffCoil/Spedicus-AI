@@ -120,11 +120,58 @@ class SchemesTest(unittest.TestCase):
             for family, file in re.findall(r"\['?([\w ]+)'?, '([\w]+\.ttf)'\]", code):
                 self.assertTrue((styles.FONTS / file).is_file(), file)
 
-    def staged(self, name, ask, lines=LINES):
-        style, shots = next(s for s in styles.ALL if s["id"] == name), [dict(SHOT, shout="40" if "40" in line else "") for line in lines]
+    def staged(self, name, ask, lines=LINES, thing="refrigerator"):
+        style, shots = next(s for s in styles.ALL if s["id"] == name), [dict(SHOT, thing=thing, shout="40" if "40" in line else "") for line in lines]
         told = schemes.stage(style, shots, [{"say": line} for line in lines], ask, random.Random(1))
         self.assertEqual(len(told), len(lines))
         return shots
+
+    def test_nobody_runs_through_the_hills_aboard_a_ship(self):
+        """The stairs of a pirate ship once stood between pines."""
+        say = "First he runs down the stairs, then he opens the chest, then he takes the gold."
+        for name, scheme in schemes.ALL.items():
+            land = {n for n, scene in scheme["scenes"].items() if scene.get("land")}
+            for place in ("ship deck", "kitchen", "sea"):
+                self.assertFalse(land & set(schemes.choices(scheme, dict(SHOT, place=place, who="pirate", thing="stairs"), say, ["x"])), (name, place))
+        self.assertIn("journey", schemes.choices(schemes.ALL["woodblock"], dict(SHOT, place="forest", who="nobody", thing="stairs"), say, ["x"]))
+
+    def test_every_style_knows_the_night(self):
+        """A pirate stood in the dark below deck, under a red sun."""
+        stage = Path(schemes.__file__).with_name("stage")
+        for name in schemes.ALL:
+            code = (stage / f"scheme_{name}.js").read_text(encoding="utf-8")
+            dark = name in ("glass", "xray", "blueprint", "chalkboard", "neon", "shadow", "noir")  # These are dark, or have no time of day.
+            self.assertTrue(dark or "dusk:" in code and "moon:" in code or "S.scenery(" in code or "q.s.night" in code, name)
+            for sun in re.findall(r"if \([^)]*!S\.dull\(q\)[^)]*\)", code):
+                self.assertTrue("night" in sun or "night" in code, (name, sun))
+
+    def test_who_does_something_is_seen_doing_it(self):
+        # "You wake up in the kitchen with a fork" showed a fork on black paper, and nobody.
+        lines = ["You wake up in the kitchen with a fork in your hand.", "The fork is cold.", "So you climb the stairs and eat the spaghetti.", "Forks are made of steel."]
+        for name, scheme in schemes.ALL.items():
+            shots = self.staged(name, lambda *_: None, lines, "fork and knife")
+            self.assertEqual(shots[0]["does"], "holds")
+            for k in (0, 2):
+                self.assertNotEqual(scheme["scenes"][shots[k]["scene"]]["needs"], "thing", f"{name}: {lines[k]}")
+        self.assertTrue(schemes.DOER.search("But it is kinder to lead them slowly back to bed."))
+        self.assertFalse(schemes.fits({"needs": "change", "marks": 0}, SHOT, lines[0], ["fork"]))  # Who wakes up does not grow.
+        for say in ("You see a fork.", "The fork falls.", "People think forks are old.", "Your brain sleeps."):
+            self.assertIsNone(schemes.DOER.search(say), say)
+
+    def test_trouble_is_shown_only_where_there_is_some(self):
+        say = "Children do it more often, because their brains are still growing."  # A monster of scribbles came out of this one.
+        for name, scheme in schemes.ALL.items():
+            can = schemes.choices(scheme, dict(SHOT, who="kid", thing="brain"), say, ["x"], None, False, True)
+            self.assertFalse([n for n in can if scheme["scenes"][n]["needs"] == "trouble"], name)
+
+    def test_every_role_has_its_own_headgear_in_every_style(self):
+        code = (STAGE / "scheme.js").read_text(encoding="utf-8")
+        for gear in ("knight", "space", "doctor", "goggles", "soldier", "sailor", "judge", "pirate", "police", "fire", "wizard", "crown", "chef"):
+            self.assertRegex(code, rf"\b{gear}: \[\[", gear)
+        for name in schemes.ALL:  # A style may draw the gear as it likes, but it has to ask what somebody is.
+            self.assertRegex((STAGE / f"scheme_{name}.js").read_text(encoding="utf-8"), r"S\.hair\(|S\.gear\(", name)
+        for role in ("judge", "sailor", "soldier"):
+            self.assertEqual(explain.CREW[role]["gear"], role)
 
     def test_scenes_fit_the_line_and_change(self):
         for name, scheme in schemes.ALL.items():

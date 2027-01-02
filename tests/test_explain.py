@@ -431,6 +431,23 @@ class ExplainTests(Base):
         self.assertEqual(explain.where("Why does everybody eat popcorn at the movies?"), "cinema")
         self.assertEqual(explain.where("Why do we get bored at school?"), "school")
 
+    def test_words_that_brought_something_else(self):
+        """A rib cage was a bird cage, a rubber duck a balloon, a black box a parcel, and flour a loaf of bread."""
+        for say, name in (("The rib cage opens.", "rib cage"), ("The rubber duck floats.", "rubber duck"), ("The black box survives the crash.", "flight recorder"), ("You measure flour.", "bag of flour"), ("Why do cats have whiskers?", "cat whiskers"),
+                          ("The ship falls into a whirlpool.", "whirlpool"), ("The jack-o'-lantern glows.", "carved pumpkin"), ("You press the gas pedal.", "gas pedal"), ("Your shoulders hurt.", "shoulder"), ("The sun gives you freckles.", "freckles")):
+            self.assertIn(name, [n for _, _, n in explain.standing(say)], say)
+        self.assertEqual(explain.standing("She taps you on the shoulder."), [])
+
+    def test_a_part_of_the_body_is_shown_when_the_line_is_about_it(self):
+        """He had no picture for a nose that runs, because lines so often name a nose in passing."""
+        names = lambda say: [name for _, _, name in sorted(explain.standing(say))]
+        for say, name in (("Why does your nose run?", "nose"), ("Your stomach growls.", "stomach"), ("Your foot falls asleep.", "foot"), ("When your throat is dry, you cough.", "throat"), ("So your hands shake.", "hand"),
+                          ("Your mouth waters.", "mouth"), ("Goosebumps rise on your skin.", "goosebumps")):
+            self.assertEqual(names(say)[0], name, say)
+        for say, name in (("Dust tickles your nose.", "nose"), ("You hold a fork in your hand.", "hand"), ("The foot of the mountain is cold.", "foot"), ("The hand cream is cold.", "hand"), ("Cold air hits your throat.", "throat")):
+            self.assertNotIn(name, names(say), say)
+        self.assertEqual([names(s) for s in ("The pirate rolls a barrel.", "A barrel of oil is heavy.", "An alien lands.", "She writes on the whiteboard.")], [["wooden barrel"], ["oil drum"], ["alien"], ["whiteboard"]])
+
     def test_in_a_film_about_a_storm_it_rains(self):
         """A film about lightning had the moon in a clear sky."""
         self.assertEqual([explain.weather(s) for s in ("How does a storm make lightning?", "It is raining again.", "The snow falls.", "You sleep.")], ["rain", "rain", "snow", ""])
@@ -664,7 +681,30 @@ class ExplainTests(Base):
         for say, show in (("The smell stays in the house.", "smell for weeks"), ("So you think it is gone.", ""), ("You feel nothing.", ""), ("Now the rain hits the house.", "")):
             before = film.shot({**SHOT, "d_who": "nobody", "g_thing": "house", "h_thing_does": "splashes", "m_shout": ""}, {"say": say, "show": show, "who": "narrator", "props": ["house"]}, cast, before)
             seen.append((before["who"], before["thing_does"], before["label"]))
-        self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("nobody", "sits", ""), ("nobody", "splashes", "")])
+        self.assertEqual(seen, [("nobody", "sits", ""), ("you", "sits", ""), ("you", "sits", ""), ("nobody", "splashes", "")])  # "You feel nothing": no third house.
+
+    def test_he_runs_and_not_the_eye_and_the_dark_is_dark(self):
+        film = self.film()
+        lines = [{"say": "A pirate stands on the deck in the bright sun."}, {"say": "But below deck it is as dark as a cave."}, {"say": "Then he runs down the stairs and moves the patch to the other eye.", "named": ["eye", "stairs"]}]
+        film.happens(lines, {"eye": {}, "stairs": {}, "sun with rays": {}})
+        self.assertNotEqual((lines[2].get("plan") or ("",))[0], "runs")
+        shot = {"place": "ship deck", "night": False, "who": "pirate", "does": "stands", "thing": "sun with rays", "thing_does": "sits", "also": "", "size": "big", "camera": "still"}
+        shots = film.steady([dict(shot), dict(shot, who="nobody"), dict(shot, thing="eye", also="stairs", does="runs")], lines)
+        self.assertEqual([s["night"] for s in shots], [False, True, False])
+        self.assertEqual((shots[1]["who"], shots[1]["thing"]), ("pirate", ""))
+        self.assertEqual(shots[2]["who"], "pirate")
+        for say in ("The film is black and white.", "Some bears are black bears."):
+            self.assertFalse(explain.DARK.search(say), say)
+
+    def test_one_thing_does_not_fill_the_whole_film(self):
+        # In a film about pirates, eight of eleven pictures showed an eye, and nobody ran when "he" ran.
+        film, cast, before, seen = self.film(), {"eye": {"alive": False, "looks": "eye"}}, None, []
+        for say, named in (("A pirate covers one eye.", ["eye"]), ("His eyes are fine.", ["eye"]), ("In a fight, nobody has twenty minutes.", []), ("Then he runs down the stairs and moves the patch to the other eye.", ["eye"])):
+            before = film.shot({**SHOT, "b_place": "ship deck", "d_who": "nobody", "g_thing": "eye", "h_thing_does": "sits", "m_shout": ""}, {"say": say, "who": "narrator", "props": ["eye"], "named": named}, cast, before)
+            seen.append((before["who"], before["does"], before["thing"]))
+        self.assertEqual([s[2] for s in seen], ["eye", "eye", "", "eye"])
+        self.assertEqual(seen[2][0], "pirate")
+        self.assertEqual(seen[3][:2], ("pirate", "runs"))
 
     def test_a_line_shows_what_it_is_about(self):
         film, cast = self.film(), {"socks": {"alive": False, "looks": "socks"}, "washing machine": {"alive": False, "looks": "washing machine"}}
