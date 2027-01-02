@@ -247,9 +247,9 @@ const SCHEME = (() => {
   S.cast = (q, t, T, o) => { const s = q.s, who = s.who != 'nobody', y = o.y, z = o.size || 1, two = s.thing && s.also && s.also != s.thing, other = {...q, s: {...s, thing: s.also, also: '', thing_does: 'sits', many: 0}};
     if (who && S.HELD.has(s.does) && s.thing && !two) { const cut = S.thing(s.thing), h = cut && S.fit(cut, 230, 250); if (cut) return o.who(o.x || 540, y, 1.5 * z, {held: () => at(0, h * .32, () => S.held(q, t, T, cut, h, () => o.draw(cut, h)))}); }
     if (S.into(s)) { if (who) o.who(930, y - 30, .95 * z, {fx: -1}); o.thing(other, 320, y, 640 * z, 560); return o.thing(q, 770, y, 430 * z, 420); }
-    /* A door is taller than the man in front of it, and stands behind him. */ const real = n => S.real(n) * z, far = two && real(s.also), near = s.thing && real(s.thing);
+    /* A door is taller than the man in front of it, and stands behind him. */ const real = n => S.real(n) * z, far = two && real(s.also), near = s.thing && real(s.thing), /* Two things alone: one large behind, the other in front of it. */ deep = two && !who && !far && !near;
     if (far) o.thing(other, near ? 430 : 560, y - 26, far, near ? 420 : 560); if (near) o.thing(q, 765, y - 10, near, S.broad(s.thing) * z);
-    if (who) o.who(s.thing ? 265 : 540, y, (s.thing ? 1.22 : 1.5) * z, {}); if (two && !far) o.thing(other, who ? 560 : 290, y + (who ? 46 : 0), (who ? 300 : 560) * z, who ? 330 : 470); if (s.thing && !near) o.thing(q, who ? 775 : two ? 765 : 540, y, (two ? who ? 500 : 640 : who ? 600 : 860) * z, who ? 480 : two ? 500 : 860); };
+    if (who) o.who(s.thing ? 265 : 540, y, (s.thing ? 1.22 : 1.5) * z, {}); if (two && !far) o.thing(other, who ? 560 : deep ? 365 : 290, y + (who ? 46 : 0), (who ? 300 : deep ? 740 : 560) * z, who ? 330 : deep ? 620 : 470); if (s.thing && !near) o.thing(q, who ? 775 : two ? 765 : 540, y + (deep ? 70 : 0), (two ? who ? 500 : deep ? 560 : 640 : who ? 600 : 860) * z, who ? 480 : two ? 500 : 860); };
 
   // ---- the film ----
   S.on2 = to => { c = to; };
