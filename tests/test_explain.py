@@ -40,6 +40,13 @@ class ExplainTests(Base):
         self.box.online = True
         return film
 
+    def test_where_something_goes_in_the_body_is_seen(self):
+        """"Gravity pulls the blood into your legs" showed blood, and no leg."""
+        for line, things in {"Gravity pulls the blood into your legs.": ["blood cell", "leg"], "Blood flows to your feet.": ["blood cell", "foot"], "Food slides down your throat into your stomach.": ["throat", "stomach"],
+                             "The blood goes to your head.": ["blood cell", "human head"], "So your arm falls asleep.": ["arm"], "In the heat you sweat.": ["sun with rays"],
+                             "A crane stands on one leg.": [], "The head of the company left.": [], "The arms race began.": [], "The table leg broke.": []}.items():
+            self.assertEqual([thing for _, _, thing in explain.standing(line)], things, line)
+
     def test_real_things_are_the_props(self):
         film, lines = self.film(), [{**l, "who": "narrator"} for l in LINES]
         with mock.patch.object(web, "download", lambda address, kinds: b"<svg/>"):
