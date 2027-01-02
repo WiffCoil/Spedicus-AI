@@ -153,6 +153,17 @@ class SchemesTest(unittest.TestCase):
         self.assertEqual([(s["who"], s["does"], s["thing"], s["also"], s["place"], s.get("on")) for s in shots], [("you", "sits down", "chair", "", "kitchen", "sits"), ("you", "drinks", "glass of water", "", "kitchen", None),
                                                                                                                  ("nobody", "points", "droplet", "lower back", "kitchen", None), ("friend", "points", "droplet", "lower back", "kitchen", None)])
 
+    def test_smelling_pouring_and_waking_up(self):
+        """"You pour the milk into the sink" showed a glass that somebody held, and whoever woke up stood in the room already."""
+        for say, does, thing in (("You smell the milk.", "smells", "glass of milk"), ("You pour the milk into the sink.", "pours", "glass of milk"), ("You smell smoke.", "", ""), ("Your dog smells your shoes.", "", "")):
+            self.assertEqual(explain.hand(say, list(dict.fromkeys(q[2] for q in explain.standing(say)))), (does, thing), say)
+        for say, does in (("He screams for help.", "screams"), ("You cover your ears.", "covers the ears"), ("Why does old milk smell so bad?", "covers the nose"), ("You wake up at night.", "wakes up"), ("You wake up dizzy.", "is dizzy"), ("They wave goodbye.", "waves"),
+                          ("Radio waves travel far.", ""), ("Onions smell strong.", "")):
+            self.assertEqual(explain.tic(say), does, say)
+        base = {"who": "you", "folk": [], "does": "wakes up", "thing": "", "also": "", "place": "kitchen", "thing_does": "sits", "many": 0, "size": "big"}
+        shots = explain.Film.hands(None, [dict(base), dict(base, place="forest"), dict(base, place="hospital")], [{"say": "You wake up at night."}] * 3)
+        self.assertEqual([(s["place"], s["thing"], s.get("on")) for s in shots], [("bedroom", "bed", "lies"), ("forest", "", None), ("hospital", "hospital bed", "lies")])
+
     def test_only_what_grows_grows(self):
         """"You jump up" and "the blood rushes down" got three panels in which a leg is bigger each time."""
         for say, grows in (("The level rises every year.", True), ("The ice gets thinner and thinner.", True), ("The price went up again.", True), ("The fever drops.", True), ("Now your brain gets less blood.", True),
