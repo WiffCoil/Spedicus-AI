@@ -239,6 +239,35 @@ class SchemesTest(unittest.TestCase):
         assert schemes.scales("egg", "griffin")["egg"] < schemes.scales("egg", "nest")["egg"] < 1
         assert schemes.scales("horse", "cow") == schemes.scales("egg", "") == schemes.scales("egg", "egg") == {}
 
+    def test_a_door_is_taller_than_the_man_before_it(self):
+        """In a comic about a cinema the door reached a man to his knee, and the popcorn machine stood in the hand."""
+        for name in ("door", "castle", "popcorn machine", "refrigerator", "school bus"):
+            self.assertIn(name, schemes.HUGE)
+            self.assertGreaterEqual(schemes.TALL[name], 1.4, name)
+        for name in ("egg", "spear", "flag", "teddy bear", "toy train", "cup with straw"):
+            self.assertNotIn(name, schemes.HUGE)
+        for file in (STAGE / "scheme.js", *STAGE.glob("scheme_*.js")):  # Whoever places a person and a thing himself keeps to it as well.
+            text = file.read_text(encoding="utf-8")
+            if "S.cast(" not in text:
+                self.assertIn("S.real(", text, file.name)
+
+    def test_the_weather_is_drawn_by_every_style(self):
+        """Its clouds, rain and snow are pictures in the room of a style, so a style that shows places shows the weather as well."""
+        painted = json.loads((STAGE / "painted.json").read_text(encoding="utf-8"))
+        for names in places.WEATHER.values():
+            for name in names:
+                self.assertIn(name, painted)
+                self.assertTrue(realistic.find(name, loose=False), name)
+        for file in STAGE.glob("scheme_*.js"):
+            self.assertIn("S.room(", file.read_text(encoding="utf-8"), file.name)
+        self.assertIn(places.plan("park", 1, {"c_season": "tea", "d_time": "tea"})["season"], places.SEASONS)
+
+    def test_what_burst_lies_there_in_pieces(self):
+        """Popcorn exploded, and then the picture was empty for the rest of the line."""
+        for file in STAGE.glob("scheme_*.js"):
+            text = file.read_text(encoding="utf-8")
+            self.assertTrue("d.bits" in text or "S.show(" in text or "S.cast(" in text, file.name)
+
     def test_what_a_line_says_of_two_things_needs_both(self):
         named = lambda word: word.lower() if word.lower() in ("nest", "egg", "griffin") else ""
         assert schemes.apart("The nest is huge and the egg is heavy enough to roll.", "egg", "nest", named)

@@ -418,6 +418,41 @@ class ExplainTests(Base):
         told = [l["say"] for l in self.story(says, set(says))[1]["lines"]]
         self.assertIn("Workers roast them until they smell sweet and turn brown.", told)
 
+    def test_popcorn_does_not_burst_by_its_name(self):
+        """ "You drop your popcorn" blew it up, because "pop" stands in popcorn."""
+        loud = lambda say: bool(re.search(explain.LOUD["explodes"], say, re.I))
+        for say in ("You drop your popcorn in the dark.", "A popular song.", "The wind blows.", "She has bangs."):
+            self.assertFalse(loud(say), say)
+        for say in ("The balloon pops.", "The kernel popped.", "The star explodes.", "It blew up.", "A pipe burst."):
+            self.assertTrue(loud(say), say)
+
+    def test_a_film_plays_where_its_question_plays(self):
+        """ "Why does everybody eat popcorn at the movies?" played in a kitchen, because popcorn belongs there."""
+        self.assertEqual(explain.where("Why does everybody eat popcorn at the movies?"), "cinema")
+        self.assertEqual(explain.where("Why do we get bored at school?"), "school")
+
+    def test_in_a_film_about_a_storm_it_rains(self):
+        """A film about lightning had the moon in a clear sky."""
+        self.assertEqual([explain.weather(s) for s in ("How does a storm make lightning?", "It is raining again.", "The snow falls.", "You sleep.")], ["rain", "rain", "snow", ""])
+        self.assertEqual(explain.weather("Warm air rises.", "rain"), "rain")  # It goes on.
+        for say in ("After the rain it smells.", "It never rains here.", "Then the sun comes out.", "No snow in the desert."):
+            self.assertEqual(explain.weather(say, "rain"), "", say)
+        for say in ("A snow globe.", "He wears rain boots.", "The train is late.", "A snow leopard sleeps."):
+            self.assertEqual(explain.weather(say), "", say)
+        film = self.film()
+        film.question, film.ask = "", lambda role, request, shape, **more: {"a_whose": "a lonely one", "b_special": [], "c_season": "summer", "d_time": "sunset"}
+        shots = [{"place": p, "thing": "", "also": "", "weather": w} for p, w in (("street", "snow"), ("park", "rain"), ("garden", ""))]
+        made = film.design(shots, [{"say": "x"}] * 3)
+        self.assertEqual([(made[s["place"]]["season"], made[s["place"]]["time"]) for s in shots], [("winter", "grey day"), ("summer", "grey day"), ("summer", "sunset")])
+
+    def test_a_film_has_its_home_in_a_place_that_is_spoken_of(self):
+        """The same film about lightning had its home in an ancient city."""
+        film = self.film()
+        film.spots = []
+        self.assertEqual([film.goes(p, None) for p in ("ancient city", "kitchen")], ["street", "kitchen"])
+        film.spots = ["ancient city"]
+        self.assertEqual(film.goes("ancient city", None), "ancient city")
+
     def test_the_ground_is_no_thing_to_draw(self):
         """For a line about an egg in the dirt he painted "dirt", which took ten minutes and lay beside the egg."""
         film, asked, ask = self.film(), [], None

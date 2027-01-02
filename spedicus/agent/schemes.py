@@ -30,6 +30,12 @@ HELD = ("holds", "eats", "throws", "gives", "looks closely", "hugs")  # The thin
 GRAB = re.compile(r"\b(hold|held|eat|ate|bite|throw|threw|give|gave|hug|hand|pick|grab|take|took)", re.I)
 HUGE = set("ostrich griffin elephant giraffe whale shark dinosaur dragon horse cow camel bear lion tiger gorilla crocodile rhinoceros hippopotamus house car truck bus train airplane rocket ship tree tower castle bridge mountain volcano "
            "refrigerator oven bathtub toilet bed couch factory tractor ambulance sun moon earth".split()) | {"washing machine"}  # Nobody holds one of these in a hand.
+# How tall things are in the world, in metres. The blueprints know it: a door is taller than a man, in every style.
+TALL = {part.get("picture") or part.get("thing") or part.get("beast") or name: round(sum(part["h"]) / 2, 2) for name, part in json.loads((Path(__file__).with_name("stage") / "blueprints.json").read_text(encoding="utf-8"))["parts"].items()}
+TALL |= {name: tall for name, tall in {"refrigerator": 1.85, "car": 1.5, "bus": 2.8, "truck": 2.6, "train": 3, "ship": 4, "horse": 1.9, "bear": 1.9, "griffin": 2.2, "dragon": 3, "tree": 4, "deciduous tree": 4, "evergreen tree": 4, "palm tree": 4,
+                                     "house": 5, "bridge": 4, "tower": 5, "factory": 5, "eiffel tower": 8, "snow-capped mountain": 8, "giraffe": 4, "elephant": 3}.items() if name not in TALL}
+CARRIED = {"spear", "flag", "surfboard", "cello", "ladder", "harp", "sewing dummy", "hammock", "cattails", "crystals", "pipes"}  # Long, but one can hold it.
+HUGE |= {name for name, tall in TALL.items() if tall >= 1.3} - CARRIED
 TINY = set("egg ant bee fly mosquito ladybug butterfly spider snail worm caterpillar cricket coin key ring gem pill seed bean kernel chestnut cherry cherries strawberry olive candy lollipop button needle pin nail screw bolt tooth droplet snowflake dice "
            "marble bullet microbe virus germ cell cookie match matchstick stamp ticket battery peanut grape grapes blueberries popcorn".split())
 CHILDREN = {"piglet", "kitten", "puppy", "puppie", "lamb", "duckling", "chick"}
@@ -183,6 +189,8 @@ def stage(style, shots, lines, ask, chance, called=lambda text: "", stands=lambd
                 shot.update(marks=[first, last], thing=now_, also=was_ if was_ != now_ else "")
         if scheme["scenes"][name]["needs"] == "contrast" and shot["also"] in ("", shot["thing"]) and (two := pair({**shot, "also": ""}, say, words_of(say), named)):
             shot.update(also=two[0], thing=two[1])
+        if shot["who"] != "nobody" and scheme["scenes"][name]["needs"] in ("", "trouble") and (tall := {n: TALL[n] for n in (shot["thing"], shot["also"]) if n in HUGE and n in TALL}):
+            shot["tall"] = tall
         shot["scales"] = scales(shot["thing"], shot["also"]) if scheme["scenes"][name].get("both") else {}
         for extra in ("shout", "label"):
             if scheme["scenes"][name]["needs"] != "number" and shorts.bare(shot.get(extra) or "") in {shorts.bare(w) for w in words}:

@@ -961,7 +961,8 @@ class Cartoon(shorts.Line):
     def stage(self, job, out):
         from . import places  # Here, as only this needs it.
         file = self.temp / "stage.json"
-        stand = {n: realistic.art(f) for n in places.pictures(job.get("sets") or {}) if n not in job.get("book", {}) and (f := realistic.find(n, loose=False))}  # What stands in the places.
+        sky = {n for s in job.get("shots") or () for n in places.WEATHER.get(s.get("weather"), ())}
+        stand = {n: realistic.art(f) for n in {*places.pictures(job.get("sets") or {}), *sky} if n not in job.get("book", {}) and (f := realistic.find(n, loose=False))}  # What stands in the places.
         job = {**job, "book": {**stand, **job["book"]}} if stand else job
         file.write_text(json.dumps(job), encoding="utf-8")
         # As long as pictures come, it may go on: a long film without a graphics card takes its time. The worker stops by itself when none come.

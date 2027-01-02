@@ -9,6 +9,8 @@ For every film Spedicus designs a new one from it (`Film.design` in `explain.py`
 a place stays the same. The last designs of a place are remembered, so that the next film gets another one.
 
 To add a place: write its blueprint, and build parts that are new in `build.js`. A part with `"picture"` or `"beast"` needs no building: it is the painted picture of that name.
+
+**Weather and size.** `explain.weather` reads from the lines whether it rains or snows, and it goes on until a line ends it. Outside, `S.room` then adds dark clouds and the rain or snow to the pieces, so every style draws them its own way without doing anything for it. `schemes.TALL` knows how tall things are, from the blueprints. What is taller than most people gets `shot.tall`, and `S.real(name)` says how tall it is beside a person. `S.cast` keeps to it; a scheme that places things itself has to ask for it.
 `"words"` and `"phrases"` say by which words of a line the place is known, `"seasons"` and `"times"` when it can be (no snow in the desert), and `"grass"` gives the ground another green.
 What a place `must` have is drawn first, also in the flat styles, which have room for three to six pieces. `"own": 1` is for the sea, space, the car,
 the bus, the cave, the inside of the body and of a machine, and under the ground: every style, and the 3D stage, keeps its own picture of them, and the blueprint only says what stands in it (`S.own(set)` in `scheme.js`, `o.set` in `world.js`).

@@ -57,7 +57,7 @@ INSIDE = re.compile(r"\b(inside|within|contains?|made (up )?of|full of|hidden|fi
 COMPARED = re.compile(r",?\s*\b(?:just )?(?:like|as if|as though)\b[^.,;!?]*|\s*\bas \w+ as [^.,;!?]*", re.I)
 ACTS = [*(a for a in cartoon.ACTS if a not in ("hugs", "is stuck", "locks the door", "hides", "cries")), "dances"]
 LOUD = {"shrinks": r"shr[iu]nk|small|little|\bless|narrow|squeez|tiny|empt|\blos[et]", "grows": r"\bgr[eo]w|\bbig|swell|swoll|\bmore\b|puff|expand|stretch|giant|huge",
-        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang|blow|blew|boom|pop)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
+        "spins": r"spin|spun|\bturn|whirl|\bround|rotat|\broll|twist", "splashes": r"water|splash|pour|rain|\bwet|\bsea\b|ocean|drip|drop|swim|swam|spill|wash|milk|juice|coffee|\btea\b|flood|wave", "melts": r"melt|thaw|drip", "burns": r"\b(burn|fire|flame|ignit|blaz|lit\b)", "explodes": r"\b(explo|burst|bang\b|blow(?:s|ing)? up|blew up|blown up|boom|pop(?:s|ped|ping)?\b)", "melts": r"\b(melt|thaw|soft|liquid|drip)",
         "breaks": r"\b(break|broke|crack|smash|snap|split|shatter|fall apart)", "multiplies": r"\b(\d|many|more|thousand|million|billion|hundred|every|all|full|lots|dozen|two|three)"}
 YEAR = re.compile(r"\b(?:in|since|around|until|by|of|year|about|before|after|from) (?:1\d{3}|20\d\d)\b(?! (?:people|men|kilomet|miles|meters|degrees|times|of|years|pounds|tons))", re.I)
 LABEL = re.compile(r"\$?\d[\d,.]*\d ?%?|\$?\d ?%?")
@@ -672,6 +672,18 @@ def faithful(new, old, story, before=""):
                 and len(new.split()) <= 1.3 * len(old.split()) + 4 and not LOOK_THERE.match(new) and not re.search(r"\b(?:I|we|our|my)\b", new) and not (before and echoes(new, before)))
 
 
+STORMY = {"rain": re.compile(r"\b(storms?|stormy|thunder\w*|lightning|rain(?:s|ed|ing|y|drops?|storms?)?|downpours?|drizzl\w+|hail(?:s|stones?|storms?)?)\b(?! (?:coats?|boots?|forests?|barrels?|jackets?))", re.I),
+          "snow": re.compile(r"\b(snow(?:s|ed|ing|y|flakes?|storms?|falls?)?|blizzards?)\b(?! (?:globes?|white|leopards?|goggles|boots?|plows?|peas?|cones?))", re.I)}
+DRY = re.compile(r"\b(?:no|never|without|hardly|rarely|not|barely|little) (?:\w+ )?(?:rain|storm|snow)|\bn[o']t (?:rain|snow)|\bafter (?:the|a) (?:rain|storm|snow)|\b(?:rain|storm|snow)\w* (?:stops?|stopped|ends?|ended|is gone|melts?|melted)|\bsun (?:comes? out|came out|shines)|\bclear sky|\bdesert", re.I)
+
+
+def weather(say, now=""):
+    """What falls from the sky while a line is told: "rain", "snow" or "". A film about lightning had the moon in a clear sky. It goes on until a line ends it."""
+    if DRY.search(say):
+        return ""
+    return next((kind for kind, words in STORMY.items() if words.search(say)), now)
+
+
 class Film(cartoon.Cartoon):
     """One film. The steps before the camera are those of any other short video."""
     role, rules, shown, people, acts, moves, places = ROLE, DIRECT, FILMS["making"]["lines"], PEOPLE, ACTS, MOVES, PLACES
@@ -1235,7 +1247,9 @@ class Film(cartoon.Cartoon):
         if not fetched(self.star, star):
             self.star = ""
         self.old = bool(AGE.search(whole))
-        self.home = "" if moves and not self.stays() else self.card.get("home") or self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"]
+        asked = next((p for text in (self.question or "", self.topic) if (p := where(text)) and p not in INNER), "")  # "Why do we eat popcorn at the movies?" played in a kitchen, because popcorn belongs there.
+        often = next((p for p in self.spots if p not in INNER and self.spots.count(p) > 1), "")
+        self.home = "" if moves and not self.stays() else self.card.get("home") or asked or often or (self.goes if not self.fabled() else lambda place, _: place)(self.ask("You know where things belong.", HOME.format(thing=self.star or self.topic, topic=self.question or self.topic), LIVED if self.fabled() else LIVES)["b_home"], None)
         room = 1 if self.box.card_room() == 0 else NEW
 
         def learned(word, say):
@@ -1386,9 +1400,14 @@ class Film(cartoon.Cartoon):
             self._go_on()
             self.box.tell(f"6. Designing the {place}.")
             try:
-                return self.ask("You design the places of a film from their blueprints. Every film gets a new one.", request, places.shape(place, cartoon.form, cartoon.rows, used))
+                wish = self.ask("You design the places of a film from their blueprints. Every film gets a new one.", request, places.shape(place, cartoon.form, cartoon.rows, used))
             except (RuntimeError, shorts.ShortError):
-                return None  # Then chance designs it. A film is not lost because of a room.
+                wish = None  # Then chance designs it. A film is not lost because of a room.
+            falls = {s.get("weather") for s in shots if s["place"] == place} - {"", None}
+            if falls and places.PLACES[place].get("outside"):  # In the snow it is winter, and no rain falls on snow or out of a red evening sky.
+                season = (wish or {}).get("c_season")
+                wish = {**(wish or {}), "d_time": "grey day", "c_season": "winter" if "snow" in falls else season if season in ("spring", "summer", "autumn") else "autumn"}
+            return wish
         made = places.Rooms(self.box.home).design(said, self.question or self.topic, said, there, ask)
         self.notes += [f"I designed the {place} for this film: {plan['whose']}." for place, plan in made.items() if plan["whose"]]
         return made
@@ -1446,6 +1465,7 @@ class Film(cartoon.Cartoon):
         if count := many(say, shot["thing"]):  # "Her six piglets" are six, also when the next line calls them "the piglets".
             self.count[one(shot["thing"])] = count
         shot["many"] = count or self.count.get(one(shot["thing"]), 0) if shot["thing"] and (count or any(w != one(w) and one(w) in same for w in shorts.bare(say).split())) else 0
+        shot["weather"] = weather(say, (before or {}).get("weather", "") or weather(f"{self.question or ''} {self.topic}"))
         number = LABEL.search(line["say"])  # A number is easier to keep in mind when it can be read as well.
         shot["shout"] = number[0].strip() if number and len(number[0]) <= 8 else ""
         shot["year"] = bool(YEAR.search(say)) and re.fullmatch(r"1\d{3}|20\d\d", shot["shout"]) is not None
@@ -1458,7 +1478,7 @@ class Film(cartoon.Cartoon):
         if shot["thing_does"] in LOUD and not whose(say, shot["thing"], LOUD[shot["thing_does"]]) or shot["thing_does"] in ("runs", "jumps", "falls") and not whose(
                 say, shot["thing"], r"\b(run|ran|roll|rac|rush|jump|hop|leap|fall|fell|drop)"):
             shot["thing_does"] = "sits"
-        if not before and shot["who"] == "nobody" and re.match(r"\W*(if|when|every time|whenever)?\s*you\b", line["say"], re.I):
+        if not before and shot["who"] == "nobody" and re.search(r"\byou\b", say, re.I):
             shot.update(who="you", does="stands")  # What happens to "you" at the start is seen happening to somebody.
         elif before and before["who"] == shot["who"] == "nobody" and re.search(r"\byou\b", say, re.I) and shot["place"] not in INNER:
             shot["who"] = "you"  # And later at least in every second picture.
