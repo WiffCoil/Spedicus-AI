@@ -1,5 +1,6 @@
 import json
 import random
+import json
 import re
 import tempfile
 import unittest
@@ -134,6 +135,21 @@ class SchemesTest(unittest.TestCase):
             for place in ("ship deck", "kitchen", "sea"):
                 self.assertFalse(land & set(schemes.choices(scheme, dict(SHOT, place=place, who="pirate", thing="stairs"), say, ["x"])), (name, place))
         self.assertIn("journey", schemes.choices(schemes.ALL["woodblock"], dict(SHOT, place="forest", who="nobody", thing="stairs"), say, ["x"]))
+
+    def test_every_wall_and_floor_of_a_blueprint_can_be_drawn(self):
+        """All rooms had the same stripes or the same paper screen, whatever their blueprint said."""
+        stage = Path(schemes.__file__).with_name("stage")
+        code = (stage / "scheme.js").read_text(encoding="utf-8")
+        walls, floors = code[code.index("const WALLS = {"):code.index("const FLOORS = ")], code[code.index("const FLOORS = "):code.index("const laid = ")]
+        looks = json.loads((stage / "blueprints.json").read_text(encoding="utf-8"))["looks"]
+        for look in looks.values():
+            for kind in look["walls"]:
+                self.assertRegex(walls, rf"[\s{{']{kind}'?: \(n, y, F")
+            for kind in look["floors"]:
+                self.assertRegex(floors, rf"[\s{{']{kind}'?: (\(n, y, F|long|tile)")
+        own = {"glass", "xray", "neon", "shadow", "manuscript", "blocks"}  # Their walls are made of something else: lead and glass, light, cloth, gold, bricks to play with.
+        for name in set(schemes.ALL) - own:
+            self.assertRegex((stage / f"scheme_{name}.js").read_text(encoding="utf-8"), r"S\.walls\(|S\.laid\(|s\.wall\b", name)
 
     def test_every_style_knows_the_night(self):
         """A pirate stood in the dark below deck, under a red sun."""
